@@ -102,13 +102,40 @@ namespace utf = boost::unit_test;
 #include <Inventor/SoDB.h>
 #include <Inventor/SoInteraction.h>
 
+#include <wx/debug.h>
+#include <wx/string.h>
+#include <cstdio>
+
+// wxWidgets reports a failed assertion with a modal dialog on some
+// platforms (e.g. Windows), which blocks an unattended test run forever.
+// Print the assertion instead, and make the test run fail.
+static int wxAssertionsFailed = 0;
+
+static void
+printWxAssertion(const wxString & file, int line, const wxString & func,
+                 const wxString & cond, const wxString & msg)
+{
+    ++wxAssertionsFailed;
+    std::fprintf(stderr, "wxWidgets assertion failed: %s:%d in %s(): %s %s\n",
+                 static_cast<const char *>(file.mb_str()), line,
+                 static_cast<const char *>(func.mb_str()),
+                 static_cast<const char *>(cond.mb_str()),
+                 static_cast<const char *>(msg.mb_str()));
+    std::fflush(stderr);
+}
 
 int main(int argc, char* argv[])
 {
+    wxSetAssertHandler(printWxAssertion);
+
     SoDB::init();
     SoInteraction::init();
 
     int rc = utf::unit_test_main(init_unit_test, argc, argv);
+    if (wxAssertionsFailed > 0) {
+        std::fprintf(stderr, "%d wxWidgets assertion(s) failed\n", wxAssertionsFailed);
+        if (rc == 0) rc = 1;
+    }
 
 #ifndef HAVE_OIV
     SoDB::finish();

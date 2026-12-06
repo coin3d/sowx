@@ -36,6 +36,11 @@
 
 BOOST_AUTO_TEST_SUITE(TestSoWxKeyboardP)
 
+// SbDictKeyType is a Coin typedef: SGI Open Inventor uses unsigned long keys.
+#ifdef HAVE_OIV
+typedef unsigned long SbDictKeyType;
+#endif
+
 static int counter = 0;
 void myData(SbDictKeyType , void * ) {
     ++counter ;

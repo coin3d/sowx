@@ -73,7 +73,10 @@ if ($unitTests -eq "ON") {
     $wxDllDir = Get-ChildItem -Path (Join-Path $wxRoot "lib") -Directory -Filter "*_dll" | Select-Object -First 1
     $env:PATH = "$(Join-Path $coinDir 'bin');$($wxDllDir.FullName);$env:PATH"
     # --no-tests=error: fail if no test was built instead of passing silently.
-    Invoke-Checked ctest @("--test-dir", $buildDir, "-C", "Release", "--output-on-failure", "--no-tests=error")
+    # --timeout: a test waiting on a dialog must fail, not block the job.
+    # BOOST_TEST_LOG_LEVEL: log each Boost.Test suite and case, to see where a test stopped.
+    if (-not $env:BOOST_TEST_LOG_LEVEL) { $env:BOOST_TEST_LOG_LEVEL = "test_suite" }
+    Invoke-Checked ctest @("--test-dir", $buildDir, "-C", "Release", "--output-on-failure", "--no-tests=error", "--timeout", "300")
     Write-Host "::endgroup::"
 }
 

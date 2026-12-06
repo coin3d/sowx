@@ -67,7 +67,10 @@ if [[ "${unit_tests}" == "ON" ]]; then
   echo "::group::Unit tests"
   # --no-tests=error: fail if no test was built (e.g. Boost was not found),
   # instead of reporting success without testing anything.
-  ctest_args=(--test-dir "${build_dir}" -C Release --output-on-failure --no-tests=error)
+  # --timeout: a test waiting on a dialog must fail, not block the job.
+  ctest_args=(--test-dir "${build_dir}" -C Release --output-on-failure --no-tests=error --timeout 300)
+  # Log each Boost.Test suite and case, to see where a test stopped.
+  export BOOST_TEST_LOG_LEVEL="${BOOST_TEST_LOG_LEVEL:-test_suite}"
   if [[ "$(uname -s)" == "Linux" && -z "${DISPLAY:-}" ]]; then
     # The tests create wxWidgets windows, so they need an X server: use a
     # virtual one with Mesa software rendering (no GPU on the runners).

@@ -263,7 +263,7 @@ SoWx::init(int & argc,
                                                  NULL);
 
     SoWxP::instance()->setInitialize(true);
-#ifdef SOWX_DEBUG
+#if SOWX_DEBUG
     SoDebugError::postInfo("SoWx::init",
                            "%s",
                            dumpWindowData(SoWxP::instance()->getMainFrame()).c_str());
@@ -308,7 +308,7 @@ SoWx::init(wxWindow* toplevelwidget) {
                                                  NULL);
 
     SoWxP::instance()->setInitialize(true);
-#ifdef SOWX_DEBUG
+#if SOWX_DEBUG
     SoDebugError::postInfo("SoWx::init",
                            "%s",
                            dumpWindowData(SoWxP::instance()->getMainFrame()).c_str());

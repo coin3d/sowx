@@ -175,7 +175,10 @@ public:
 
         if (argc == 2) {
             SoInput in;
-            in.openFile(argv[1]);
+            // wxApp::argv holds wxStrings: convert explicitly, as the
+            // implicit conversion to const char* is not always available
+            // (e.g. wxWidgets built without unsafe string conversions).
+            in.openFile(argv[1].mb_str());
             SoSeparator * fileroot = SoDB::readAll(&in);
             if (!fileroot) exit(1);
             commonroot->addChild(fileroot);

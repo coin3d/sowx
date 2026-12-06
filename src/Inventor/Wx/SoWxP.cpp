@@ -272,7 +272,7 @@ SoWxP::stopTimers() {
 
 void
 SoWxP::finish() {
-#ifdef SOWX_DEBUG
+#if SOWX_DEBUG
     SoDebugError::postInfo("SoWxP::finish",
                            "remove all internal resources");
 #endif

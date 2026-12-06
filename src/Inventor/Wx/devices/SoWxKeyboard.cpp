@@ -69,7 +69,7 @@ SoWxKeyboard::translateEvent(wxEvent& event) {
     wxKeyEvent* key_event = dynamic_cast<wxKeyEvent*>(&event);
 
     if(!key_event) {
-#ifdef SOWX_DEBUG
+#if SOWX_DEBUG
         SoDebugError::postWarning("SoWxKeyboard::translateEvent",
                                   "is not a key event!");
 #endif

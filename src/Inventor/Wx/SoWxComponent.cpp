@@ -136,7 +136,7 @@ SoWxComponent::setClassName(const char * const name) {
 void
 SoWxComponent::setBaseWidget(wxWindow* w) {
 
-#ifdef SOWX_DEBUG
+#if SOWX_DEBUG
     SoDebugError::postInfo("SoWx::setBaseWidget",
                            "%s",
                            dumpWindowData(w).c_str());
@@ -331,7 +331,7 @@ SoWxComponent::getParentWidget(void) const {
 void
 SoWxComponent::setSize(const SbVec2s size) {
 
-#ifdef SOWX_DEBUG
+#if SOWX_DEBUG
     SoDebugError::postInfo("SoWxComponent::setSize",
                            " baseWidget %s",
                            dumpWindowData(this->getBaseWidget()).c_str());

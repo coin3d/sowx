@@ -51,8 +51,8 @@ public:
 void windowCloseCallback(void * user,
                          SoWxComponent * /*component*/) {
     bool* value = static_cast<bool*>(user);
-    BOOST_ASSERT(value != 0);
-    BOOST_ASSERT(*value == false);
+    BOOST_REQUIRE(value != 0);
+    BOOST_CHECK(*value == false);
     *value = true;
 }
 
@@ -64,7 +64,7 @@ BOOST_AUTO_TEST_CASE(shouldCallFinishCallback) {
                                       &status);
     delete component;
     SoWx::done();
-    BOOST_ASSERT(status == true);
+    BOOST_CHECK(status == true);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
