@@ -242,7 +242,7 @@ See [TODO](./TODO) for planned work.
 
 Bug reports and feature requests are welcome on the
 [issue tracker](https://github.com/coin3d/sowx/issues). Pull requests are built and tested by GitHub
-Actions on Linux (Coin and SGI Open Inventor, shared and static), Windows with Visual Studio and MSYS2 MINGW64
+Actions on Linux (Coin and SGI Open Inventor, shared and static), Windows with Visual Studio and MSYS2 UCRT64
 (shared and static) and, experimentally, macOS.
 
 ## License

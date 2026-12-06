@@ -49,7 +49,14 @@
 #include <Inventor/nodes/SoSeparator.h>
 #include <Inventor/nodes/SoTranslation.h>
 
+#ifdef __APPLE__
+#include <OpenGL/gl.h>  // macOS keeps the OpenGL headers in the OpenGL framework
+#else
+#ifdef _WIN32
+#include <windows.h>    // the Windows gl.h needs WINGDIAPI and APIENTRY
+#endif
 #include <GL/gl.h>
+#endif
 
 // *************************************************************************
 

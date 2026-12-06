@@ -60,9 +60,9 @@
 #ifdef sun
 
 #ifdef __cplusplus
-eWxern "C" {
+extern "C" {
 #endif
-eWxern int glXIsOverlayTGS(void);
+extern int glXIsOverlayTGS(void);
 #ifdef __cplusplus
 }
 #endif
