@@ -35,3 +35,6 @@
 .idea
 cmake-build-*
 build*
+
+# CI scripts (not build directories)
+!.github/scripts/build-and-test.*

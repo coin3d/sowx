@@ -18,71 +18,73 @@ env:
   COIN_RELEASE_URL: https://github.com/coin3d/coin/releases/download/CI-builds
 
 jobs:
-  ubuntu_inventor-build:
-    name: Ubuntu Build for Open Inventor
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-        with:
-          submodules: recursive
-      - name: Install dependencies
-        run: |
-          sudo apt-get -y update
-          sudo apt-get -y install freeglut3-dev libwxgtk3.2-dev libboost-dev inventor-dev libnotify-dev
-      - name: Run CMake
-        run: cmake -S . -B cmake_build_dir -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DSOWX_USE_OIV=ON -DSOWX_BUILD_TESTS=ON -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/cmake_install_dir"
-      - name: Build project
-        run: cmake --build cmake_build_dir --target install --config Release --parallel 4
-      - name: Create Artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: Ubuntu-Artifacts-Inventor
-          path: cmake_install_dir/
-        if: always()
-
   ubuntu-build:
-    name: Ubuntu Build
+    name: Ubuntu · ${{ matrix.label }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Coin, shared
+            backend: coin
+            shared: 'ON'
+          - label: Coin, static
+            backend: coin
+            shared: 'OFF'
+          - label: SGI Open Inventor, shared
+            backend: oiv
+            shared: 'ON'
     env:
       DOWNLOAD_FILE_COIN: coin-latest-Ubuntu2404-gcc14-x64.tar.gz
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Install dependencies
         run: |
           sudo apt-get -y update
-          sudo apt-get -y install freeglut3-dev libwxgtk3.2-dev libboost-dev
+          sudo apt-get -y install ninja-build freeglut3-dev libwxgtk3.2-dev libboost-dev xvfb xauth libgl1-mesa-dri
+          if [ "${{ matrix.backend }}" = "oiv" ]; then
+            sudo apt-get -y install inventor-dev libnotify-dev
+          fi
       - name: Download Coin
+        if: matrix.backend == 'coin'
         run: |
           mkdir -p cmake_download_dir
           curl -fsSL -o "$DOWNLOAD_FILE_COIN" "$COIN_RELEASE_URL/$DOWNLOAD_FILE_COIN"
           tar xzf "$DOWNLOAD_FILE_COIN" -C cmake_download_dir
-      - name: Run CMake
-        run: cmake -S . -B cmake_build_dir -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/cmake_install_dir" -DCMAKE_PREFIX_PATH="${{ github.workspace }}/cmake_download_dir/Coin3D"
-      - name: Build project
-        run: cmake --build cmake_build_dir --target install --config Release --parallel 4
+          echo "SOWX_CI_PREFIX_PATH=${{ github.workspace }}/cmake_download_dir/Coin3D" >> "$GITHUB_ENV"
+      - name: Build and test
+        run: .github/scripts/build-and-test.sh "${{ matrix.backend }}" "${{ matrix.shared }}"
       - name: Create Artifacts
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
-          name: Ubuntu-Artifacts
+          name: Ubuntu-Artifacts-${{ matrix.backend }}-shared-${{ matrix.shared }}
           path: cmake_install_dir/
         if: always()
 
   windows-build:
-    name: Windows Build
+    name: Windows · ${{ matrix.label }}
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: shared
+            shared: 'ON'
+          - label: static + unit tests
+            shared: 'OFF'
     env:
       DOWNLOAD_FILE_COIN: coin-latest-msvc17-x64.zip
       WX_RELEASE_URL: https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.2.1
+      BOOST_NUGET_URL: https://api.nuget.org/v3-flatcontainer/boost/1.87.0/boost.1.87.0.nupkg
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           submodules: recursive
-      - name: Download Coin and wxWidgets
+      - name: Download Coin, wxWidgets and Boost headers
         shell: bash
         run: |
           mkdir -p ../cmake_download_dir
@@ -92,43 +94,48 @@ jobs:
           7z x wxdev.7z -o../cmake_download_dir
           curl -fsSL -o wxinclude.7z "$WX_RELEASE_URL/wxWidgets-3.2.2.1-headers.7z"
           7z x wxinclude.7z -o../cmake_download_dir
-      - name: Run CMake
-        shell: cmd
-        run: cmake -S . -B cmake_build_dir -A x64 -DwxWidgets_ROOT_DIR=../cmake_download_dir -DCMAKE_INSTALL_PREFIX=cmake_install_dir -DCMAKE_PREFIX_PATH=../cmake_download_dir/Coin3D
-      - name: Build project
-        run: cmake --build cmake_build_dir --target INSTALL --config Release -- /nologo /verbosity:minimal /maxcpucount:2 /property:MultiProcessorCompilation=true
+          # Header-only Boost (the unit tests use header-only Boost.Test).
+          curl -fsSL -o boost.nupkg "$BOOST_NUGET_URL"
+          7z x boost.nupkg -o../cmake_download_dir/boost > /dev/null
+      - name: Build and test
+        shell: pwsh
+        env:
+          SOWX_CI_COIN_DIR: ${{ github.workspace }}/../cmake_download_dir/Coin3D
+          SOWX_CI_WX_ROOT: ${{ github.workspace }}/../cmake_download_dir
+          SOWX_CI_BOOST_INCLUDE: ${{ github.workspace }}/../cmake_download_dir/boost/lib/native/include
+        run: .github/scripts/build-and-test.ps1 -SharedLibs "${{ matrix.shared }}"
       - name: Create Artifacts
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
-          name: Windows-Artifacts
+          name: Windows-Artifacts-shared-${{ matrix.shared }}
           path: cmake_install_dir/
         if: always()
 
-# MacOS build disabled: support is still in progress.
-# Coin assets available: coin-latest-macos-sonoma-clang15-x64.tar.gz
-#  macos-build:
-#    name: MacOS Build
-#    runs-on: macos-latest
-#    env:
-#      DOWNLOAD_FILE_COIN: coin-latest-macos-sonoma-clang15-x64.tar.gz
-#    steps:
-#      - name: Checkout repository
-#        uses: actions/checkout@v5
-#        with:
-#          submodules: recursive
-#      - name: Install dependencies and download Coin
-#        run: |
-#          brew install wxwidgets
-#          mkdir -p cmake_download_dir
-#          curl -fsSL -o "$DOWNLOAD_FILE_COIN" "$COIN_RELEASE_URL/$DOWNLOAD_FILE_COIN"
-#          tar xzf "$DOWNLOAD_FILE_COIN" -C cmake_download_dir
-#      - name: Run CMake
-#        run: cmake -S . -B cmake_build_dir -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/cmake_install_dir" -DCMAKE_PREFIX_PATH="${{ github.workspace }}/cmake_download_dir/Coin3D;$(brew --prefix wxwidgets)"
-#      - name: Build project
-#        run: cmake --build cmake_build_dir --target install --config Release --parallel 4
-#      - name: Create Artifacts
-#        uses: actions/upload-artifact@v5
-#        with:
-#          name: MacOS-Artifacts
-#          path: cmake_install_dir/
-#        if: always()
+  # macOS support is still in progress: the job runs to show the current
+  # state, but its failure does not fail the workflow.
+  macos-build:
+    name: macOS · Coin, shared (experimental)
+    runs-on: macos-15-intel  # the Coin CI build for macOS is x86_64
+    continue-on-error: true
+    env:
+      DOWNLOAD_FILE_COIN: coin-latest-macos-sonoma-clang15-x64.tar.gz
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install dependencies and download Coin
+        run: |
+          brew install wxwidgets boost ninja
+          mkdir -p cmake_download_dir
+          curl -fsSL -o "$DOWNLOAD_FILE_COIN" "$COIN_RELEASE_URL/$DOWNLOAD_FILE_COIN"
+          tar xzf "$DOWNLOAD_FILE_COIN" -C cmake_download_dir
+          echo "SOWX_CI_PREFIX_PATH=${{ github.workspace }}/cmake_download_dir/Coin3D;$(brew --prefix)" >> "$GITHUB_ENV"
+      - name: Build and test
+        run: .github/scripts/build-and-test.sh coin ON
+      - name: Create Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: MacOS-Artifacts
+          path: cmake_install_dir/
+        if: always()

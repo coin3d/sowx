@@ -1,5 +1,8 @@
 
-find_package(Boost REQUIRED COMPONENTS unit_test_framework)
+# The tests use the header-only variant of Boost.Test
+# (boost/test/included/unit_test.hpp and BOOST_TEST_NO_LIB), so only the
+# Boost headers are required, not the compiled unit_test_framework library.
+find_package(Boost 1.48)
 
 if(Boost_FOUND)
 

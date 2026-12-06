@@ -39,7 +39,7 @@ Thanks to wxWidgets' portability, SoWx compiles and runs on:
 | wxWidgets  | ≥ 3.1   | Components used: `gl`, `core`, `base`, `propgrid`. |
 | Coin       | ≥ 4.0   | Or SGI Open Inventor, see [below](#using-sgi-open-inventor-instead-of-coin). |
 | OpenGL     | –       | |
-| Boost      | ≥ 1.48  | Only for the unit tests (`unit_test_framework`). |
+| Boost      | ≥ 1.48  | Only for the unit tests; headers only (header-only Boost.Test). |
 
 On Linux, CMake locates wxWidgets through `wx-config`, so make sure `wx-config` is on your `PATH`.
 
@@ -197,7 +197,24 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
+The tests open wxWidgets windows, so on Linux they need an X server; on a headless machine
+run them under `xvfb-run -a ctest ...`.
+
 > On Windows, building the tests currently requires a static library (`-DSOWX_BUILD_SHARED_LIBS=OFF`).
+
+[testsuite/installed-package-smoke/](testsuite/installed-package-smoke/) is a stand-alone project
+that checks an installed SoWx can be used with `find_package(SoWx)`.
+
+### Running the CI locally
+
+The CI jobs call the scripts in [.github/scripts/](.github/scripts/), which configure, build,
+install and test SoWx and then build the smoke project. You can run them locally to reproduce a
+CI failure:
+
+```sh
+# <coin|oiv> <shared libs ON|OFF>; SOWX_CI_PREFIX_PATH points at Coin if it is not installed system-wide
+SOWX_CI_PREFIX_PATH=/path/to/Coin3D .github/scripts/build-and-test.sh coin ON
+```
 
 ## Packaging with CPack
 
@@ -217,15 +234,16 @@ cpack --config build/cpack.d/debian.cmake
 - **wxWidgets X11 port:** no check buttons are available, which affects the examiner viewer.
 - **Windows:** there is a memory leak at process exit, cursors are not fully working yet,
   and the test programs require a static build.
-- **macOS:** support is in progress and is not yet built in CI.
+- **macOS:** support is in progress; the macOS CI job is experimental and does not block merges.
 
 See [TODO](./TODO) for planned work.
 
 ## Contributing and support
 
 Bug reports and feature requests are welcome on the
-[issue tracker](https://github.com/coin3d/sowx/issues). Pull requests are built by GitHub Actions
-on Linux (Coin and SGI Open Inventor) and Windows.
+[issue tracker](https://github.com/coin3d/sowx/issues). Pull requests are built and tested by GitHub
+Actions on Linux (Coin and SGI Open Inventor, shared and static), Windows (shared and static) and,
+experimentally, macOS.
 
 ## License
 

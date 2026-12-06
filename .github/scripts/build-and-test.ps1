@@ -1,0 +1,88 @@
+# Configure, build, install and test SoWx on Windows, then build a small
+# stand-alone project against the installed package. Used by the CI and
+# runnable locally to reproduce a CI failure.
+#
+# Usage: build-and-test.ps1 -SharedLibs <ON|OFF>
+#
+# Environment variables:
+#   SOWX_CI_COIN_DIR     Coin install prefix (required)
+#   SOWX_CI_WX_ROOT      wxWidgets root directory (required)
+#   SOWX_CI_BOOST_INCLUDE  Boost headers directory (required for unit tests)
+#   SOWX_CI_BUILD_DIR    build directory           (default: cmake_build_dir)
+#   SOWX_CI_INSTALL_DIR  install directory         (default: cmake_install_dir)
+#   SOWX_CI_SMOKE_DIR    smoke test build directory (default: installed-package-smoke)
+#
+# The unit tests use internal SoWx classes that a DLL does not export, so
+# they are only built and run for the static library (-SharedLibs OFF).
+
+param(
+    [Parameter(Mandatory = $true)]
+    [ValidateSet("ON", "OFF")]
+    [string]$SharedLibs
+)
+
+$ErrorActionPreference = "Stop"
+
+function Invoke-Checked {
+    param([string]$Command, [string[]]$Arguments)
+    & $Command @Arguments
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+function Get-RequiredEnv([string]$Name) {
+    $value = [Environment]::GetEnvironmentVariable($Name)
+    if (-not $value) { throw "Environment variable $Name is required." }
+    return [System.IO.Path]::GetFullPath($value)
+}
+
+$repositoryDir = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
+$buildDir   = if ($env:SOWX_CI_BUILD_DIR)   { $env:SOWX_CI_BUILD_DIR }   else { Join-Path $repositoryDir "cmake_build_dir" }
+$installDir = if ($env:SOWX_CI_INSTALL_DIR) { $env:SOWX_CI_INSTALL_DIR } else { Join-Path $repositoryDir "cmake_install_dir" }
+$smokeDir   = if ($env:SOWX_CI_SMOKE_DIR)   { $env:SOWX_CI_SMOKE_DIR }   else { Join-Path $repositoryDir "installed-package-smoke" }
+
+$coinDir = Get-RequiredEnv "SOWX_CI_COIN_DIR"
+$wxRoot  = Get-RequiredEnv "SOWX_CI_WX_ROOT"
+$unitTests = if ($SharedLibs -eq "OFF") { "ON" } else { "OFF" }
+
+$configureArguments = @(
+    "-S", $repositoryDir,
+    "-B", $buildDir,
+    "-A", "x64",
+    "-DCMAKE_INSTALL_PREFIX=$installDir",
+    "-DCMAKE_PREFIX_PATH=$coinDir",
+    "-DwxWidgets_ROOT_DIR=$wxRoot",
+    "-DSOWX_BUILD_SHARED_LIBS=$SharedLibs",
+    "-DSOWX_BUILD_UNIT_TESTS=$unitTests"
+)
+if ($unitTests -eq "ON") {
+    $boostInclude = Get-RequiredEnv "SOWX_CI_BOOST_INCLUDE"
+    $configureArguments += "-DBoost_INCLUDE_DIR=$boostInclude"
+}
+
+Write-Host "::group::Configure"
+Invoke-Checked cmake $configureArguments
+Write-Host "::endgroup::"
+
+Write-Host "::group::Build and install"
+Invoke-Checked cmake @("--build", $buildDir, "--target", "INSTALL", "--config", "Release", "--parallel")
+Write-Host "::endgroup::"
+
+if ($unitTests -eq "ON") {
+    Write-Host "::group::Unit tests"
+    # The test executables need the Coin and wxWidgets DLLs.
+    $wxDllDir = Get-ChildItem -Path (Join-Path $wxRoot "lib") -Directory -Filter "*_dll" | Select-Object -First 1
+    $env:PATH = "$(Join-Path $coinDir 'bin');$($wxDllDir.FullName);$env:PATH"
+    Invoke-Checked ctest @("--test-dir", $buildDir, "-C", "Release", "--output-on-failure")
+    Write-Host "::endgroup::"
+}
+
+Write-Host "::group::Installed package smoke test"
+Invoke-Checked cmake @(
+    "-S", (Join-Path $repositoryDir "testsuite/installed-package-smoke"),
+    "-B", $smokeDir,
+    "-A", "x64",
+    "-DCMAKE_PREFIX_PATH=$installDir;$coinDir",
+    "-DwxWidgets_ROOT_DIR=$wxRoot"
+)
+Invoke-Checked cmake @("--build", $smokeDir, "--config", "Release", "--parallel")
+Write-Host "::endgroup::"
