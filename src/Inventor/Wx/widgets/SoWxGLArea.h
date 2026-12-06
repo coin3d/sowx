@@ -33,6 +33,7 @@
 #ifndef SOWX_SOWXGLAREA_H
 #define SOWX_SOWXGLAREA_H
 
+#include <Inventor/Wx/SoWxBasic.h>
 #include <wx/wx.h>
 #include <wx/glcanvas.h>
 #include <wx/timer.h>
@@ -79,5 +80,11 @@ wxDECLARE_EVENT_TABLE();
 
 wxDECLARE_EVENT(SO_WX_GL_INIT, wxCommandEvent);
 wxDECLARE_EVENT(SO_WX_GL_DRAW, wxCommandEvent);
+
+// Converts a 0-terminated list of wxWidgets GL attributes (WX_GL_*) into
+// a SoWxGLArea::GLFormat. Returns false if an attribute is not supported.
+// Exported because the test-code/widgets/glarea example uses it.
+SOWX_DLL_API bool ConvertWXAttrsWxGLFormat(const int *wxattrs,
+                                          SoWxGLArea::GLFormat &format);
 
 #endif //SOWX_SOWXGLAREA_H

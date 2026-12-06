@@ -30,10 +30,7 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
-#include "Inventor/Wx/widgets/SoWxGLArea.h"
-
-extern bool ConvertWXAttrsWxGLFormat(const int *wxattrs,
-                                     SoWxGLArea::GLFormat  &format);
+#include "Inventor/Wx/widgets/SoWxGLArea.h"  // declares ConvertWXAttrsWxGLFormat
 
 int main() {
 

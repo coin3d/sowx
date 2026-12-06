@@ -209,7 +209,8 @@ that checks an installed SoWx can be used with `find_package(SoWx)`.
 
 The CI jobs call the scripts in [.github/scripts/](.github/scripts/), which configure, build,
 install and test SoWx and then build the smoke project. You can run them locally to reproduce a
-CI failure:
+CI failure. Locally the scripts also run the unit tests; the CI only builds them
+(`SOWX_CI_RUN_TESTS=OFF`):
 
 ```sh
 # <coin|oiv> <shared libs ON|OFF>; SOWX_CI_PREFIX_PATH points at Coin if it is not installed system-wide
@@ -241,8 +242,8 @@ See [TODO](./TODO) for planned work.
 ## Contributing and support
 
 Bug reports and feature requests are welcome on the
-[issue tracker](https://github.com/coin3d/sowx/issues). Pull requests are built and tested by GitHub
-Actions on Linux (Coin and SGI Open Inventor, shared and static), Windows with Visual Studio and MSYS2 UCRT64
+[issue tracker](https://github.com/coin3d/sowx/issues). Pull requests are built (unit tests included, but not
+run) by GitHub Actions on Linux (Coin and SGI Open Inventor, shared and static), Windows with Visual Studio and MSYS2 UCRT64
 (shared and static) and, experimentally, macOS.
 
 ## License

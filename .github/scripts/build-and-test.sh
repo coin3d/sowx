@@ -16,6 +16,8 @@
 #   SOWX_CI_UNIT_TESTS   build and run the unit tests (default: ON). Set it to
 #                        OFF for shared builds on Windows (MinGW): the tests
 #                        use internal classes that the DLL does not export.
+#   SOWX_CI_RUN_TESTS    run the unit tests after building them (default: ON).
+#                        The CI workflow sets it to OFF: tests are built only.
 
 set -euo pipefail
 
@@ -42,6 +44,11 @@ case "${unit_tests}" in
   ON|OFF) ;;
   *) echo "SOWX_CI_UNIT_TESTS must be ON or OFF, got: ${unit_tests}" >&2; exit 2 ;;
 esac
+readonly run_tests="${SOWX_CI_RUN_TESTS:-ON}"
+case "${run_tests}" in
+  ON|OFF) ;;
+  *) echo "SOWX_CI_RUN_TESTS must be ON or OFF, got: ${run_tests}" >&2; exit 2 ;;
+esac
 
 generator=()
 if command -v ninja > /dev/null; then
@@ -63,7 +70,7 @@ echo "::group::Build and install"
 cmake --build "${build_dir}" --target install --config Release --parallel
 echo "::endgroup::"
 
-if [[ "${unit_tests}" == "ON" ]]; then
+if [[ "${unit_tests}" == "ON" && "${run_tests}" == "ON" ]]; then
   echo "::group::Unit tests"
   # --no-tests=error: fail if no test was built (e.g. Boost was not found),
   # instead of reporting success without testing anything.

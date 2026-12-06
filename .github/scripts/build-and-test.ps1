@@ -12,6 +12,9 @@
 #   SOWX_CI_INSTALL_DIR  install directory         (default: cmake_install_dir)
 #   SOWX_CI_SMOKE_DIR    smoke test build directory (default: installed-package-smoke)
 #
+#   SOWX_CI_RUN_TESTS    run the unit tests after building them (default: ON).
+#                        The CI workflow sets it to OFF: tests are built only.
+#
 # The unit tests use internal SoWx classes that a DLL does not export, so
 # they are only built and run for the static library (-SharedLibs OFF).
 
@@ -67,7 +70,10 @@ Write-Host "::group::Build and install"
 Invoke-Checked cmake @("--build", $buildDir, "--target", "INSTALL", "--config", "Release", "--parallel")
 Write-Host "::endgroup::"
 
-if ($unitTests -eq "ON") {
+$runTests = if ($env:SOWX_CI_RUN_TESTS) { $env:SOWX_CI_RUN_TESTS } else { "ON" }
+if ($runTests -notin @("ON", "OFF")) { throw "SOWX_CI_RUN_TESTS must be ON or OFF, got: $runTests" }
+
+if ($unitTests -eq "ON" -and $runTests -eq "ON") {
     Write-Host "::group::Unit tests"
     # The test executables need the Coin and wxWidgets DLLs.
     $wxDllDir = Get-ChildItem -Path (Join-Path $wxRoot "lib") -Directory -Filter "*_dll" | Select-Object -First 1
