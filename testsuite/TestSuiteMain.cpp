@@ -110,7 +110,9 @@ int main(int argc, char* argv[])
 
     int rc = utf::unit_test_main(init_unit_test, argc, argv);
 
+#ifndef HAVE_OIV
     SoDB::finish();
+#endif
 
     return rc;
 }

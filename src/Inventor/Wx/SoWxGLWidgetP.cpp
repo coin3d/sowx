@@ -331,7 +331,10 @@ SoWxGLWidgetP::getOverlayContext(void) {
 SbBool
 SoWxGLWidgetP::isDirectRendering(void) {
     SbBool res = FALSE;
-#if wxCHECK_VERSION(3, 1, 0)
+    // wxGLContextAttrs::x11Direct exists since wxWidgets 3.1.0; from 3.3.2
+    // on it is only declared for GLX-based ports (wxHAS_GLX, i.e. GTK/X11),
+    // so it is missing e.g. on macOS and Windows.
+#if wxCHECK_VERSION(3, 1, 0) && (!wxCHECK_VERSION(3, 3, 2) || defined(wxHAS_GLX))
      if(this->currentglarea && this->currentglarea->GetGLCTXAttrs().x11Direct)
         res = TRUE;
 #endif

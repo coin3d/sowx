@@ -72,7 +72,8 @@ if ($unitTests -eq "ON") {
     # The test executables need the Coin and wxWidgets DLLs.
     $wxDllDir = Get-ChildItem -Path (Join-Path $wxRoot "lib") -Directory -Filter "*_dll" | Select-Object -First 1
     $env:PATH = "$(Join-Path $coinDir 'bin');$($wxDllDir.FullName);$env:PATH"
-    Invoke-Checked ctest @("--test-dir", $buildDir, "-C", "Release", "--output-on-failure")
+    # --no-tests=error: fail if no test was built instead of passing silently.
+    Invoke-Checked ctest @("--test-dir", $buildDir, "-C", "Release", "--output-on-failure", "--no-tests=error")
     Write-Host "::endgroup::"
 }
 

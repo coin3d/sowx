@@ -111,6 +111,71 @@ jobs:
           path: cmake_install_dir/
         if: always()
 
+  msys2-build:
+    name: MSYS2 MINGW64 · ${{ matrix.label }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: shared
+            shared: 'ON'
+            unit_tests: 'OFF'  # the tests use internal classes the DLL does not export
+          - label: static + unit tests
+            shared: 'OFF'
+            unit_tests: 'ON'
+    env:
+      # Coin CI build made with the MSYS2 MINGW64 toolchain (GCC 16.2, msvcrt).
+      DOWNLOAD_FILE_COIN: coin-latest-mingw-gcc1620-x86_64.zip
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Set up MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64  # must match the toolchain of the Coin CI build
+          update: true
+          install: >-
+            curl
+            unzip
+          pacboy: >-
+            toolchain:p
+            cmake:p
+            ninja:p
+            wxwidgets3.2-msw:p
+            boost:p
+      - name: Download Coin
+        run: |
+          mkdir -p cmake_download_dir
+          curl -fsSL -o "$DOWNLOAD_FILE_COIN" "$COIN_RELEASE_URL/$DOWNLOAD_FILE_COIN"
+          unzip -q "$DOWNLOAD_FILE_COIN" -d cmake_download_dir
+      - name: Build and test
+        env:
+          SOWX_CI_UNIT_TESTS: ${{ matrix.unit_tests }}
+        run: |
+          coin_dir="$(pwd)/cmake_download_dir/Coin3D"
+          # The native (MinGW) CMake needs Windows-style paths.
+          export SOWX_CI_PREFIX_PATH="$(cygpath -m "${coin_dir}")"
+          export SOWX_CI_BUILD_DIR="$(cygpath -m "$(pwd)/cmake_build_dir")"
+          export SOWX_CI_INSTALL_DIR="$(cygpath -m "$(pwd)/cmake_install_dir")"
+          export SOWX_CI_SMOKE_DIR="$(cygpath -m "$(pwd)/installed-package-smoke")"
+          # FindwxWidgets falls back to wx-config on MinGW; point it there explicitly.
+          export WX_CONFIG="$(cygpath -m "$(command -v wx-config || command -v wx-config-3.2)")"
+          # The test executables need the Coin DLL.
+          export PATH="${coin_dir}/bin:${PATH}"
+          .github/scripts/build-and-test.sh coin "${{ matrix.shared }}"
+      - name: Create Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: MSYS2-MINGW64-Artifacts-shared-${{ matrix.shared }}
+          path: cmake_install_dir/
+        if: always()
+
   # macOS support is still in progress: the job runs to show the current
   # state, but its failure does not fail the workflow.
   macos-build:

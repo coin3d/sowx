@@ -13,6 +13,9 @@
 #   SOWX_CI_BUILD_DIR    build directory           (default: cmake_build_dir)
 #   SOWX_CI_INSTALL_DIR  install directory         (default: cmake_install_dir)
 #   SOWX_CI_SMOKE_DIR    smoke test build directory (default: installed-package-smoke)
+#   SOWX_CI_UNIT_TESTS   build and run the unit tests (default: ON). Set it to
+#                        OFF for shared builds on Windows (MinGW): the tests
+#                        use internal classes that the DLL does not export.
 
 set -euo pipefail
 
@@ -34,6 +37,11 @@ readonly build_dir="${SOWX_CI_BUILD_DIR:-${repository_dir}/cmake_build_dir}"
 readonly install_dir="${SOWX_CI_INSTALL_DIR:-${repository_dir}/cmake_install_dir}"
 readonly smoke_build_dir="${SOWX_CI_SMOKE_DIR:-${repository_dir}/installed-package-smoke}"
 readonly prefix_path="${SOWX_CI_PREFIX_PATH:-}"
+readonly unit_tests="${SOWX_CI_UNIT_TESTS:-ON}"
+case "${unit_tests}" in
+  ON|OFF) ;;
+  *) echo "SOWX_CI_UNIT_TESTS must be ON or OFF, got: ${unit_tests}" >&2; exit 2 ;;
+esac
 
 generator=()
 if command -v ninja > /dev/null; then
@@ -48,24 +56,29 @@ cmake -S "${repository_dir}" -B "${build_dir}" ${generator[@]+"${generator[@]}"}
   -DSOWX_USE_OIV="${use_oiv}" \
   -DSOWX_BUILD_SHARED_LIBS="${shared_libs}" \
   -DSOWX_BUILD_TESTS=ON \
-  -DSOWX_BUILD_UNIT_TESTS=ON
+  -DSOWX_BUILD_UNIT_TESTS="${unit_tests}"
 echo "::endgroup::"
 
 echo "::group::Build and install"
 cmake --build "${build_dir}" --target install --config Release --parallel
 echo "::endgroup::"
 
-echo "::group::Unit tests"
-if [[ "$(uname -s)" == "Linux" && -z "${DISPLAY:-}" ]]; then
-  # The tests create wxWidgets windows, so they need an X server: use a
-  # virtual one with Mesa software rendering (no GPU on the runners).
-  LIBGL_ALWAYS_SOFTWARE=1 \
-    xvfb-run -a --server-args="-screen 0 1280x1024x24 -nolisten tcp" \
-      ctest --test-dir "${build_dir}" -C Release --output-on-failure
-else
-  ctest --test-dir "${build_dir}" -C Release --output-on-failure
+if [[ "${unit_tests}" == "ON" ]]; then
+  echo "::group::Unit tests"
+  # --no-tests=error: fail if no test was built (e.g. Boost was not found),
+  # instead of reporting success without testing anything.
+  ctest_args=(--test-dir "${build_dir}" -C Release --output-on-failure --no-tests=error)
+  if [[ "$(uname -s)" == "Linux" && -z "${DISPLAY:-}" ]]; then
+    # The tests create wxWidgets windows, so they need an X server: use a
+    # virtual one with Mesa software rendering (no GPU on the runners).
+    LIBGL_ALWAYS_SOFTWARE=1 \
+      xvfb-run -a --server-args="-screen 0 1280x1024x24 -nolisten tcp" \
+        ctest "${ctest_args[@]}"
+  else
+    ctest "${ctest_args[@]}"
+  fi
+  echo "::endgroup::"
 fi
-echo "::endgroup::"
 
 # The installed package configuration always looks for Coin, so the
 # installed-package check only applies to the Coin build.
