@@ -1,92 +1,233 @@
 # SoWx
-Coin GUI binding for wxWidgets
+
+**SoWx** is a [Coin3D](https://github.com/coin3d/coin) GUI binding for [wxWidgets](https://www.wxwidgets.org/).
+It provides the classic Open Inventor "So*Xt*"-style API (render areas, examiner/plane/fly viewers,
+input devices, editors) on top of wxWidgets, so Coin (or SGI Open Inventor) scenes can be embedded
+in any wxWidgets application.
 
 [![Continuous Integration Build](https://github.com/coin3d/sowx/actions/workflows/continuous-integration-workflow.yml/badge.svg)](https://github.com/coin3d/sowx/actions/workflows/continuous-integration-workflow.yml)
-[![Code Scanning - Action](https://github.com/coin3d/sowx/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/coin3d/sowx/actions/workflows/codeql.yml)
+[![Code Scanning - Action](https://github.com/coin3d/sowx/actions/workflows/codeql.yml/badge.svg)](https://github.com/coin3d/sowx/actions/workflows/codeql.yml)
 
-## Platform supported
+## Contents
 
-Thanks to the powerful porting support provided by wxWidgets SoWx compile and run on:
+- [Supported platforms](#supported-platforms)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [CMake options](#cmake-options)
+- [Using SoWx in your project](#using-sowx-in-your-project)
+- [Examples and tests](#examples-and-tests)
+- [Packaging with CPack](#packaging-with-cpack)
+- [Known limitations](#known-limitations)
+- [Contributing and support](#contributing-and-support)
+- [License](#license)
 
-- Linux
-  - GTK binding (preferred)
-  - X11 binding
-  - Qt binding
-- Windows 11
-	- Visual Studio 2022
- 	- msys2 
+## Supported platforms
 
-MacOS is in progress.
+Thanks to wxWidgets' portability, SoWx compiles and runs on:
 
-## Open Inventor SGI support
+| Platform | Toolchain / wxWidgets port |
+|----------|----------------------------|
+| Linux    | GTK (preferred), X11, Qt   |
+| Windows 11 | Visual Studio 2022, MSYS2 |
+| macOS    | work in progress           |
 
-SoWx support also SGI Open Inventor.
-SGI Open Inventor can be found in Ubuntu release (e.g. 22.04).
-Install as:
-	sudo apt-get install inventor-clients inventor-data inventor-demo inventor-dev
-Enable Open Inventor in compilation with:
-    cmake -DSOWX_USE_OIV=ON ...
+## Requirements
 
-## Linux compilation
+| Dependency | Version | Notes |
+|------------|---------|-------|
+| CMake      | ≥ 3.0   | The Autotools build system is **not** maintained. |
+| wxWidgets  | ≥ 3.1   | Components used: `gl`, `core`, `base`, `propgrid`. |
+| Coin       | ≥ 4.0   | Or SGI Open Inventor, see [below](#using-sgi-open-inventor-instead-of-coin). |
+| OpenGL     | –       | |
+| Boost      | ≥ 1.48  | Only for the unit tests (`unit_test_framework`). |
 
-Required libs are:
+On Linux, CMake locates wxWidgets through `wx-config`, so make sure `wx-config` is on your `PATH`.
 
-- wxWidgets (version >= 3.1)
-- Coin (version >= 4.0)
-- boost (version >= 1.48 only for test )
+On Ubuntu (22.04 or later) the wxWidgets and Boost dependencies can be installed with:
 
-For other details please refer to [INSTALL](./INSTALL) file.
+```sh
+sudo apt-get install libwxgtk3.2-dev libboost-dev freeglut3-dev
+```
 
+## Quick start
 
-Note on cmake find_package on Linux systems
+The repository uses git submodules (`src/Inventor/Wx/common`, `data`, `cpack.d`), so clone recursively:
 
-find_package uses a FindwxWidgets.cmake facility.
-On Unix like systems requires wx-config, so be sure that wx-config will be in the PATH.
+```sh
+git clone --recursive https://github.com/coin3d/sowx.git
+cd sowx
+# already cloned without --recursive?
+git submodule update --init --recursive
+```
 
+Configure, build and install:
 
-## Windows compilation
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX=/opt/SoWx \
+      -DCMAKE_PREFIX_PATH="/path/to/Coin3D;/path/to/wxWidgets"
+cmake --build build --parallel
+cmake --install build        # may require sudo for system prefixes
+```
 
-Building SoWx on Windows requires cmake.
+- `CMAKE_INSTALL_PREFIX` defaults to `/usr/local`.
+- `CMAKE_PREFIX_PATH` is only needed when Coin or wxWidgets are not installed in a default location.
 
-Check out the detailed build instructions in the [INSTALL](./INSTALL) file.
+### Windows
 
-***The Autotools build system will be not maintained.***
+With Visual Studio 2022, point CMake at your Coin and wxWidgets installations:
 
-## cpack 
+```bat
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 ^
+      -DwxWidgets_ROOT_DIR=C:\path\to\wxWidgets ^
+      -DCMAKE_PREFIX_PATH=C:\path\to\Coin3D ^
+      -DCMAKE_INSTALL_PREFIX=C:\SoWx
+cmake --build build --config Release --target INSTALL
+```
 
-cpack can generate configuration for predefined platform.
-cpack needs to be enabled in cmake setting SOWX_USE_CPACK to ON
-e.g.:
+The [CI workflow](.github/workflows/continuous-integration-workflow.yml) shows a complete, working
+Windows setup using prebuilt wxWidgets and Coin binaries. See also [INSTALL](./INSTALL).
 
-    cmake -DSOWX_USE_CPACK=ON ...
+### Using SGI Open Inventor instead of Coin
 
-Packages for different platform can be generated using specific platforms 
-(e.g. cpack --config cmake-build-debug/cpack.d/centos.cmake).
+SoWx also supports SGI Open Inventor, which is packaged on Ubuntu (e.g. 22.04):
 
+```sh
+sudo apt-get install inventor-clients inventor-data inventor-demo inventor-dev
+cmake -S . -B build -DSOWX_USE_OIV=ON
+```
 
-## Address sanitizer
-Added specific option on cmake
-    
-    cmake -DSOWX_SANITIZE_ADDRESS=ON ...
+## CMake options
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `SOWX_BUILD_SHARED_LIBS` | `ON` | Build a shared library (set `OFF` for static). |
+| `SOWX_USE_OIV` | `OFF` | Build against SGI Open Inventor instead of Coin. |
+| `SOWX_BUILD_TESTS` | `OFF` | Build the small example/test programs in `test-code/`. |
+| `SOWX_BUILD_UNIT_TESTS` | `OFF` | Build the Boost.Test unit tests in `testsuite/` (run with `ctest`). |
+| `SOWX_BUILD_DOCUMENTATION` | `OFF` | Build API documentation (requires Doxygen). |
+| `SOWX_BUILD_AWESOME_DOCUMENTATION` | `OFF` | Build API documentation in a modern style (requires Doxygen). |
+| `SOWX_USE_CPACK` | `OFF` | Enable package generation (requires the `cpack.d` submodule). |
+| `SOWX_SANITIZE_ADDRESS` | `OFF` | Compile with AddressSanitizer. |
+| `SOWX_BUILD_EGL` | `OFF` | Use EGL instead of GLX on Linux. |
+| `HAVE_SPACENAV_SUPPORT` | `ON` | Enable 3Dconnexion Space Navigator support. |
+| `SOWX_VERBOSE` | `OFF` | Verbose build output. |
+
+Run `cmake -LH build` to see every available option.
+
+## Using SoWx in your project
+
+After installation, SoWx provides a CMake package config that exports the `SoWx::SoWx` target:
+
+```cmake
+find_package(SoWx REQUIRED)
+target_link_libraries(my_app SoWx::SoWx)
+```
+
+On Unix and MinGW a `pkg-config` file (`SoWx.pc`) is installed as well:
+
+```sh
+c++ my_app.cpp $(pkg-config --cflags --libs SoWx) -o my_app
+```
+
+A minimal program displaying a red cone with a trackball manipulator:
+
+```cpp
+#include <Inventor/Wx/SoWx.h>
+#include <Inventor/Wx/SoWxRenderArea.h>
+#include <Inventor/manips/SoTrackballManip.h>
+#include <Inventor/nodes/SoCone.h>
+#include <Inventor/nodes/SoDirectionalLight.h>
+#include <Inventor/nodes/SoMaterial.h>
+#include <Inventor/nodes/SoPerspectiveCamera.h>
+#include <Inventor/nodes/SoSeparator.h>
+
+int main(int, char** argv)
+{
+    wxWindow* window = SoWx::init(argv[0]);
+    if (!window) return 1;
+
+    SoSeparator* root = new SoSeparator;
+    root->ref();
+
+    SoPerspectiveCamera* camera = new SoPerspectiveCamera;
+    root->addChild(camera);
+    root->addChild(new SoDirectionalLight);
+    root->addChild(new SoTrackballManip);
+
+    SoMaterial* material = new SoMaterial;
+    material->diffuseColor.setValue(1.0f, 0.0f, 0.0f);
+    root->addChild(material);
+    root->addChild(new SoCone);
+
+    SoWxRenderArea* renderArea = new SoWxRenderArea(window);
+    camera->viewAll(root, renderArea->getViewportRegion());
+    renderArea->setSceneGraph(root);
+    renderArea->setTitle("Trackball");
+    renderArea->show();
+
+    SoWx::show(window);
+    SoWx::mainLoop();
+
+    delete renderArea;
+    root->unref();
+    return 0;
+}
+```
+
+This is adapted from [test-code/Mentor/02.3.Trackball.cpp](test-code/Mentor/02.3.Trackball.cpp).
+
+## Examples and tests
+
+Example programs live in [test-code/](test-code/) and are built with `-DSOWX_BUILD_TESTS=ON`:
+
+| Directory | Contents |
+|-----------|----------|
+| `Mentor/` | Examples ported from *The Inventor Mentor* |
+| `viewers/` | Examiner, full and embedded viewers, viewer decorations |
+| `components/` | Render area, plane viewer, editors, multi-view layouts |
+| `widgets/` | Thumbwheel, GL area, sizer integration |
+| `wxWidgets/` | Plain wxWidgets experiments (property grid, tree control, EGL) |
+
+Unit tests live in [testsuite/](testsuite/):
+
+```sh
+cmake -S . -B build -DSOWX_BUILD_UNIT_TESTS=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+> On Windows, building the tests currently requires a static library (`-DSOWX_BUILD_SHARED_LIBS=OFF`).
+
+## Packaging with CPack
+
+With `-DSOWX_USE_CPACK=ON`, CPack configurations for several platforms are generated in
+`<build>/cpack.d/` (Debian, Fedora, CentOS, RHEL, Windows, macOS). For example:
+
+```sh
+cmake -S . -B build -DSOWX_USE_CPACK=ON
+cmake --build build
+cpack --config build/cpack.d/debian.cmake
+```
 
 ## Known limitations
 
-### Off Screen Rendering
+- **Off-screen rendering** does not work with Coin, which affects `SoWxMaterialEditor`.
+- **SGI Open Inventor:** `SoWxMaterialEditor` and `SoWxColorEditor` do not work.
+- **wxWidgets X11 port:** no check buttons are available, which affects the examiner viewer.
+- **Windows:** there is a memory leak at process exit, cursors are not fully working yet,
+  and the test programs require a static build.
+- **macOS:** support is in progress and is not yet built in CI.
 
-Off Screen rendering is not working on Coin and this impacts on SoWxMaterialEditor.
+See [TODO](./TODO) for planned work.
 
-### SGI Open Inventor
+## Contributing and support
 
-SoWxMaterialEditor and SoWxColorEditor do not work with SGI Open Inventor
+Bug reports and feature requests are welcome on the
+[issue tracker](https://github.com/coin3d/sowx/issues). Pull requests are built by GitHub Actions
+on Linux (Coin and SGI Open Inventor) and Windows.
 
+## License
 
-### X11 binding on wxWidgets
-    
-X11 does not provide checkbuttons. This impact on ExaminerViewer.
-
-### Windows 
-
-On Windows there is a memory leak when process exits.
-Cursor are not fully working yet.
-Test compilation requires static lib, turn off SOWX_BUILD_SHARED_LIBS
-
+SoWx is released under the [BSD 3-Clause License](./LICENSE).
+Authors are listed in [AUTHORS](./AUTHORS).

@@ -5,37 +5,45 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write  # needed to push to the gh-pages branch
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  COIN_RELEASE_URL: https://github.com/coin3d/coin/releases/download/CI-builds
+  DOWNLOAD_FILE_COIN: coin-latest-Ubuntu2404-gcc14-x64.tar.gz
+  DOXYGEN_VERSION: 1.10.0
+
 jobs:
   ubuntu-build:
     name: Ubuntu Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           submodules: recursive
-      - name: Create build directory and run CMake
+      - name: Install dependencies
         run: |
           sudo apt-get -y update
-          sudo apt-get -y install gcc-13 doxygen graphviz freeglut3-dev wx3.2-headers* libwxgtk3.2* libboost-dev
-          mkdir cmake_download_dir
-          DOWNLOAD_FILE_COIN=coin-latest-Ubuntu2204-gcc13-x64.tar.gz
-          RELEASE_ID=`curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" https://api.github.com/repos/coin3d/coin/releases | jq -r --arg COIN_REPO_TAG_NAME "CI-builds" '.[] | select(.tag_name==$COIN_REPO_TAG_NAME) | .id'`
-          ASSET_ID=`curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" https://api.github.com/repos/coin3d/coin/releases/$RELEASE_ID | jq -r --arg DOWNLOAD_FILE_COIN "$DOWNLOAD_FILE_COIN" '.assets[] | select(.name==$DOWNLOAD_FILE_COIN) | .id'`
-          export DOWNLOAD_ADDRESS_COIN=https://api.github.com/repos/coin3d/coin/releases/assets/$ASSET_ID
-          echo download file $DOWNLOAD_FILE_COIN from address $DOWNLOAD_ADDRESS_COIN
-          curl -s -S -L -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/octet-stream" -o $DOWNLOAD_FILE_COIN $DOWNLOAD_ADDRESS_COIN
-          tar xzf $DOWNLOAD_FILE_COIN -C cmake_download_dir
-          curl -L -o doxygen-1.10.0.linux.bin.tar.gz https://github.com/doxygen/doxygen/releases/download/Release_1_10_0/doxygen-1.10.0.linux.bin.tar.gz
-          tar xzf doxygen-1.10.0.linux.bin.tar.gz
-          export PATH=${{ github.workspace }}/doxygen-1.10.0/bin:$PATH
-          cmake -S . -B cmake_build_dir -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=cmake_install_dir -DCMAKE_PREFIX_PATH=cmake_download_dir/Coin3D -DSOWX_BUILD_AWESOME_DOCUMENTATION=ON
-      - name: Build project
+          sudo apt-get -y install graphviz freeglut3-dev libwxgtk3.2-dev
+          mkdir -p cmake_download_dir
+          curl -fsSL -o "$DOWNLOAD_FILE_COIN" "$COIN_RELEASE_URL/$DOWNLOAD_FILE_COIN"
+          tar xzf "$DOWNLOAD_FILE_COIN" -C cmake_download_dir
+          curl -fsSL -o doxygen.tar.gz "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN_VERSION//./_}/doxygen-${DOXYGEN_VERSION}.linux.bin.tar.gz"
+          tar xzf doxygen.tar.gz
+          echo "${{ github.workspace }}/doxygen-${DOXYGEN_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Run CMake
         run: |
-          export PATH=${{ github.workspace }}/doxygen-1.10.0/bin:$PATH
           doxygen --version
-          cmake --build cmake_build_dir --target documentation_awesome --config Release -- -j4
+          cmake -S . -B cmake_build_dir -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="${{ github.workspace }}/cmake_download_dir/Coin3D" -DSOWX_BUILD_AWESOME_DOCUMENTATION=ON
+      - name: Build documentation
+        run: cmake --build cmake_build_dir --target documentation_awesome --config Release --parallel 4
       - name: Deploy Awesome Documentation to Github Pages
+        if: github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
