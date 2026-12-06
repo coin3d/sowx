@@ -3759,4 +3759,9 @@
     <class kind="class">SoWxRenderArea</class>
     <class kind="class">SoWxViewer</class>
   </compound>
+  <compound kind="page">
+    <name>index</name>
+    <title>SoWx</title>
+    <filename>index.html</filename>
+  </compound>
 </tagfile>

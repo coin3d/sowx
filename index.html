@@ -16,7 +16,7 @@
 <meta name="twitter:title" content="Doxygen Awesome" />
 <meta name="twitter:description" content="Custom CSS theme for doxygen html-documentation with lots of customization parameters." />
 <!-- END twitter metadata -->
-<title>SoWx: Main Page</title>
+<title>SoWx: SoWx</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <link rel="icon" type="image/svg+xml" href="logo.drawio.svg"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -126,17 +126,121 @@ $(function(){initNavTree('index.html',''); initResizable(); });
 </div>
 </div>
 
-<div class="header">
-  <div class="headertitle"><div class="title">SoWx Documentation</div></div>
+<div><div class="header">
+  <div class="headertitle"><div class="title"><a class="el" href="classSoWx.html" title="The SoWx class takes care of Wx initialization and event dispatching.">SoWx</a> </div></div>
 </div><!--header-->
 <div class="contents">
+<div class="textblock"><p>SoWx is a library which provides the glue between the <a href="https://github.com/coin3d/coin/"><b>Coin</b></a> high-level 3D visualization library and the <a href="https://www.wxwidgets.org"><b>wxWidgets</b></a> 2D user interface library.</p>
+<p>wxWidgets is a C++ toolkit for multi platform development of 2D user interfaces which, unlike most other toolkits, uses the native controls of each platform, so applications get a truly native look and feel. wxWidgets is currently available on Microsoft Windows, Linux and other UNIX-like systems (with the GTK, X11 and Qt ports) and macOS.</p>
+<p>For more information on the wxWidgets toolkit, see its web site: <a href="https://www.wxwidgets.org">https://www.wxwidgets.org</a>.</p>
+<p>By using the combination of <a href="https://github.com/coin3d/coin/"><b>Coin</b></a>, wxWidgets and SoWx for your 3D applications, you have a framework for writing portable software across Microsoft Windows, Linux and other UNIX-like operating systems. <a href="https://github.com/coin3d/coin/"><b>Coin</b></a>, wxWidgets and SoWx make this possible from a 100% common code base, which means there is a minimum of hassle for developers when working on multi platform software.</p>
+<p>SoWx, like <a href="https://github.com/coin3d/coin/"><b>Coin</b></a> and wxWidgets, provides the programmer with a high-level Application Programming Interface (API) in C++. The library primarily includes a class hierarchy of viewer components of varying functionality and complexity, with various modes for the end-user to control the 3D-scene camera interaction.</p>
+<p>For a small, completely stand-alone usage example on how to initialize the library and set up a viewer instance window, see the following code:</p>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &lt;Inventor/Wx/SoWx.h&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;Inventor/Wx/viewers/SoWxExaminerViewer.h&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;Inventor/nodes/SoBaseColor.h&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;Inventor/nodes/SoCone.h&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;Inventor/nodes/SoSeparator.h&gt;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span></div>
+<div class="line">main(<span class="keywordtype">int</span> argc, <span class="keywordtype">char</span> ** argv)</div>
+<div class="line">{</div>
+<div class="line">  <span class="comment">// Initializes SoWx library (and implicitly also the Coin and</span></div>
+<div class="line">  <span class="comment">// wxWidgets libraries). Returns a top-level wxWidgets window to use.</span></div>
+<div class="line">  wxWindow * mainwin = <a class="code hl_function" href="classSoWx.html#ad66dbea8f0fe4f8fd7bf977f63bb1553">SoWx::init</a>(argc, argv, argv[0]);</div>
+<div class="line"> </div>
+<div class="line">  <span class="comment">// Make a dead simple scene graph by using the Coin library, only</span></div>
+<div class="line">  <span class="comment">// containing a single yellow cone under the scene graph root.</span></div>
+<div class="line">  SoSeparator * root = <span class="keyword">new</span> SoSeparator;</div>
+<div class="line">  root-&gt;ref();</div>
+<div class="line"> </div>
+<div class="line">  SoBaseColor * col = <span class="keyword">new</span> SoBaseColor;</div>
+<div class="line">  col-&gt;rgb = SbColor(1, 1, 0);</div>
+<div class="line">  root-&gt;addChild(col);</div>
+<div class="line"> </div>
+<div class="line">  root-&gt;addChild(<span class="keyword">new</span> SoCone);</div>
+<div class="line"> </div>
+<div class="line">  <span class="comment">// Use one of the convenient SoWx viewer classes.</span></div>
+<div class="line">  <a class="code hl_class" href="classSoWxExaminerViewer.html">SoWxExaminerViewer</a> * eviewer = <span class="keyword">new</span> <a class="code hl_class" href="classSoWxExaminerViewer.html">SoWxExaminerViewer</a>(mainwin);</div>
+<div class="line">  eviewer-&gt;<a class="code hl_function" href="classSoWxViewer.html#afc991f86c710b8189b1bb279cc1ea869">setSceneGraph</a>(root);</div>
+<div class="line">  eviewer-&gt;<a class="code hl_function" href="classSoWxComponent.html#a05c87270a4ee43b64a9ebcb6c5027b3d">show</a>();</div>
+<div class="line"> </div>
+<div class="line">  <span class="comment">// Pop up the main window.</span></div>
+<div class="line">  SoWx::show(mainwin);</div>
+<div class="line">  <span class="comment">// Loop until exit.</span></div>
+<div class="line">  <a class="code hl_function" href="classSoWx.html#ad7276442fd4d16dd6575e6a41d083e08">SoWx::mainLoop</a>();</div>
+<div class="line"> </div>
+<div class="line">  <span class="comment">// Clean up resources.</span></div>
+<div class="line">  <span class="keyword">delete</span> eviewer;</div>
+<div class="line">  root-&gt;unref();</div>
+<div class="line">  <a class="code hl_function" href="classSoWx.html#abf5d31cb0ffc74b51d9250dccc8282d1">SoWx::done</a>();</div>
+<div class="line"> </div>
+<div class="line">  <span class="keywordflow">return</span> 0;</div>
+<div class="line">}</div>
+<div class="ttc" id="aclassSoWxComponent_html_a05c87270a4ee43b64a9ebcb6c5027b3d"><div class="ttname"><a href="classSoWxComponent.html#a05c87270a4ee43b64a9ebcb6c5027b3d">SoWxComponent::show</a></div><div class="ttdeci">virtual void show(void)</div><div class="ttdef"><b>Definition</b> SoWxComponent.cpp:183</div></div>
+<div class="ttc" id="aclassSoWxExaminerViewer_html"><div class="ttname"><a href="classSoWxExaminerViewer.html">SoWxExaminerViewer</a></div><div class="ttdoc">The SoWxExaminerViewer class is a 3D-model examination viewer.</div><div class="ttdef"><b>Definition</b> SoWxExaminerViewer.h:50</div></div>
+<div class="ttc" id="aclassSoWxViewer_html_afc991f86c710b8189b1bb279cc1ea869"><div class="ttname"><a href="classSoWxViewer.html#afc991f86c710b8189b1bb279cc1ea869">SoWxViewer::setSceneGraph</a></div><div class="ttdeci">virtual void setSceneGraph(SoNode *root)</div><div class="ttdef"><b>Definition</b> SoWxViewer.cpp:2841</div></div>
+<div class="ttc" id="aclassSoWx_html_abf5d31cb0ffc74b51d9250dccc8282d1"><div class="ttname"><a href="classSoWx.html#abf5d31cb0ffc74b51d9250dccc8282d1">SoWx::done</a></div><div class="ttdeci">static void done(void)</div><div class="ttdef"><b>Definition</b> SoWx.cpp:334</div></div>
+<div class="ttc" id="aclassSoWx_html_ad66dbea8f0fe4f8fd7bf977f63bb1553"><div class="ttname"><a href="classSoWx.html#ad66dbea8f0fe4f8fd7bf977f63bb1553">SoWx::init</a></div><div class="ttdeci">static wxWindow * init(const char *appname, const char *classname=&quot;SoWx&quot;)</div><div class="ttdef"><b>Definition</b> SoWxCommon.cpp:173</div></div>
+<div class="ttc" id="aclassSoWx_html_ad7276442fd4d16dd6575e6a41d083e08"><div class="ttname"><a href="classSoWx.html#ad7276442fd4d16dd6575e6a41d083e08">SoWx::mainLoop</a></div><div class="ttdeci">static void mainLoop(void)</div><div class="ttdoc">mainLoop is required only if an external app is not available (embedded in already existing window).</div><div class="ttdef"><b>Definition</b> SoWx.cpp:323</div></div>
+</div><!-- fragment --><p>As compiled and run, this example provides the end-user with a full fledged 3D viewer. The viewer automatically contains mouse interaction handling logic to let the end-user "examine" the 3D-model / scene (since this is the <a class="el" href="classSoWxExaminerViewer.html" title="The SoWxExaminerViewer class is a 3D-model examination viewer.">SoWxExaminerViewer</a> class), plus toolbar controls on the right-side decorations border for often used controls:</p>
+<div class="image">
+<img src="sogui-class-example.png" alt=""/>
+</div>
+<p>The SoWx library contains several such high-level classes as the <a class="el" href="classSoWxExaminerViewer.html" title="The SoWxExaminerViewer class is a 3D-model examination viewer.">SoWxExaminerViewer</a> used in the above example. These are primarily used for doing Rapid Application Development (RAD) of new concepts and ideas for your 3D system. The "real" application will typically use one of the lower-complexity classes higher up in the inheritance hierarchy, such as the <a class="el" href="classSoWxRenderArea.html" title="The SoWxRenderArea class adds scene graph handling and event management.">SoWxRenderArea</a>, which provides the application programmer with full control over the user interface components and general layout to present for the end-user, as suitable for the specific application needs.</p>
+<p>This is how the SoWx library fits in with the other system components:</p>
+<p> 
+<table style="margin: 1em auto; border-collapse: separate; border-spacing: 4px; text-align: center; min-width: 26em;">
+  <tr><td colspan="2" style="padding: 0.6em; border: 1px solid var(--separator-color, #ccc); border-radius: 6px; background: var(--side-nav-background, #f5f5f5);">Application</td></tr>
+  <tr><td colspan="2" style="padding: 0.6em; border: 1px solid var(--primary-color, #1779c4); border-radius: 6px; font-weight: bold;">SoWx</td></tr>
+  <tr>
+    <td style="padding: 0.6em; border: 1px solid var(--separator-color, #ccc); border-radius: 6px;">Coin<br/><small>3D scene graph</small></td>
+    <td style="padding: 0.6em; border: 1px solid var(--separator-color, #ccc); border-radius: 6px;">wxWidgets<br/><small>2D user interface</small></td>
+  </tr>
+  <tr>
+    <td style="padding: 0.6em; border: 1px solid var(--separator-color, #ccc); border-radius: 6px;">OpenGL</td>
+    <td style="padding: 0.6em; border: 1px solid var(--separator-color, #ccc); border-radius: 6px;">Native toolkit<br/><small>Win32, GTK, X11, Qt, Cocoa</small></td>
+  </tr>
+</table>
+</p>
+<p>As can be seen from the above figure, SoWx builds on the <a href="https://github.com/coin3d/coin/"><b>Coin</b></a> library for the 3D graphics, and the wxWidgets library for the 2D user interface components and the OpenGL canvas binding.</p>
+<p>The additional functionality provided by SoWx over <a href="https://github.com/coin3d/coin/"><b>Coin</b></a> and wxWidgets is:</p>
+<ul>
+<li>
+<p class="startli">The most convenient management of OpenGL context types, such as single buffered versus double buffered rendering, the use of overlay planes, stereo rendering, etc. This is handled through the <a class="el" href="classSoWxGLWidget.html" title="The SoWxGLWidget class manages OpenGL contexts.">SoWxGLWidget</a> class, which builds on the wxGLCanvas class of wxWidgets, and through the <a class="el" href="classSoWxRenderArea.html" title="The SoWxRenderArea class adds scene graph handling and event management.">SoWxRenderArea</a> class (which contains the main binding into the <a href="https://github.com/coin3d/coin/"><b>Coin</b></a> library's main data structures).</p>
+<p class="endli"></p>
+</li>
+<li>
+<p class="startli">The translation of native wxWidgets interaction device events (from e.g. the mouse or the keyboard) into the <a href="https://github.com/coin3d/coin/"><b>Coin</b></a> library's event types. The translation is done by the <a class="el" href="classSoWxDevice.html" title="The SoWxDevice class is the base class for the translation devices.">SoWxDevice</a> classes, controlled by the <a class="el" href="classSoWxRenderArea.html" title="The SoWxRenderArea class adds scene graph handling and event management.">SoWxRenderArea</a>.</p>
+<p class="interli">These "generic" <a href="https://github.com/coin3d/coin/"><b>Coin</b></a> events are then passed into the 3D scene graph for further processing, for instance by <a href="https://github.com/coin3d/coin/"><b>Coin</b></a>'s 3D user interaction components &ndash; like this "trackball manipulator" attached to a simple cone:</p>
+<div class="image">
+<img src="trackball-cone.png" alt=""/>
+</div>
+ <p class="endli"></p>
+</li>
+<li>
+<p class="startli">Some abstract viewer classes, like the <a class="el" href="classSoWxViewer.html" title="The SoWxViewer class is the top level base viewer class.">SoWxViewer</a> and <a class="el" href="classSoWxFullViewer.html" title="The SoWxFullViewer class adds some user interface components to the viewer canvas.">SoWxFullViewer</a>, which provides additional services on top of the <a class="el" href="classSoWxRenderArea.html" title="The SoWxRenderArea class adds scene graph handling and event management.">SoWxRenderArea</a> for assisting the application programmer in convenient handling of cameras and light sources in the 3D scene (by the <a class="el" href="classSoWxViewer.html" title="The SoWxViewer class is the top level base viewer class.">SoWxViewer</a>), plus adding the basic, common user interface components (by the <a class="el" href="classSoWxFullViewer.html" title="The SoWxFullViewer class adds some user interface components to the viewer canvas.">SoWxFullViewer</a>).</p>
+<p class="endli"></p>
+</li>
+<li>
+<p class="startli">A set of high-level viewer classes, as has been presented by the <a class="el" href="classSoWxExaminerViewer.html" title="The SoWxExaminerViewer class is a 3D-model examination viewer.">SoWxExaminerViewer</a> in the above source code example. There are currently three different non-abstract viewer classes to choose from: the <a class="el" href="classSoWxExaminerViewer.html" title="The SoWxExaminerViewer class is a 3D-model examination viewer.">SoWxExaminerViewer</a> (a plain model viewer), the <a class="el" href="classSoWxFlyViewer.html" title="The SoWxFlyViewer class implements controls for moving the camera in a &quot;flying&quot; motion.">SoWxFlyViewer</a> (for fly-throughs in larger 3D scenes) and the <a class="el" href="classSoWxPlaneViewer.html" title="The SoWxPlaneViewer class is for examining 3D models by moving the camera in orthogonal planes.">SoWxPlaneViewer</a> (for CAD-style viewing and interaction along the 3 principal axes).</p>
+<p class="endli"></p>
+</li>
+</ul>
+<p>SoWx is released publicly under the 3-clause BSD license.</p>
+<p>For those who are using the SGI implementation of the Inventor API, we would like to point out that SoWx can also be used on top of that library instead of the <a href="https://github.com/coin3d/coin/"><b>Coin</b></a> library (configure with <code>-DSOWX_USE_OIV=ON</code>).</p>
+<p>The SoWx API is based on and closely matches the InventorXt library API, originally developed by SGI, and the API of its sibling libraries SoQt, SoWin and SoXt. This should make it straightforward to port existing code over to SoWx.</p>
+<dl class="section see"><dt>See also</dt><dd>The documentation for the <a href="https://github.com/coin3d/coin/"><b>Coin</b></a> library: <a href="https://coin3d.github.io/coin/">https://coin3d.github.io/coin/</a>. </dd>
+<dd>
+The source code and issue tracker: <a href="https://github.com/coin3d/sowx">https://github.com/coin3d/sowx</a>. </dd></dl>
+</div></div><!-- PageDoc -->
 <a href="doxygen_crawl.html"/>
 </div><!-- contents -->
 </div><!-- doc-content -->
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="footer">Generated on Sun Dec 6 2026 14:18:58 for SoWx by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Sun Dec 6 2026 14:27:21 for SoWx by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>
