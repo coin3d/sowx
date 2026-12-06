@@ -137,7 +137,24 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      # The MSYS2 mirrors occasionally time out while syncing the package
+      # databases: if the first attempt fails, try once more.
       - name: Set up MSYS2
+        id: msys2
+        continue-on-error: true
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: >-
+            toolchain:p
+            cmake:p
+            ninja:p
+            wxwidgets3.2-msw:p
+            coin:p
+            boost:p
+      - name: Set up MSYS2 (retry)
+        if: steps.msys2.outcome == 'failure'
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64

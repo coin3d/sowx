@@ -92,6 +92,13 @@
 * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
+// Include the wxWidgets headers before Boost.Test: on Windows they define
+// UNICODE before including <windows.h>, which the header-only Boost.Test
+// also includes. In the other order <windows.h> is included without
+// UNICODE and the wxWidgets headers fail to compile (MinGW).
+#include <wx/string.h>
+#include <wx/debug.h>
+
 #define BOOST_TEST_MODULE SoWxTest
 #define BOOST_TEST_NO_MAIN
 #define BOOST_TEST_ALTERNATIVE_INIT_API
@@ -102,8 +109,6 @@ namespace utf = boost::unit_test;
 #include <Inventor/SoDB.h>
 #include <Inventor/SoInteraction.h>
 
-#include <wx/debug.h>
-#include <wx/string.h>
 #include <cstdio>
 
 // wxWidgets reports a failed assertion with a modal dialog on some
