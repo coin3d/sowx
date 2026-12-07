@@ -44,7 +44,9 @@
 #include "wx/button.h"
 #include "wx/frame.h"
 
-class SoWxExaminerViewerP :  public SoGuiExaminerViewerP {
+// Derived from wxEvtHandler: the bound event handlers are automatically
+// unbound when this object is destroyed.
+class SoWxExaminerViewerP :  public SoGuiExaminerViewerP, public wxEvtHandler {
 
 public:
     explicit SoWxExaminerViewerP(SoWxExaminerViewer *publ);

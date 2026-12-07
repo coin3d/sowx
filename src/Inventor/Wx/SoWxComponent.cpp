@@ -49,7 +49,7 @@
 #include "sowxdefs.h"
 #include "SoWxP.h"
 
-#define SOWXCOMP_RESIZE_DEBUG 1
+#define SOWXCOMP_RESIZE_DEBUG 0
 
 #define PRIVATE(obj) ((obj)->pimpl)
 #define PUBLIC(obj) ((obj)->pub)
@@ -57,6 +57,17 @@
 SOWX_OBJECT_ABSTRACT_SOURCE(SoWxComponent);
 
 static const char null_string[] = "(null)";
+
+namespace {
+    void
+    invokeVisibilityChangeCallbacks(SbPList * cbs, SbBool visible) {
+        if (!cbs) return;
+        for (int i = 0; i + 1 < cbs->getLength(); i += 2) {
+            SoWxComponentVisibilityCB * cb = (SoWxComponentVisibilityCB *) (*cbs)[i];
+            cb((*cbs)[i + 1], visible);
+        }
+    }
+}
 
 SoWxComponent::SoWxComponent(wxWindow* const parent,
                              const char * const name,
@@ -84,7 +95,7 @@ SoWxComponent::SoWxComponent(wxWindow* const parent,
 
     if (!parent || !embed) {
         // without parent or not embedded build a frame
-        PRIVATE(this)->parent = new wxFrame(NULL, wxID_ANY, name);
+        PRIVATE(this)->parent = new wxFrame(NULL, wxID_ANY, name ? name : "");
         PRIVATE(this)->embedded = false;
         PRIVATE(this)->shelled = true;
     }
@@ -103,10 +114,23 @@ SoWxComponent::~SoWxComponent(){
 
     delete PRIVATE(this)->visibilitychangeCBs;
 
-    // If we've got a toplevel widget on our hands it won't
-    // automatically be deallocated (there's no real parent widget).
-    if (!PRIVATE(this)->embedded && PRIVATE(this)->shelled)
-        delete PRIVATE(this)->parent;
+    // parent is NULL when wxWidgets has already destroyed it (see
+    // SoWxComponentP::widgetClosed()).
+    if (PRIVATE(this)->parent) {
+        if (!PRIVATE(this)->embedded && PRIVATE(this)->shelled) {
+            // If we've got a toplevel widget on our hands it won't
+            // automatically be deallocated (there's no real parent widget).
+            // It is deleted synchronously, while the destroy handler is
+            // still bound, so that the window close callback is invoked.
+            wxWindow * frame = PRIVATE(this)->parent;
+            delete frame;
+            if (PRIVATE(this)->parent) {
+                PRIVATE(this)->parent->Unbind(wxEVT_DESTROY, &SoWxComponentP::widgetClosed, PRIVATE(this));
+            }
+        } else {
+            PRIVATE(this)->parent->Unbind(wxEVT_DESTROY, &SoWxComponentP::widgetClosed, PRIVATE(this));
+        }
+    }
 
     delete PRIVATE(this);
 }
@@ -174,16 +198,21 @@ SoWxComponent::setBaseWidget(wxWindow* w) {
             this->setTitle(this->getDefaultTitle());
         }
 
-        SoWx::getShellWidget(this->getWidget())->SetName(iconText);
+        wxWindow * shell = SoWx::getShellWidget(this->getWidget());
+        if (shell) {
+            shell->SetName(iconText);
+        }
     }
     PRIVATE(this)->widget->SetName(widgetName);
 }
 
 void
 SoWxComponent::show(void) {
-    if(SOWX_DEBUG && !PRIVATE(this)->widget) { // debug
-        SoDebugError::postWarning("SoWxComponent::show",
-                                  "Called while no wxWindow has been set.");
+    if (!PRIVATE(this)->widget || !PRIVATE(this)->parent) {
+        if (SOWX_DEBUG) {
+            SoDebugError::postWarning("SoWxComponent::show",
+                                      "Called while no wxWindow has been set.");
+        }
         return;
     }
 
@@ -211,17 +240,21 @@ SoWxComponent::show(void) {
 #if SOWX_DEBUG
         SoDebugError::postInfo("SoWxComponent::show",
                                "perform show if is not embedded and is shelled");
-        PRIVATE(this)->parent->Show();
 #endif
+        PRIVATE(this)->parent->Show();
     }
     PRIVATE(this)->widget->Show();
 
     this->sizeChanged(PRIVATE(this)->storesize);
+    invokeVisibilityChangeCallbacks(PRIVATE(this)->visibilitychangeCBs, TRUE);
 }
 
 void
 SoWxComponent::hide(void) {
-    PRIVATE(this)->widget->Hide();
+    if (PRIVATE(this)->widget) {
+        PRIVATE(this)->widget->Hide();
+        invokeVisibilityChangeCallbacks(PRIVATE(this)->visibilitychangeCBs, FALSE);
+    }
 }
 
 void
@@ -242,7 +275,8 @@ SoWxComponent::setWidgetCursor(wxWindow* w, const SoWxCursor & cursor) {
 
     if (cursor.getShape() == SoWxCursor::CUSTOM_BITMAP) {
         const SoWxCursor::CustomCursor * cc = &cursor.getCustomCursor();
-        w->SetCursor(*SoWxComponentP::getNativeCursor(cc));
+        wxCursor * native = SoWxComponentP::getNativeCursor(cc);
+        w->SetCursor(native ? *native : *wxSTANDARD_CURSOR);
     }
     else {
         switch (cursor.getShape()) {
@@ -259,11 +293,11 @@ SoWxComponent::setWidgetCursor(wxWindow* w, const SoWxCursor & cursor) {
                 break;
 
             case SoWxCursor::UPARROW:
-                w->SetCursor(*wxCROSS_CURSOR);
+                w->SetCursor(wxCursor(wxCURSOR_ARROW));
                 break;
 
             default:
-                assert(false && "unsupported cursor shape type");
+                w->SetCursor(*wxSTANDARD_CURSOR);
                 break;
         }
     }
@@ -384,9 +418,9 @@ SoWxComponent::getSize(void) const {
 
 void
 SoWxComponent::setTitle(const char * const title) {
-    wxFrame* shell = dynamic_cast<wxFrame*>(SoWx::getShellWidget(this->getWidget()));
+    wxTopLevelWindow* shell = dynamic_cast<wxTopLevelWindow*>(SoWx::getShellWidget(this->getWidget()));
     if(shell) {
-        shell->SetTitle(title);
+        shell->SetTitle(title ? title : "");
     } else {
         SoDebugError::postWarning("SoWxComponent::setTitle",
                                   "can not set a title for null shell");
@@ -396,9 +430,9 @@ SoWxComponent::setTitle(const char * const title) {
 const char *
 SoWxComponent::getTitle(void) const {
     static std::string title = "";
-    wxWindow* shell = SoWx::getShellWidget(this->getWidget());
+    wxTopLevelWindow* shell = dynamic_cast<wxTopLevelWindow*>(SoWx::getShellWidget(this->getWidget()));
     if(shell) {
-        title = shell->GetName().ToStdString();
+        title = shell->GetTitle().ToStdString();
     } else {
         SoDebugError::postWarning("SoWxComponent::getTitle",
                                   "can not get a title for null shell");
@@ -464,28 +498,34 @@ SoWxComponent::addVisibilityChangeCallback(SoWxComponentVisibilityCB * const fun
 
 void
 SoWxComponent::removeVisibilityChangeCallback(SoWxComponentVisibilityCB * const func,
-                                              void * const /*user*/){
-#if SOQT_DEBUG
-    if (! PRIVATE(this)->visibilitychangeCBs) {
-    SoDebugError::postWarning("SoQtComponent::removeVisibilityChangeCallback",
-                              "empty callback list");
-    return;
-  }
-#endif // SOQT_DEBUG
-
-    int idx = PRIVATE(this)->visibilitychangeCBs->find((void *) func);
-    if (idx != -1) {
-        PRIVATE(this)->visibilitychangeCBs->remove(idx);
-        PRIVATE(this)->visibilitychangeCBs->remove(idx);
+                                              void * const user){
+    SbPList * cbs = PRIVATE(this)->visibilitychangeCBs;
+    if (! cbs) {
+#if SOWX_DEBUG
+        SoDebugError::postWarning("SoWxComponent::removeVisibilityChangeCallback",
+                                  "empty callback list");
+#endif // SOWX_DEBUG
+        return;
     }
 
-#if SOQT_DEBUG
-    if (idx == -1) {
-    SoDebugError::postWarning("SoQtComponent::removeVisibilityChangeCallback",
-                              "tried to remove non-existent callback");
-    return;
-  }
-#endif // SOQT_DEBUG
+    // The list holds (function, user data) pairs: only look at even indices.
+    int idx = -1;
+    for (int i = 0; i + 1 < cbs->getLength(); i += 2) {
+        if ((*cbs)[i] == (void *) func && (*cbs)[i + 1] == user) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx != -1) {
+        cbs->remove(idx);
+        cbs->remove(idx);
+    }
+#if SOWX_DEBUG
+    else {
+        SoDebugError::postWarning("SoWxComponent::removeVisibilityChangeCallback",
+                                  "tried to remove non-existent callback");
+    }
+#endif // SOWX_DEBUG
 
 }
 

@@ -38,6 +38,8 @@
 #include "SoWxKeyboardP.h"
 #include "sowxdefs.h"
 
+#include <wx/window.h>
+
 #define PRIVATE(p) (p->pimpl)
 #define PUBLIC(p) (p->pub)
 
@@ -54,12 +56,12 @@ SoWxKeyboard::~SoWxKeyboard(void) {
 }
 
 void
-SoWxKeyboard::enable(wxWindow* widget, SoWxEventHandler * handler, void * closure) {
+SoWxKeyboard::enable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/) {
     SOWX_STUB();
 }
 
 void
-SoWxKeyboard::disable(wxWindow* widget, SoWxEventHandler * handler, void * closure) {
+SoWxKeyboard::disable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/) {
     SOWX_STUB();
 }
 
@@ -93,15 +95,18 @@ SoWxKeyboard::translateEvent(wxEvent& event) {
         // Allocate system-neutral event object once and reuse.
         if (!PRIVATE(this)->kbdevent) PRIVATE(this)->kbdevent = new SoKeyboardEvent;
 
-#ifndef HAVE_OIV
-        PRIVATE(this)->kbdevent->setPrintableCharacter( key );
-#endif
-
         // Translate keycode wx -> So
         void *table;
         if (SoWxKeyboardP::translatetable->find(key, table)) {
             struct SoWxKeyboardP::key1map *map = (struct SoWxKeyboardP::key1map *) table;
             PRIVATE(this)->kbdevent->setKey(map->to);
+#ifndef HAVE_OIV
+            char printable = map->printable;
+            if (printable >= 'a' && printable <= 'z' && key_event->ShiftDown()) {
+                printable = printable - 'a' + 'A';
+            }
+            PRIVATE(this)->kbdevent->setPrintableCharacter(printable);
+#endif
         } else {
             return NULL;
         }
@@ -115,9 +120,13 @@ SoWxKeyboard::translateEvent(wxEvent& event) {
         PRIVATE(this)->kbdevent->setCtrlDown( key_event->ControlDown());
         PRIVATE(this)->kbdevent->setAltDown( key_event->AltDown());
 
+        // Coin works in physical pixels (see SoWxGLWidgetP::gl_reshape()).
+        double scale = 1.0;
+        wxWindow * window = dynamic_cast<wxWindow *>(key_event->GetEventObject());
+        if (window) scale = window->GetContentScaleFactor();
         this->setEventPosition(PRIVATE(this)->kbdevent,
-                               key_event->GetX(),
-                               key_event->GetY());
+                               (int) (key_event->GetX() * scale),
+                               (int) (key_event->GetY() * scale));
 
         PRIVATE(this)->kbdevent->setTime(SbTime::getTimeOfDay());
         return PRIVATE(this)->kbdevent;

@@ -40,7 +40,12 @@
 #include <Inventor/SbBasic.h>
 #include "Inventor/Wx/viewers/SoGuiPlaneViewerP.h"
 
-class SoWxPlaneViewerP : public SoGuiPlaneViewerP {
+#include <wx/event.h>
+#include <wx/image.h>
+
+// Derived from wxEvtHandler: the bound event handlers are automatically
+// unbound when this object is destroyed.
+class SoWxPlaneViewerP : public SoGuiPlaneViewerP, public wxEvtHandler {
 public:
     explicit SoWxPlaneViewerP(SoWxPlaneViewer*);
     void constructor(SbBool buildnow);
@@ -51,7 +56,7 @@ public:
     } buttons;
 
     struct {
-        class wxImage * orthogonal, * perspective;
+        wxImage orthogonal, perspective;
     } pixmaps;
 
     void xClicked(wxEvent&);

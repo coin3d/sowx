@@ -30,10 +30,12 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
-#include <sstream>
 #include "Inventor/Wx/SoWxComponentP.h"
 #include "sowxdefs.h"
 #include "Inventor/Wx/SoAny.h"
+
+#include <wx/cursor.h>
+#include <wx/image.h>
 
 #define PRIVATE(obj) (obj)
 #define PUBLIC(obj) ((obj)->pub)
@@ -70,13 +72,24 @@ SoWxComponentP::atexit_cleanup() {
 }
 
 void
-SoWxComponentP::fatalerrorHandler(void *userdata) {
-    SoWxComponentP * that = (SoWxComponentP *)userdata;
-    (void*)(that); // unused for the time being
+SoWxComponentP::fatalerrorHandler(void * /*userdata*/) {
+    // unused for the time being
 }
 
 void
-SoWxComponentP::widgetClosed(wxEvent&) {
+SoWxComponentP::widgetClosed(wxEvent& event) {
+    // wxWindowDestroyEvent propagates upwards like a command event:
+    // ignore the destruction of children (e.g. a rebuilt GL canvas).
+    event.Skip();
+    if (event.GetEventObject() != this->parent) {
+        return;
+    }
+    // wxWidgets is destroying the window: do not touch it anymore.
+    this->parent = NULL;
+    if (this->widget) {
+        PUBLIC(this)->unregisterWidget(this->widget);
+        this->widget = NULL;
+    }
     if (this->closeCB) {
         this->closeCB(this->closeCBdata, PUBLIC(this));
     }
@@ -96,42 +109,41 @@ SoWxComponentP::getNativeCursor(const SoWxCursor::CustomCursor *cc) {
     }
 
     wxCursor* down_cursor = nullptr;
-    static int counter = 0;
 
 #ifdef __WXMSW__
     wxBitmap down_bitmap((const char *)cc->bitmap, cc->dim[0], cc->dim[1] );
-    /*
-    {
-        std::ostringstream oss;
-        oss << "raw_1_"<<counter << "_raw.jpg";
-        down_bitmap.SaveFile(oss.str(), wxBITMAP_TYPE_JPEG);
-    }
-     */
     wxBitmap down_mask_bitmap((const char*)cc->mask, cc->dim[0], cc->dim[1]);
-/*
-    {
-        std::ostringstream oss;
-        oss << "raw_2_"<< counter << "_raw.jpg";
-        down_mask_bitmap.SaveFile(oss.str(), wxBITMAP_TYPE_JPEG);
-    }
-*/
     down_bitmap.SetMask(new wxMask(down_mask_bitmap));
     wxImage down_image = down_bitmap.ConvertToImage();
-    down_image.SetOption(wxIMAGE_OPTION_CUR_HOTSPOT_X, 6);
-    down_image.SetOption(wxIMAGE_OPTION_CUR_HOTSPOT_Y, 14);
-  /*
-    {
-        std::ostringstream oss;
-        oss << "raw_3_"<< counter << "_raw.jpg";
-        down_image.SaveFile(oss.str(), wxBITMAP_TYPE_JPEG);
-    }
-    */
+    down_image.SetOption(wxIMAGE_OPTION_CUR_HOTSPOT_X, cc->hotspot[0]);
+    down_image.SetOption(wxIMAGE_OPTION_CUR_HOTSPOT_Y, cc->hotspot[1]);
     down_cursor = new wxCursor(down_image);
-#elif defined(__WXGTK__) or defined(__WXMOTIF__) or defined(__WXQT__)
-    down_cursor = new wxCursor(reinterpret_cast<const char *>(cc->bitmap), cc->dim[0], cc->dim[1], -1, -1,
-                                    reinterpret_cast<const char *>(cc->mask), wxWHITE, wxBLACK);
+#elif defined(__WXGTK__) || defined(__WXMOTIF__) || defined(__WXQT__)
+    down_cursor = new wxCursor(reinterpret_cast<const char *>(cc->bitmap), cc->dim[0], cc->dim[1],
+                               cc->hotspot[0], cc->hotspot[1],
+                               reinterpret_cast<const char *>(cc->mask), wxWHITE, wxBLACK);
 #else
-#warning "To be tested"
+    // Generic path (e.g. macOS): build an image from the 1-bit, LSB first
+    // bitmap and mask; set bits are black, unmasked pixels are transparent.
+    const int width = cc->dim[0];
+    const int height = cc->dim[1];
+    const int bytesperrow = (width + 7) / 8;
+    wxImage down_image(width, height);
+    down_image.SetAlpha();
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            const int byte = y * bytesperrow + x / 8;
+            const int bit = 1 << (x % 8);
+            const bool set = (cc->bitmap[byte] & bit) != 0;
+            const bool opaque = (cc->mask[byte] & bit) != 0;
+            const unsigned char c = set ? 0 : 255;
+            down_image.SetRGB(x, y, c, c, c);
+            down_image.SetAlpha(x, y, opaque ? 255 : 0);
+        }
+    }
+    down_image.SetOption(wxIMAGE_OPTION_CUR_HOTSPOT_X, cc->hotspot[0]);
+    down_image.SetOption(wxIMAGE_OPTION_CUR_HOTSPOT_Y, cc->hotspot[1]);
+    down_cursor = new wxCursor(down_image);
 #endif
     SoWxComponentP::cursordict->enter((uintptr_t)cc, down_cursor);
     return (down_cursor);

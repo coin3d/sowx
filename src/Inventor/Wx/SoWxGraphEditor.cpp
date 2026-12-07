@@ -48,6 +48,9 @@
 #include <Inventor/Wx/SoWxGraphEditor.h>
 
 #include <wx/treectrl.h>
+#include <wx/filedlg.h>
+
+#include <string>
 
 
 // *************************************************************************
@@ -131,6 +134,7 @@ SoWxGraphEditor::constructor(
         const int parts)
 {
     this->scenegraph = (SoNode *) NULL;
+    this->treeCtrl = NULL;
 
     this->buildflags = parts & EVERYTHING;
 
@@ -161,6 +165,17 @@ SoWxGraphEditor::constructor(
 SoWxGraphEditor::~SoWxGraphEditor(
         void)
 {
+    // The tree is the base widget: it is NULL if wxWidgets already destroyed
+    // it. Otherwise it may outlive this component (embedded in a window of
+    // the application): drop its data and its handler.
+    if (this->treeCtrl && this->getWidget() == this->treeCtrl) {
+        this->treeCtrl->Unbind(wxEVT_TREE_ITEM_ACTIVATED, &SoWxGraphEditor::selectionCB, this);
+        this->treeCtrl->DeleteAllItems();
+    }
+    if (this->scenegraph) {
+        this->scenegraph->unref();
+        this->scenegraph = NULL;
+    }
 } // ~SoWxGraphEditor()
 
 // *************************************************************************
@@ -211,10 +226,14 @@ struct wxSoData : public  wxTreeItemData {
     wxSoData(SoNode* aNode,
              SoField* aField,
              Type aType)
-    :node(aNode)
-    ,field(aField)
-    ,type(aType){
-
+    :type(aType)
+    ,node(aNode)
+    ,field(aField){
+        // keep the node alive as long as the tree refers to it
+        if (node) node->ref();
+    }
+    ~wxSoData() {
+        if (node) node->unref();
     }
 };
 
@@ -238,14 +257,14 @@ SoWxGraphEditor::buildSubGraph(
         nodename = buf;
     }
 
+    // the root of the tree has to be created with AddRoot()
     wxTreeItemId subtree;
-    if(!parent)
-        subtree = treeCtrl->AppendItem(parent, classname);
+    if(!parent.IsOk())
+        subtree = treeCtrl->AddRoot(nodename.getString());
     else
-        subtree = treeCtrl->AppendItem(parent, classname);
+        subtree = treeCtrl->AppendItem(parent, nodename.getString());
 
     treeCtrl->SetItemData(subtree, new wxSoData(node, 0, wxSoData::NODE));
-    treeCtrl->Bind(wxEVT_TREE_ITEM_ACTIVATED,  &SoWxGraphEditor::selectionCB, this);
 
     SoFieldList fields;
     if (node->getFields(fields) > 0) {
@@ -276,7 +295,8 @@ void
 SoWxGraphEditor::buildSceneGraphTree(// virtual, protected
         void)
 {
-    /* TODO: wxTreeItemId graph = */this->buildSubGraph(0, this->scenegraph);
+    if (!treeCtrl) return;
+    /* TODO: wxTreeItemId graph = */this->buildSubGraph(wxTreeItemId(), this->scenegraph);
     treeCtrl->ExpandAll();
     // TODO: ww_tree_item_expand(WX_TREE_ITEM(graph));
 } // buildSceneGraphTree()
@@ -289,8 +309,9 @@ void
 SoWxGraphEditor::clearSceneGraphTree(// virtual, protected
         void)
 {
-    SoDebugError::postInfo("SoWxGraphEditor::clearSceneGraphTree",
-                           _("[not implemented]"));
+    if (treeCtrl) {
+        treeCtrl->DeleteAllItems();
+    }
 } // clearSceneGraphTree()
 
 /*!
@@ -305,16 +326,22 @@ SoWxGraphEditor::saveSceneGraph(// virtual, protected
         this->setStatusMessage(_("No scene to save."));
         return;
     }
-    SoOutput * output = new SoOutput;
-    if (! output->openFile("scene.iv")) {
-        this->setStatusMessage(_("Error opening 'scene.iv' for writing."));
-        delete output;
+    wxFileDialog dialog(this->getWidget(), _("Save scene graph"), "", "scene.iv",
+                        "Open Inventor files (*.iv)|*.iv|All files|*",
+                        wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    if (dialog.ShowModal() != wxID_OK) {
         return;
     }
-    SoWriteAction writer(output);
+    const std::string filename = dialog.GetPath().ToStdString();
+    SoOutput output;
+    if (! output.openFile(filename.c_str())) {
+        this->setStatusMessage(_("Error opening the file for writing."));
+        return;
+    }
+    SoWriteAction writer(&output);
     writer.apply(this->scenegraph);
-    delete output;
-    this->setStatusMessage(_("Scene saved in 'scene.iv'."));
+    output.closeFile();
+    this->setStatusMessage(_("Scene saved."));
 } // saveSceneGraph()
 
 // *************************************************************************
@@ -328,6 +355,8 @@ SoWxGraphEditor::buildWidget(// virtual, protected
         wxWindow * parent)
 {
     treeCtrl = new wxTreeCtrl(parent);
+    // bound once (not for every node of the tree)
+    treeCtrl->Bind(wxEVT_TREE_ITEM_ACTIVATED,  &SoWxGraphEditor::selectionCB, this);
 
     /* TODO:
   this->editorbase = WX_WIDGET(ww_vbox_new(FALSE, 0));
@@ -360,7 +389,7 @@ SoWxGraphEditor::buildWidget(// virtual, protected
 
 wxWindow *
 SoWxGraphEditor::buildMenuBarWidget(// virtual, protected
-        wxWindow * parent)
+        wxWindow * /*parent*/)
 {
     /* TODO
   wxWindow * menubar = WX_WIDGET(ww_menu_bar_new());
@@ -391,7 +420,7 @@ SoWxGraphEditor::buildMenuBarWidget(// virtual, protected
 
 wxWindow *
 SoWxGraphEditor::buildGraphEditorWidget(// virtual, protected
-        wxWindow * parent)
+        wxWindow * /*parent*/)
 {
 #if 0
     // TODO
@@ -418,7 +447,7 @@ SoWxGraphEditor::buildGraphEditorWidget(// virtual, protected
 
 wxWindow *
 SoWxGraphEditor::buildStatusBarWidget(// virtual, protected
-        wxWindow * parent)
+        wxWindow * /*parent*/)
 {
 #if 0
     // TODO
@@ -460,7 +489,7 @@ SoWxGraphEditor::nodeSelection(SoNode * node)
 
 void
 SoWxGraphEditor::fieldSelection(
-        SoNode * node,
+        SoNode * /*node*/,
         SoField * field)
 {
     this->setStatusMessage(field->getTypeId().getName().getString());
@@ -470,7 +499,7 @@ SoWxGraphEditor::fieldSelection(
 
 // doc in super
 void
-SoWxGraphEditor::sizeChanged(const SbVec2s & size)
+SoWxGraphEditor::sizeChanged(const SbVec2s & /*size*/)
 {
     // inherited::sizeChanged(size);
 } // sizeChanged()
@@ -483,7 +512,7 @@ SoWxGraphEditor::sizeChanged(const SbVec2s & size)
 
 void
 SoWxGraphEditor::saveCB(// static, private
-        wxWindow * obj,
+        wxWindow * /*obj*/,
         void* closure)
 {
     assert(closure != NULL);
@@ -497,7 +526,7 @@ SoWxGraphEditor::saveCB(// static, private
 
 void
 SoWxGraphEditor::closeCB(// static, private
-        wxWindow * obj,
+        wxWindow * /*obj*/,
         void* closure)
 {
     assert(closure != NULL);
@@ -516,7 +545,7 @@ SoWxGraphEditor::setStatusMessage(// virtual, protected
         const char * message)
 {
 #if SOWX_DEBUG
-    SoDebugError::postInfo("SoWxGraphEditor::selectionCB", message);
+    SoDebugError::postInfo("SoWxGraphEditor::setStatusMessage", "%s", message);
 #endif
     // TODO: ww_label_set_text(WX_LABEL(this->statusmessage), message);
 } // setStatusMessage()
@@ -577,7 +606,7 @@ const char *
 SoWxGraphEditor::getDefaultTitle(// virtual, protected
         void) const
 {
-    static const char defaultTitle[] = N_("Graph Editor");
+    static const char * const defaultTitle = N_("Graph Editor");
     return _(defaultTitle);
 } // getDefaultTitle()
 
@@ -589,7 +618,7 @@ const char *
 SoWxGraphEditor::getDefaultIconTitle(// virtual, protected
         void) const
 {
-    static const char defaultIconTitle[] = N_("Graph Editor");
+    static const char * const defaultIconTitle = N_("Graph Editor");
     return _(defaultIconTitle);
 } // getDefaultIconTitle()
 

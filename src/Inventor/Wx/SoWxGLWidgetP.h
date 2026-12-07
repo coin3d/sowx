@@ -46,7 +46,9 @@
 
 class SoWxGLArea;
 
-class SoWxGLWidgetP :  public SoGuiGLWidgetP
+// Derived from wxEvtHandler: the event handlers bound to the GL areas are
+// automatically unbound when this object is destroyed.
+class SoWxGLWidgetP :  public SoGuiGLWidgetP, public wxEvtHandler
 {
 public:
 
@@ -77,7 +79,9 @@ public:
     void gl_reshape(wxSizeEvent&);
     void gl_exposed(wxCommandEvent&);
     void onMouse(wxMouseEvent&);
+    void onMouseCaptureLost(wxMouseCaptureLostEvent&);
     void onKey(wxKeyEvent&);
+    void bindGLAreaEvents(SoWxGLArea*);
 
     static bool isAPanel(wxWindow*);
     void addSizer();

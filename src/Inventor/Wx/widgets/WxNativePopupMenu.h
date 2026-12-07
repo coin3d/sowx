@@ -73,7 +73,6 @@ protected:
 
     MenuRecord * getMenuRecord(int menuid);
     ItemRecord * getItemRecord(int itemid);
-    ItemRecord * getItemRecordFromId(int itemid);
     MenuRecord * createMenuRecord(const char * name);
     ItemRecord * createItemRecord(const char * name);
 

@@ -220,22 +220,22 @@ SoWxFullViewer::getAppPushButtonParent(void) const {
 }
 
 void
-SoWxFullViewer::addAppPushButton(wxWindow* newButton)  {
+SoWxFullViewer::addAppPushButton(wxWindow* /*newButton*/)  {
     SOWX_STUB();
 }
 
 void
-SoWxFullViewer::insertAppPushButton(wxWindow* newButton, int index) {
+SoWxFullViewer::insertAppPushButton(wxWindow* /*newButton*/, int /*index*/) {
     SOWX_STUB();
 }
 
 void
-SoWxFullViewer::removeAppPushButton(wxWindow* oldButton) {
+SoWxFullViewer::removeAppPushButton(wxWindow* /*oldButton*/) {
     SOWX_STUB();
 }
 
 int
-SoWxFullViewer::findAppPushButton(wxWindow* oldButton) const {
+SoWxFullViewer::findAppPushButton(wxWindow* /*oldButton*/) const {
     SOWX_STUB();
     return (0);
 }
@@ -406,7 +406,7 @@ SoWxFullViewer::buildRightTrim(wxWindow* parent) {
 }
 
 wxWindow*
-SoWxFullViewer::buildAppButtons(wxWindow* parent) {
+SoWxFullViewer::buildAppButtons(wxWindow* /*parent*/) {
     SOWX_STUB();
     return (0);
 }
@@ -434,57 +434,55 @@ SoWxFullViewer::buildViewerButtons(wxWindow* parent) {
 void
 SoWxFullViewer::createViewerButtons(wxWindow* parent,
                                     SbPList * button_list) {
+    // The buttons get wxID_ANY: they are bound directly (see
+    // SoWxFullViewerP::bindEvents()) and are identified by their index in
+    // button_list.
+    const long style = wxBU_EXACTFIT | wxBU_NOTEXT;
     for (int i=0; i <= SEEK_BUTTON; i++) {
-        wxAnyButton *p = new wxButton(parent, i);
+        wxAnyButton *p = NULL;
 
         switch (i) {
-            case INTERACT_BUTTON: {
-                parent->RemoveChild(p);
-                delete p;
-                PRIVATE(this)->interactbutton = new wxToggleButton(parent, i, wxEmptyString);
+            case INTERACT_BUTTON:
+                PRIVATE(this)->interactbutton = new wxToggleButton(parent, wxID_ANY, wxEmptyString,
+                                                                   wxDefaultPosition, wxDefaultSize, style);
                 p = PRIVATE(this)->interactbutton;
                 p->SetBitmap(wxImage(pick_xpm));
                 p->SetName("INTERACT");
                 PRIVATE(this)->interactbutton->SetValue(this->isViewing() ? FALSE : TRUE);
-            }
-
                 break;
-            case EXAMINE_BUTTON: {
-                parent->RemoveChild(p);
-                delete p;
-                PRIVATE(this)->viewbutton = new wxToggleButton(parent, i, wxEmptyString);
+            case EXAMINE_BUTTON:
+                PRIVATE(this)->viewbutton = new wxToggleButton(parent, wxID_ANY, wxEmptyString,
+                                                               wxDefaultPosition, wxDefaultSize, style);
                 p = PRIVATE(this)->viewbutton;
                 PRIVATE(this)->viewbutton->SetValue(this->isViewing());
                 p->SetName("EXAMINE");
                 p->SetBitmap(wxImage(view_xpm));
-            }
                 break;
-            case HOME_BUTTON: {
+            case HOME_BUTTON:
+                p = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, style);
                 p->SetBitmap(wxImage(home_xpm));
                 p->SetName("HOME");
-            }
                 break;
-            case SET_HOME_BUTTON: {
+            case SET_HOME_BUTTON:
+                p = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, style);
                 p->SetBitmap(wxImage(set_home_xpm));
                 p->SetName("SET_HOME");
-            }
                 break;
-            case VIEW_ALL_BUTTON: {
+            case VIEW_ALL_BUTTON:
+                p = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, style);
                 p->SetBitmap(wxImage (view_all_xpm));
                 p->SetName("VIEW_ALL");
-            }
                 break;
-            case SEEK_BUTTON: {
+            case SEEK_BUTTON:
+                p = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, style);
                 p->SetBitmap(wxImage(seek_xpm));
                 p->SetName("SEEK");
-            }
                 break;
             default:
                 assert(0);
                 break;
         }
 
-        p->SetWindowStyle( wxBU_EXACTFIT | wxBU_NOTEXT);
         p->SetSize(XPM_BUTTON_SIZE, XPM_BUTTON_SIZE);
         button_list->append(p);
     }
@@ -532,7 +530,7 @@ SoWxFullViewer::setBottomWheelString(const char * const name) {
     initString(this->bottomWheelStr, name);
 
     if (this->bottomWheelLabel)
-        this->leftWheelLabel->SetLabel(name ? name : "");
+        this->bottomWheelLabel->SetLabel(name ? name : "");
 
 }
 

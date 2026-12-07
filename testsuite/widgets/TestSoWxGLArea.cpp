@@ -72,4 +72,45 @@ BOOST_AUTO_TEST_CASE(shouldFindFormatWithParameter) {
                                                   WX_GL_BUFFER_SIZE));
 }
 
+// The converted format is a 0-terminated list of attributes, each
+// non-boolean attribute followed by its value.
+BOOST_AUTO_TEST_CASE(shouldConvertEmptyAttributes) {
+    SoWxGLArea::GLFormat format;
+    BOOST_CHECK(ConvertWXAttrsWxGLFormat(NULL, format));
+    BOOST_REQUIRE_EQUAL(format.size(), 1u);
+    BOOST_CHECK_EQUAL(format[0], 0);
+
+    int gl_attr[] = {0};
+    BOOST_CHECK(ConvertWXAttrsWxGLFormat(gl_attr, format));
+    BOOST_REQUIRE_EQUAL(format.size(), 1u);
+    BOOST_CHECK_EQUAL(format[0], 0);
+}
+
+BOOST_AUTO_TEST_CASE(shouldConvertAttributes) {
+    int gl_attr[] = {WX_GL_RGBA, WX_GL_DEPTH_SIZE, 24, WX_GL_DOUBLEBUFFER,
+                     WX_GL_STENCIL_SIZE, 8, 0};
+    SoWxGLArea::GLFormat format;
+    BOOST_CHECK(ConvertWXAttrsWxGLFormat(gl_attr, format));
+
+    const int expected[] = {WX_GL_RGBA, WX_GL_DEPTH_SIZE, 24, WX_GL_DOUBLEBUFFER,
+                            WX_GL_STENCIL_SIZE, 8, 0};
+    BOOST_CHECK_EQUAL_COLLECTIONS(format.begin(), format.end(),
+                                  expected, expected + sizeof(expected) / sizeof(expected[0]));
+
+    BOOST_CHECK(SoWxGLArea::isGLFeatureAvailable(format, WX_GL_RGBA));
+    BOOST_CHECK(SoWxGLArea::isGLFeatureAvailable(format, WX_GL_DEPTH_SIZE));
+    BOOST_CHECK(SoWxGLArea::isGLFeatureAvailable(format, WX_GL_DOUBLEBUFFER));
+    BOOST_CHECK(SoWxGLArea::isGLFeatureAvailable(format, WX_GL_STENCIL_SIZE));
+    BOOST_CHECK(!SoWxGLArea::isGLFeatureAvailable(format, WX_GL_STEREO));
+}
+
+BOOST_AUTO_TEST_CASE(shouldRejectUnsupportedAttributes) {
+    int gl_attr[] = {WX_GL_RGBA, WX_GL_BUFFER_SIZE, 32, 0};
+    SoWxGLArea::GLFormat format;
+    BOOST_CHECK(!ConvertWXAttrsWxGLFormat(gl_attr, format));
+
+    int zero_value[] = {WX_GL_DEPTH_SIZE, 0, 0};
+    BOOST_CHECK(!ConvertWXAttrsWxGLFormat(zero_value, format));
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -73,6 +73,7 @@ public:
     void mouseReleaseEvent(wxMouseEvent& );
     void mouseMoveEvent(wxMouseEvent& );
     void mouseWheel(wxMouseEvent& );
+    void mouseCaptureLost(wxMouseCaptureLostEvent& );
 
 private:
     void constructor(Orientation);

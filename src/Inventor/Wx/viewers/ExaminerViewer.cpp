@@ -41,10 +41,6 @@
 #include "ButtonIndexValues.h"
 
 
-#if HAVE_LIBXPM
-#include <Inventor/Wx/common/pixmaps/ortho.xpm>
-#include <Inventor/We/common/pixmaps/perspective.xpm>
-#endif // HAVE_LIBXPM
 
 #define PRIVATE(obj) ((obj)->pimpl)
 #define PUBLIC(obj) ((obj)->pub)
@@ -112,7 +108,11 @@ SoWxExaminerViewer::createViewerButtons(wxWindow* parent,
                                         SbPList * buttonlist) {
 
     inherited::createViewerButtons(parent, buttonlist);
-    PRIVATE(this)->cameratogglebutton = new wxButton(parent, CAMERA_BUTTON, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    PRIVATE(this)->cameratogglebutton = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    // bound on the button itself (see SoWxFullViewerP::bindEvents())
+    PRIVATE(this)->cameratogglebutton->Bind(wxEVT_BUTTON,
+                                            &SoWxExaminerViewerP::cameratoggleClicked,
+                                            PRIVATE(this));
     PRIVATE(this)->cameratogglebutton->SetName("CAMERA");
 
     wxImage * p = NULL;

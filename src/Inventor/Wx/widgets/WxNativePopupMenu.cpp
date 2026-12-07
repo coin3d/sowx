@@ -45,6 +45,7 @@ struct MenuRecord {
     std::string title;
     wxMenu* menu;
     wxMenu* parent;
+    wxMenuItem* item; // item of the submenu in parent (NULL if detached)
 };
 struct ItemRecord {
     int itemid;
@@ -76,7 +77,11 @@ WxNativePopupMenu::~WxNativePopupMenu() {
     int i;
     for (i = 0; i < numMenus; i++) {
         MenuRecord * rec = (MenuRecord *) (*this->menus)[i];
-        delete rec->menu;
+        // An attached submenu is owned (and deleted) by its parent menu:
+        // delete only the menus that are not attached (the root included).
+        if (rec->parent == NULL) {
+            delete rec->menu;
+        }
         delete rec;
     }
 
@@ -137,9 +142,8 @@ WxNativePopupMenu::setMenuTitle(int menuid,
     assert(rec && "no such menu");
     rec->title = title;
 
-    if (rec->parent)  {
-        rec->menu->SetTitle(rec->title);
-        getMenuRecord(rec->menuid)->menu->SetTitle(rec->title);
+    if (rec->parent && rec->item)  {
+        rec->item->SetItemLabel(rec->title);
     }
 }
 
@@ -193,7 +197,7 @@ WxNativePopupMenu::setMenuItemTitle(int itemid,
     ItemRecord * rec = this->getItemRecord(itemid);
     assert(rec && "no such menu");
     rec->title = title;
-    if (rec->parent) {
+    if (rec->parent && rec->action) {
         rec->action->SetItemLabel(rec->title);
     }
 }
@@ -213,9 +217,15 @@ void
 WxNativePopupMenu::setMenuItemEnabled(int itemid,
                                       SbBool enabled) {
     ItemRecord * rec = this->getItemRecord(itemid);
-    if (rec) {
-        rec->action->Check(enabled ? true : false);
+    if (rec == NULL)
         return;
+    if (enabled)
+        rec->flags |= ITEM_ENABLED;
+    else
+        rec->flags &= ~ITEM_ENABLED;
+
+    if (rec->parent && rec->action) {
+        rec->action->Enable(enabled ? true : false);
     }
 }
 
@@ -226,7 +236,9 @@ WxNativePopupMenu::getMenuItemEnabled(int itemid) {
     ItemRecord * rec = this->getItemRecord(itemid);
 
     if (rec) {
-        return  (rec->action->IsChecked());
+        if (rec->parent && rec->action)
+            return (rec->action->IsEnabled());
+        return (rec->flags & ITEM_ENABLED) ? TRUE : FALSE;
     }
     return (FALSE);
 }
@@ -254,7 +266,7 @@ SbBool
 WxNativePopupMenu::getMenuItemMarked( int itemid) {
     ItemRecord * rec = this->getItemRecord(itemid);
     assert(rec && "no such menu");
-    if (rec->parent == NULL)
+    if (rec->parent == NULL || rec->action == NULL)
         return (rec->flags & ITEM_MARKED) ? TRUE : FALSE;
 
     return (rec->action->IsChecked());
@@ -275,9 +287,10 @@ WxNativePopupMenu::addMenu(int menuid,
         action = super->menu->AppendSubMenu(sub->menu, sub->title);
     }
     else {
-        super->menu->Insert(pos, sub->menuid,  sub->title, sub->menu);
+        action = super->menu->Insert(pos, wxID_ANY, sub->title, sub->menu);
     }
-    action->SetItemLabel(sub->title);
+    assert(action);
+    sub->item = action;
     sub->parent = super->menu;
 }
 
@@ -301,10 +314,8 @@ WxNativePopupMenu::addMenuItem(int menuid,
     assert(item->action);
     item->parent = menu->menu;
 
-    item->action->Check(true);
-    if (item->flags & ITEM_MARKED) {
-        item->action->Check(true);
-    }
+    item->action->Check((item->flags & ITEM_MARKED) ? true : false);
+    item->action->Enable((item->flags & ITEM_ENABLED) ? true : false);
 }
 
 void
@@ -314,7 +325,10 @@ WxNativePopupMenu::addSeparator(int menuid,
     assert(menu && "no such menu");
 
     ItemRecord * rec = createItemRecord("separator");
-    menu->menu->InsertSeparator(pos);
+    if (pos == -1)
+        menu->menu->AppendSeparator();
+    else
+        menu->menu->InsertSeparator(pos);
     rec->flags |= ITEM_SEPARATOR;
     this->items->append(rec);
 }
@@ -342,7 +356,14 @@ WxNativePopupMenu::removeMenu(int menuid) {
 #endif
         return;
     }
-    rec->parent->Delete(rec->menuid);
+    // Detach the submenu from its item before deleting the item, so that the
+    // menu can be attached again later.
+    wxMenuItem * item = rec->item ? rec->parent->Remove(rec->item) : NULL;
+    if (item) {
+        item->SetSubMenu(NULL);
+        delete item;
+    }
+    rec->item = NULL;
     rec->parent = NULL;
 }
 
@@ -363,7 +384,10 @@ WxNativePopupMenu::removeMenuItem(int itemid) {
 #endif
         return;
     }
-    rec->parent->Remove(rec->itemid);
+    if (rec->action) {
+        delete rec->parent->Remove(rec->action);
+    }
+    rec->action = NULL;
     rec->parent = NULL;
 }
 
@@ -371,7 +395,12 @@ WxNativePopupMenu::removeMenuItem(int itemid) {
 void
 WxNativePopupMenu::popUp(wxWindow * inside, int x, int y) {
     MenuRecord * rec = this->getMenuRecord(0);
-    inside->PopupMenu(rec->menu);
+    if (!rec || !inside)
+        return;
+    // x and y are in the physical pixels of the GL area: wxWidgets uses
+    // logical (client) coordinates.
+    const double scale = inside->GetContentScaleFactor();
+    inside->PopupMenu(rec->menu, wxPoint((int) (x / scale), (int) (y / scale)));
 }
 
 /*!
@@ -410,12 +439,10 @@ WxNativePopupMenu::createMenuRecord(const char * name) {
     rec->title = name;
 
     rec->menu = new  wxMenu("");
-    rec->menu->Connect(wxEVT_COMMAND_MENU_SELECTED,
-                       wxCommandEventHandler(WxNativePopupMenu::itemActivation),
-                       0,
-                       this);
+    rec->menu->Bind(wxEVT_MENU, &WxNativePopupMenu::itemActivation, this);
 
     rec->parent = NULL;
+    rec->item = NULL;
     return rec;
 }
 
@@ -425,7 +452,7 @@ ItemRecord *
 WxNativePopupMenu::createItemRecord(const char * name) {
     ItemRecord * rec = new ItemRecord;
     rec->itemid = -1;
-    rec->flags = 0;
+    rec->flags = ITEM_ENABLED;
     rec->name = name;
     rec->title =  name;
     rec->parent = NULL;
@@ -433,22 +460,13 @@ WxNativePopupMenu::createItemRecord(const char * name) {
     return rec;
 }
 
-ItemRecord *
-WxNativePopupMenu::getItemRecordFromId(int itemid) {
-    const int numItems = this->items->getLength();
-    for (int i = 0; i < numItems; i++) {
-        const ItemRecord * rec = static_cast<ItemRecord *>((*this->items)[i]);
-        if (rec->itemid == itemid) { return (ItemRecord *) (*this->items)[i]; }
-    }
-
-    return (ItemRecord *) NULL;
-}
-
 void
 WxNativePopupMenu::itemActivation(wxCommandEvent& action) {
-    int id = action.GetId();
-    ItemRecord *rec = getItemRecordFromId(id);
-    assert(rec);
+    ItemRecord *rec = this->getItemRecord(action.GetId());
+    if (rec == NULL) {
+        action.Skip();
+        return;
+    }
     inherited::invokeMenuSelection(rec->itemid);
 }
 

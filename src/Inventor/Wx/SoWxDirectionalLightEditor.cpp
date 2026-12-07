@@ -34,6 +34,8 @@
 
 #include "sowxdefs.h"
 
+#include <Inventor/nodes/SoDirectionalLight.h>
+
 SOWX_OBJECT_SOURCE(SoWxDirectionalLightEditor);
 
 SoWxDirectionalLightEditor::SoWxDirectionalLightEditor(wxWindow *parent, const char *const name, SbBool embed)
@@ -41,8 +43,8 @@ SoWxDirectionalLightEditor::SoWxDirectionalLightEditor(wxWindow *parent, const c
 
 }
 
-SoWxDirectionalLightEditor::SoWxDirectionalLightEditor(wxWindow *parent, const char *const name, SbBool embed,
-                                                       SbBool build) {
+SoWxDirectionalLightEditor::SoWxDirectionalLightEditor(wxWindow */*parent*/, const char *const /*name*/, SbBool /*embed*/,
+                                                       SbBool /*build*/) {
     SOWX_STUB();
 }
 
@@ -51,7 +53,7 @@ SoWxDirectionalLightEditor::~SoWxDirectionalLightEditor() {
 }
 
 
-void SoWxDirectionalLightEditor::attach(SoPath *pathToLight) {
+void SoWxDirectionalLightEditor::attach(SoPath * /*pathToLight*/) {
     SOWX_STUB();
 }
 
@@ -64,21 +66,26 @@ SbBool SoWxDirectionalLightEditor::isAttached() {
     return 0;
 }
 
-void SoWxDirectionalLightEditor::setLight(const SoDirectionalLight &newLight) {
+void SoWxDirectionalLightEditor::setLight(const SoDirectionalLight & /*newLight*/) {
     SOWX_STUB();
 }
 
 const SoDirectionalLight &SoWxDirectionalLightEditor::getLight() const {
     SOWX_STUB();
-    static SoDirectionalLight* light = 0;
+    // not implemented: return a valid default light
+    static SoDirectionalLight * light = NULL;
+    if (!light) {
+        light = new SoDirectionalLight;
+        light->ref();
+    }
     return (*light);
 }
 
-void SoWxDirectionalLightEditor::addLightChangedCallback(SoWxDirectionalLightEditorCB *f, void *userData) {
+void SoWxDirectionalLightEditor::addLightChangedCallback(SoWxDirectionalLightEditorCB * /*f*/, void * /*userData*/) {
     SOWX_STUB();
 }
 
-void SoWxDirectionalLightEditor::removeLightChangedCallback(SoWxDirectionalLightEditorCB *f, void *userData) {
+void SoWxDirectionalLightEditor::removeLightChangedCallback(SoWxDirectionalLightEditorCB * /*f*/, void * /*userData*/) {
     SOWX_STUB();
 }
 

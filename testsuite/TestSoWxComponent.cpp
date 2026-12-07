@@ -35,16 +35,36 @@
 #include "Inventor/Wx/SoWx.h"
 #include "Inventor/Wx/SoWxComponent.h"
 
+#include <wx/frame.h>
+#include <wx/dialog.h>
+#include <wx/panel.h>
+
+// SoWx can be initialized only once per process: one global fixture for all
+// the tests of this executable that need wxWidgets.
+struct SoWxGlobalFixture {
+    SoWxGlobalFixture() { SoWx::init(static_cast<wxWindow*>(0)); }
+    ~SoWxGlobalFixture() { SoWx::done(); }
+};
+BOOST_GLOBAL_FIXTURE(SoWxGlobalFixture);
+
 BOOST_AUTO_TEST_SUITE(TestSoWxComponent)
 
 
 class MyComponent : public SoWxComponent {
 public:
     // make visible protected c'tor
-    MyComponent(wxWindow* const  = NULL,
-                const char * const  = NULL,
-                const SbBool  = TRUE) {
+    MyComponent(wxWindow* const parent = NULL,
+                const char * const name = NULL,
+                const SbBool embed = TRUE)
+        : SoWxComponent(parent, name, embed) {
+    }
 
+    using SoWxComponent::addVisibilityChangeCallback;
+    using SoWxComponent::removeVisibilityChangeCallback;
+
+    // give the component a base widget, as the real components do
+    void build() {
+        this->setBaseWidget(new wxPanel(this->getParentWidget()));
     }
 };
 
@@ -57,14 +77,130 @@ void windowCloseCallback(void * user,
 }
 
 BOOST_AUTO_TEST_CASE(shouldCallFinishCallback) {
-    SoWx::init(static_cast<wxWindow*>(0));
     MyComponent* component = new MyComponent;
     bool status = false;
     component->setWindowCloseCallback(windowCloseCallback,
                                       &status);
     delete component;
-    SoWx::done();
     BOOST_CHECK(status == true);
+}
+
+static void
+countCloseCallback(void * user, SoWxComponent *) {
+    ++*static_cast<int*>(user);
+}
+
+// The frame built by a non embedded component can be destroyed by
+// wxWidgets (e.g. closed by the user) before the component is deleted.
+BOOST_AUTO_TEST_CASE(shouldNotDeleteFrameDestroyedByWx) {
+    MyComponent* component = new MyComponent;
+    component->build();
+    int calls = 0;
+    component->setWindowCloseCallback(countCloseCallback, &calls);
+
+    wxWindow * frame = component->getParentWidget();
+    BOOST_REQUIRE(frame != NULL);
+    delete frame;
+    BOOST_CHECK_EQUAL(calls, 1);
+    BOOST_CHECK(component->getParentWidget() == NULL);
+    BOOST_CHECK(component->getWidget() == NULL);
+
+    // must neither delete the frame again nor call the callback again
+    component->show();
+    component->hide();
+    delete component;
+    BOOST_CHECK_EQUAL(calls, 1);
+}
+
+// Destroying a child of the parent window is not closing the component.
+BOOST_AUTO_TEST_CASE(shouldIgnoreDestroyedChildren) {
+    MyComponent* component = new MyComponent;
+    int calls = 0;
+    component->setWindowCloseCallback(countCloseCallback, &calls);
+
+    wxWindow * child = new wxPanel(component->getParentWidget());
+    delete child;
+    BOOST_CHECK_EQUAL(calls, 0);
+
+    delete component;
+    BOOST_CHECK_EQUAL(calls, 1);
+}
+
+// An embedded component must not leave a handler on a parent that
+// outlives it.
+BOOST_AUTO_TEST_CASE(shouldUnbindEmbeddedParent) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "parent");
+    MyComponent* component = new MyComponent(frame);
+    int calls = 0;
+    component->setWindowCloseCallback(countCloseCallback, &calls);
+    delete component;
+    BOOST_CHECK_EQUAL(calls, 0);
+
+    // the destroy handler of the deleted component must not be invoked
+    delete frame;
+    BOOST_CHECK_EQUAL(calls, 0);
+}
+
+// show() must show the frame of a non embedded component also in release
+// builds.
+BOOST_AUTO_TEST_CASE(shouldShowNonEmbeddedFrame) {
+    MyComponent* component = new MyComponent;
+    component->build();
+    component->setSize(SbVec2s(200, 100));
+    component->show();
+    BOOST_CHECK(component->getParentWidget()->IsShown());
+    BOOST_CHECK(component->getWidget()->IsShown());
+    component->hide();
+    BOOST_CHECK(!component->getWidget()->IsShown());
+    delete component;
+}
+
+static int visibleCalls[2] = { 0, 0 };
+static SbBool lastVisibility = FALSE;
+
+static void
+visibilityCallback(void * user, SbBool visible) {
+    ++visibleCalls[*static_cast<int*>(user)];
+    lastVisibility = visible;
+}
+
+BOOST_AUTO_TEST_CASE(shouldInvokeAndRemoveVisibilityCallbacks) {
+    MyComponent* component = new MyComponent;
+    component->build();
+    int first = 0, second = 1;
+    component->addVisibilityChangeCallback(visibilityCallback, &first);
+    component->addVisibilityChangeCallback(visibilityCallback, &second);
+    // removes the pair (function, user data), not the first match
+    component->removeVisibilityChangeCallback(visibilityCallback, &second);
+
+    component->show();
+    BOOST_CHECK_EQUAL(visibleCalls[0], 1);
+    BOOST_CHECK_EQUAL(visibleCalls[1], 0);
+    BOOST_CHECK(lastVisibility == TRUE);
+
+    component->hide();
+    BOOST_CHECK_EQUAL(visibleCalls[0], 2);
+    BOOST_CHECK(lastVisibility == FALSE);
+
+    component->removeVisibilityChangeCallback(visibilityCallback, &first);
+    component->show();
+    BOOST_CHECK_EQUAL(visibleCalls[0], 2);
+    delete component;
+}
+
+BOOST_AUTO_TEST_CASE(shouldIgnoreSecondInit) {
+    wxAppConsole * app = wxApp::GetInstance();
+    SoWx::init(static_cast<wxWindow*>(0));
+    BOOST_CHECK(wxApp::GetInstance() == app);
+}
+
+// Any top-level window is a shell, not only wxFrame.
+BOOST_AUTO_TEST_CASE(shouldFindDialogAsShell) {
+    wxDialog * dialog = new wxDialog(NULL, wxID_ANY, "dialog");
+    wxPanel * panel = new wxPanel(dialog);
+    BOOST_CHECK(SoWx::getShellWidget(panel) == dialog);
+    BOOST_CHECK(SoWx::getShellWidget(NULL) == NULL);
+    dialog->Destroy();
 }
 
 BOOST_AUTO_TEST_SUITE_END()

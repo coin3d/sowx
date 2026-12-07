@@ -44,7 +44,7 @@ public:
     SoWxInputFocusP(SoWxInputFocus * p) : SoGuiInputFocusP(p) { }
 };
 
-SoWxInputFocus::SoWxInputFocus(int mask) {
+SoWxInputFocus::SoWxInputFocus(int /*mask*/) {
     PRIVATE(this) = new SoWxInputFocusP(this);
 }
 
@@ -53,17 +53,17 @@ SoWxInputFocus::~SoWxInputFocus() {
 }
 
 void 
-SoWxInputFocus::enable(wxWindow* widget, SoWxEventHandler * handler, void * closure) {
+SoWxInputFocus::enable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/) {
     SOWX_STUB();
 }
 
 void 
-SoWxInputFocus::disable(wxWindow* widget, SoWxEventHandler * handler, void * closure){
+SoWxInputFocus::disable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/){
     SOWX_STUB();
 }
 
 const SoEvent * 
-SoWxInputFocus::translateEvent(wxEvent& event) {
+SoWxInputFocus::translateEvent(wxEvent& /*event*/) {
     SOWX_STUB();
     return (0);
 }

@@ -257,19 +257,30 @@ SoWxFullViewerP::viewbuttonClicked(wxCommandEvent &) {
 
 }
 
+// The handlers are bound directly on the thumbwheels and on the buttons:
+// command events propagate to the parents, so binding by id on a parent
+// window (that may belong to the application) could catch other controls.
+// They are unbound automatically when this wxEvtHandler is destroyed.
 void SoWxFullViewerP::bindEvents(wxWindow *w) {
     assert(w && "window can not be null!");
-    w->Bind(SO_WX_MOUSE_WHEEL_PRESSED, &SoWxFullViewerP::wheelPressed, this, FULL_VIEWER_P);
-    w->Bind(SO_WX_MOUSE_WHEEL_RELEASED, &SoWxFullViewerP::wheelReleased, this, FULL_VIEWER_P);
-    w->Bind(SO_WX_MOUSE_WHEEL_MOVED, &SoWxFullViewerP::wheelMoved, this, FULL_VIEWER_P);
+    (void) w;
 
-    w->Bind(wxEVT_TOGGLEBUTTON, &SoWxFullViewerP::interactbuttonClicked, this, INTERACT_BUTTON);
-    w->Bind(wxEVT_TOGGLEBUTTON, &SoWxFullViewerP::viewbuttonClicked, this, EXAMINE_BUTTON);
+    for (MapEvent::iterator it = objectMap.begin(); it != objectMap.end(); ++it) {
+        it->first->Bind(SO_WX_MOUSE_WHEEL_PRESSED, &SoWxFullViewerP::wheelPressed, this);
+        it->first->Bind(SO_WX_MOUSE_WHEEL_RELEASED, &SoWxFullViewerP::wheelReleased, this);
+        it->first->Bind(SO_WX_MOUSE_WHEEL_MOVED, &SoWxFullViewerP::wheelMoved, this);
+    }
 
-    w->Bind(wxEVT_BUTTON, &SoWxFullViewerP::homebuttonClicked, this, HOME_BUTTON);
-    w->Bind(wxEVT_BUTTON, &SoWxFullViewerP::sethomebuttonClicked, this, SET_HOME_BUTTON);
-    w->Bind(wxEVT_BUTTON, &SoWxFullViewerP::seekbuttonClicked, this, SEEK_BUTTON);
-    w->Bind(wxEVT_BUTTON, &SoWxFullViewerP::viewallbuttonClicked, this, VIEW_ALL_BUTTON);
+    if (this->viewerbuttons->getLength() <= SEEK_BUTTON)
+        return;
+
+    this->getViewerbutton(INTERACT_BUTTON)->Bind(wxEVT_TOGGLEBUTTON, &SoWxFullViewerP::interactbuttonClicked, this);
+    this->getViewerbutton(EXAMINE_BUTTON)->Bind(wxEVT_TOGGLEBUTTON, &SoWxFullViewerP::viewbuttonClicked, this);
+
+    this->getViewerbutton(HOME_BUTTON)->Bind(wxEVT_BUTTON, &SoWxFullViewerP::homebuttonClicked, this);
+    this->getViewerbutton(SET_HOME_BUTTON)->Bind(wxEVT_BUTTON, &SoWxFullViewerP::sethomebuttonClicked, this);
+    this->getViewerbutton(SEEK_BUTTON)->Bind(wxEVT_BUTTON, &SoWxFullViewerP::seekbuttonClicked, this);
+    this->getViewerbutton(VIEW_ALL_BUTTON)->Bind(wxEVT_BUTTON, &SoWxFullViewerP::viewallbuttonClicked, this);
 }
 
 #undef ADD_DATA_IN_MAP

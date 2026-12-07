@@ -42,6 +42,8 @@
 #include "Inventor/Wx/devices/SoGuiMouseP.h"
 #include "sowxdefs.h"
 
+#include <wx/window.h>
+
 #define PRIVATE(p) (p->pimpl)
 #define PUBLIC(p) (p->pub)
 
@@ -62,11 +64,11 @@ SoWxMouse::~SoWxMouse(void) {
     delete PRIVATE(this);
 }
 
-void SoWxMouse::enable(wxWindow* widget, SoWxEventHandler * handler, void * closure)    {
+void SoWxMouse::enable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/)    {
     // Nothing to do, already managed by callback in GLArea
 }
 
-void SoWxMouse::disable(wxWindow* widget, SoWxEventHandler * handler, void * closure) {
+void SoWxMouse::disable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/) {
     // Nothing to do, already managed by callback in GLArea
 }
 
@@ -82,22 +84,27 @@ const SoEvent * SoWxMouse::translateEvent(wxEvent& event) {
 #endif
         return (conv);
     }
-     bool isWheelInverted = false;
-     //TODO: mouse_event->IsWheelInverted()
-    // Convert wheel mouse events to Coin SoMouseButtonEvents.
+    // Convert wheel mouse events to Coin SoMouseButtonEvents (only the
+    // vertical wheel, as SoQt does).
 #ifdef HAVE_SOMOUSEBUTTONEVENT_BUTTON5
-    if (mouse_event->GetWheelRotation() > 0)
-        PRIVATE(this)->buttonevent->setButton(isWheelInverted ?
-                                              SoMouseButtonEvent::BUTTON5 :
-                                              SoMouseButtonEvent::BUTTON4);
-    else if (mouse_event->GetWheelRotation() < 0)
-        PRIVATE(this)->buttonevent->setButton(isWheelInverted ?
-                                              SoMouseButtonEvent::BUTTON4 :
-                                              SoMouseButtonEvent::BUTTON5);
+    if (mouse_event->GetEventType() == wxEVT_MOUSEWHEEL &&
+        mouse_event->GetWheelAxis() == wxMOUSE_WHEEL_VERTICAL &&
+        mouse_event->GetWheelRotation() != 0) {
+        // The system "natural scrolling" setting is not applied: the
+        // viewers expect the physical direction of the wheel.
+        const bool isWheelInverted = false;
+        if (mouse_event->GetWheelRotation() > 0)
+            PRIVATE(this)->buttonevent->setButton(isWheelInverted ?
+                                                  SoMouseButtonEvent::BUTTON5 :
+                                                  SoMouseButtonEvent::BUTTON4);
+        else
+            PRIVATE(this)->buttonevent->setButton(isWheelInverted ?
+                                                  SoMouseButtonEvent::BUTTON4 :
+                                                  SoMouseButtonEvent::BUTTON5);
 
-    PRIVATE(this)->buttonevent->setState(SoButtonEvent::DOWN);
-    conv = PRIVATE(this)->buttonevent;
-
+        PRIVATE(this)->buttonevent->setState(SoButtonEvent::DOWN);
+        conv = PRIVATE(this)->buttonevent;
+    }
 #endif // HAVE_SOMOUSEBUTTONEVENT_BUTTON5
 
 // Check for mousebutton press/release. Note that mousebutton
@@ -149,9 +156,13 @@ const SoEvent * SoWxMouse::translateEvent(wxEvent& event) {
         conv->setShiftDown(mouse_event->ShiftDown());
         conv->setCtrlDown(mouse_event->ControlDown());
         conv->setAltDown(mouse_event->AltDown());
+        // Coin works in physical pixels (see SoWxGLWidgetP::gl_reshape()).
+        double scale = 1.0;
+        wxWindow * window = dynamic_cast<wxWindow *>(mouse_event->GetEventObject());
+        if (window) scale = window->GetContentScaleFactor();
         this->setEventPosition(conv,
-                               mouse_event->GetX(),
-                               mouse_event->GetY());
+                               (int) (mouse_event->GetX() * scale),
+                               (int) (mouse_event->GetY() * scale));
         conv->setTime(SbTime::getTimeOfDay());
     }
 

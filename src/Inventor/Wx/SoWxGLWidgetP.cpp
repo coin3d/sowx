@@ -72,9 +72,22 @@ SoWxGLWidgetP::gl_reshape(wxSizeEvent& event) {
                            event.GetSize().GetHeight());
 #endif
 
-    this->glSize = SbVec2s((short) event.GetSize().GetWidth(), (short) event.GetSize().GetHeight());
+    // OpenGL works in physical pixels: on HiDPI displays (macOS, GTK with
+    // scaling) the logical window size has to be scaled.
+    const double scale = this->currentglarea ? this->currentglarea->GetContentScaleFactor() : 1.0;
+    this->glSize = SbVec2s((short) (event.GetSize().GetWidth() * scale),
+                           (short) (event.GetSize().GetHeight() * scale));
     this->wasresized = true;
-    pub->setSize(this->glSize);
+
+    // The new size is propagated (sizeChanged()) on the next expose, as
+    // SoQt does; the shell is not resized to the GL area. A repaint is
+    // requested because shrinking a window does not always generate one.
+    if (this->currentglarea) {
+        this->currentglarea->Refresh(false);
+    }
+
+    // let wxGLCanvas update its drawable/context (needed on some ports)
+    event.Skip();
 }
 
 void
@@ -102,56 +115,6 @@ SoWxGLWidgetP::gl_exposed(wxCommandEvent&) {
         PUBLIC(this)->redraw();
     }
 }
-
-static const char eventnaming[][50] = {
-        "None", // 0
-        "Timer",
-        "MouseButtonPress",
-        "MouseButtonRelease",
-        "MouseButtonDblClick",
-        "MouseMove",
-        "KeyPress",
-        "KeyRelease",
-        "FocusIn",
-        "FocusOut",
-        "Enter",
-        "Leave",
-        "Paint",
-        "Move",
-        "Resize",
-        "Create",
-        "Destroy",
-        "Show",
-        "Hide",
-        "Close",
-        "Quit", // 20
-        "*unknown*", "*unknown*", "*unknown*", "*unknown*", "*unknown*",
-        "*unknown*", "*unknown*", "*unknown*", "*unknown*",
-        "Accel", // 30
-        "Wheel",
-        "AccelAvailable", // 32
-        "CaptionChange",
-        "*unknown*", "*unknown*", "*unknown*", "*unknown*", "*unknown*", "*unknown*",
-        "Clipboard", // 40
-        "*unknown*", "*unknown*", "*unknown*", "*unknown*", "*unknown*",
-        "*unknown*", "*unknown*", "*unknown*", "*unknown*",
-        "SockAct", // 50
-        "AccelOverride", "*unknown*", "*unknown*", "*unknown*", "*unknown*",
-        "*unknown*", "*unknown*", "*unknown*", "*unknown*",
-        "DragEnter", // 60
-        "DragMove",
-        "DragLeave",
-        "Drop",
-        "DragResponse", // 64
-        "*unknown*", "*unknown*", "*unknown*", "*unknown*", "*unknown*",
-        "ChildInserted", // 70
-        "ChildRemoved",
-        "LayoutHint", // 72
-        "*unknown*", "*unknown*", "*unknown*", "*unknown*", "*unknown*",
-        "*unknown*", "*unknown*",
-        "ActivateControl", // 80
-        "DeactivateControl"
-};
 
 // The GL widget rebuilding has been written to remember the previous
 // GL widget, which might be swapped back in if it fits the wanted
@@ -229,11 +192,19 @@ SoWxGLWidgetP::buildGLWidget(void) {
             }
 
             this->currentglwidget = this->currentglarea;
-            // TODO: this->currentglarea->registerQKeyEventHandler(SoWxGLWidgetP::GLAreaKeyEvent, PUBLIC(this));
-            // TODO: this->currentglwidget->setSizePolicy(QSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding));
             SoAny::si()->registerGLContext((void *) PUBLIC(this), display, screen);
-            // Send this one to the final hunting grounds.
-            delete wasprevious;
+            this->bindGLAreaEvents(this->currentglarea);
+            // Send this one to the final hunting grounds (wx windows must be
+            // destroyed with Destroy(): events might still be pending).
+            if (wasprevious) {
+                wasprevious->Destroy();
+            }
+        }
+
+        // only the current GL widget has to be visible
+        if (wascurrent && wascurrent != this->currentglwidget) {
+            wascurrent->Hide();
+            this->currentglwidget->Show();
         }
 
         if (SOWX_DEBUG) { // Warn about requested features that we didn't get.
@@ -275,20 +246,8 @@ SoWxGLWidgetP::buildGLWidget(void) {
 
         //TODO: this->glformat = this->currentglarea->format();
 
-        int frame = PUBLIC(this)->isBorder() ? this->borderthickness : 0;
+        // int frame = PUBLIC(this)->isBorder() ? this->borderthickness : 0;
         // TODO: this->currentglwidget->setGeometry(frame, frame,this->glSize[0] - 2*frame,this->glSize[1] - 2*frame);
-
-        this->currentglarea->Bind(wxEVT_SIZE, &SoWxGLWidgetP::gl_reshape, this);
-        this->currentglarea->Bind(SO_WX_GL_INIT, &SoWxGLWidgetP::gl_init, this);
-        this->currentglarea->Bind(SO_WX_GL_DRAW, &SoWxGLWidgetP::gl_exposed, this);
-        this->currentglarea->Bind(wxEVT_LEFT_DOWN, &SoWxGLWidgetP::onMouse, this);
-        this->currentglarea->Bind(wxEVT_RIGHT_DOWN, &SoWxGLWidgetP::onMouse, this);
-        this->currentglarea->Bind(wxEVT_LEFT_UP, &SoWxGLWidgetP::onMouse, this);
-        this->currentglarea->Bind(wxEVT_RIGHT_UP, &SoWxGLWidgetP::onMouse, this);
-        this->currentglarea->Bind(wxEVT_MOTION, &SoWxGLWidgetP::onMouse, this);
-        this->currentglarea->Bind(wxEVT_MOUSEWHEEL, &SoWxGLWidgetP::onMouse, this);
-        this->currentglarea->Bind(wxEVT_KEY_DOWN, &SoWxGLWidgetP::onKey, this);
-        this->currentglarea->Bind(wxEVT_KEY_UP, &SoWxGLWidgetP::onKey, this);
 
         // Reset to avoid unnecessary scenegraph redraws.
         PUBLIC(this)->waitForExpose = true;
@@ -382,13 +341,61 @@ SoWxGLWidgetP::eventHandler(wxWindow * /*widget*/ , void *closure, wxEvent &even
     component->processEvent(event);
 }
 
+// Events are bound only once, when a GL area is created: a reused area
+// keeps its bindings.
+void
+SoWxGLWidgetP::bindGLAreaEvents(SoWxGLArea * area) {
+    area->Bind(wxEVT_SIZE, &SoWxGLWidgetP::gl_reshape, this);
+    area->Bind(SO_WX_GL_INIT, &SoWxGLWidgetP::gl_init, this);
+    area->Bind(SO_WX_GL_DRAW, &SoWxGLWidgetP::gl_exposed, this);
+
+    area->Bind(wxEVT_LEFT_DOWN, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_LEFT_UP, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_LEFT_DCLICK, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_MIDDLE_DOWN, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_MIDDLE_UP, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_MIDDLE_DCLICK, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_RIGHT_DOWN, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_RIGHT_UP, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_RIGHT_DCLICK, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_MOTION, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_MOUSEWHEEL, &SoWxGLWidgetP::onMouse, this);
+    area->Bind(wxEVT_MOUSE_CAPTURE_LOST, &SoWxGLWidgetP::onMouseCaptureLost, this);
+
+    area->Bind(wxEVT_KEY_DOWN, &SoWxGLWidgetP::onKey, this);
+    area->Bind(wxEVT_KEY_UP, &SoWxGLWidgetP::onKey, this);
+}
+
 void
 SoWxGLWidgetP::onMouse(wxMouseEvent &event) {
 #if SOWX_DEBUG && 0
     SoDebugError::postInfo("SoWxGLWidgetP::onMouse",
                            "mouse event");
 #endif
+    wxWindow * area = dynamic_cast<wxWindow *>(event.GetEventObject());
+    if (area && (event.ButtonDown() || event.ButtonDClick())) {
+        // keyboard events are delivered only to the focused window
+        area->SetFocus();
+        // Keep receiving the events (and the release) while dragging outside
+        // the window. The right button is excluded: it opens the popup menu,
+        // which must not run with the mouse captured.
+        if (!event.RightDown() && !event.RightDClick() && !area->HasCapture()) {
+            area->CaptureMouse();
+        }
+    }
+
     PUBLIC(this)->processEvent(event);
+
+    if (area && event.ButtonUp() && area->HasCapture() &&
+        !event.LeftIsDown() && !event.MiddleIsDown()) {
+        area->ReleaseMouse();
+    }
+}
+
+void
+SoWxGLWidgetP::onMouseCaptureLost(wxMouseCaptureLostEvent &) {
+    // Nothing to do: wxWidgets requires this event to be handled when the
+    // mouse is captured.
 }
 
 void

@@ -63,7 +63,9 @@ SoWxGLArea::SoWxGLArea(wxWindow *parent,
                      wxID_ANY,
                      &attributes[0],
                      wxDefaultPosition,
-                     parent->GetClientSize()) {
+                     parent->GetClientSize(),
+                     // receive also arrows, Tab and Enter as key events
+                     wxWANTS_CHARS) {
     this->SetName("SoWxGLArea");
 
     gl_real_context = new wxGLContext(this);
@@ -83,7 +85,7 @@ SoWxGLArea::~SoWxGLArea() {
     delete gl_real_context;
 }
 
-void SoWxGLArea::OnPaint(wxPaintEvent& event ) {
+void SoWxGLArea::OnPaint(wxPaintEvent& WXUNUSED(event) ) {
 #if SOWX_DEBUG
     SoDebugError::postInfo("SoWxGLArea::OnPaint",
                            "size:%d %d",
@@ -98,14 +100,13 @@ void SoWxGLArea::OnPaint(wxPaintEvent& event ) {
 
     wxCommandEvent a_wx_event(SO_WX_GL_DRAW, GetId());
     a_wx_event.SetEventObject(this);
-    a_wx_event.SetString("SO_WX_GL_INIT");
+    a_wx_event.SetString("SO_WX_GL_DRAW");
     ProcessWindowEvent(a_wx_event);
 
-    event.Skip();
+    // The window has been painted: do not let the default handler run.
 }
 
 void SoWxGLArea::OnEraseBackground(wxEraseEvent& WXUNUSED(event)) {
-    SOWX_STUB();
     // Do nothing, to avoid flashing on MSW
 }
 
@@ -190,125 +191,67 @@ SoWxGLArea::areEqual(const SoWxGLArea::GLFormat &/*format1*/,
 bool ConvertWXAttrsWxGLFormat(const int *wxattrs,
                               SoWxGLArea::GLFormat  &format)
 {
-    if (!wxattrs)
-        return true;
+    // The format is a 0-terminated list of wxWidgets attributes, where
+    // non-boolean attributes are followed by their value (the same layout
+    // used by wxGLCanvas and by SoWxGLArea::isGLFeatureAvailable()).
+    format.clear();
 
-    for ( int arg = 0; wxattrs[arg] != 0; arg++ )
-    {
-        // indicates whether we have a boolean attribute
-        bool isBoolAttr = false;
-
-        int v = wxattrs[arg+1];
-        switch ( wxattrs[arg] )
+    if (wxattrs) {
+        for ( int arg = 0; wxattrs[arg] != 0; arg++ )
         {
-            case WX_GL_BUFFER_SIZE:
-                //format.setRgba(false);
-                format.push_back(WX_GL_BUFFER_SIZE);
-                // I do not know how to set the buffer size, so fail
-                return false;
+            const int attr = wxattrs[arg];
+            switch ( attr )
+            {
+                // boolean attributes
+                case WX_GL_RGBA:
+                case WX_GL_DOUBLEBUFFER:
+                case WX_GL_STEREO:
+                    format.push_back(attr);
+                    break;
 
-            case WX_GL_LEVEL:
-                // format.setPlane(v);
-                format.push_back(WX_GL_LEVEL);
-                format.push_back(v);
-                break;
+                // not supported
+                case WX_GL_BUFFER_SIZE:
+                case WX_GL_AUX_BUFFERS:
+                    format.clear();
+                    format.push_back(0);
+                    return false;
 
-            case WX_GL_RGBA:
-                format[WX_GL_RGBA] = 1;
-                // format.setRgba(true);
-                isBoolAttr = true;
-                break;
+                // attributes with a value
+                case WX_GL_LEVEL:
+                case WX_GL_MIN_RED:
+                case WX_GL_MIN_GREEN:
+                case WX_GL_MIN_BLUE:
+                case WX_GL_MIN_ALPHA:
+                case WX_GL_DEPTH_SIZE:
+                case WX_GL_STENCIL_SIZE:
+                case WX_GL_MIN_ACCUM_RED:
+                case WX_GL_MIN_ACCUM_GREEN:
+                case WX_GL_MIN_ACCUM_BLUE:
+                case WX_GL_MIN_ACCUM_ALPHA:
+                case WX_GL_SAMPLE_BUFFERS:
+                case WX_GL_SAMPLES:
+                case WX_GL_MAJOR_VERSION:
+                {
+                    const int v = wxattrs[arg + 1];
+                    if ( !v && attr != WX_GL_LEVEL ) {
+                        // zero parameter
+                        format.clear();
+                        format.push_back(0);
+                        return false;
+                    }
+                    format.push_back(attr);
+                    format.push_back(v);
+                    arg++;
+                }
+                    break;
 
-            case WX_GL_DOUBLEBUFFER:
-                format[WX_GL_DOUBLEBUFFER] = 1;
-                // format.setDoubleBuffer(true);
-                isBoolAttr = true;
-                break;
-
-            case WX_GL_STEREO:
-                format[WX_GL_STEREO] = 1;
-                // format.setStereo(true);
-                isBoolAttr = true;
-                break;
-
-            case WX_GL_AUX_BUFFERS:
-                format[WX_GL_AUX_BUFFERS] = 1;
-                // don't know how to implement
-                return false;
-
-            case WX_GL_MIN_RED:
-                format[WX_GL_MIN_RED] = v*8;
-                // format.setRedBufferSize(v*8);
-                break;
-
-            case WX_GL_MIN_GREEN:
-                format[WX_GL_MIN_GREEN] = v;
-                // format.setGreenBufferSize(v);
-                break;
-
-            case WX_GL_MIN_BLUE:
-                format[WX_GL_MIN_BLUE] = v;
-                // format.setBlueBufferSize(v);
-                break;
-
-            case WX_GL_MIN_ALPHA:
-                format[WX_GL_MIN_ALPHA] = v;
-                // format.setAlpha(true);
-                // format.setAlphaBufferSize(v);
-                break;
-
-            case WX_GL_DEPTH_SIZE:
-                format[WX_GL_DEPTH_SIZE] = v;
-                // format.setDepth(true);
-                // format.setDepthBufferSize(v);
-                break;
-
-            case WX_GL_STENCIL_SIZE:
-                format[WX_GL_STENCIL_SIZE] = v;
-                // format.setStencil(true);
-                // format.setStencilBufferSize(v);
-                break;
-
-            case WX_GL_MIN_ACCUM_RED:
-            case WX_GL_MIN_ACCUM_GREEN:
-            case WX_GL_MIN_ACCUM_BLUE:
-            case WX_GL_MIN_ACCUM_ALPHA:
-                format[WX_GL_MIN_ACCUM_RED] = v;
-                format[WX_GL_MIN_ACCUM_GREEN] = v;
-                format[WX_GL_MIN_ACCUM_BLUE] = v;
-                format[WX_GL_MIN_ACCUM_ALPHA] = v;
-                // format.setAccumBufferSize(v);
-                break;
-
-            case WX_GL_SAMPLE_BUFFERS:
-                format[WX_GL_SAMPLE_BUFFERS] = v;
-                // format.setSampleBuffers(v);
-                // can we somehow indicate if it's not supported?
-                break;
-
-            case WX_GL_SAMPLES:
-                format[WX_GL_SAMPLES] = v;
-                // format.setSamples(v);
-                // can we somehow indicate if it's not supported?
-                break;
-
-            case WX_GL_MAJOR_VERSION:
-                format[WX_GL_MAJOR_VERSION] = v;
-                // format.setVersion ( v,0 );
-                break;
-
-            default:
-                wxLogDebug(wxT("Unsupported OpenGL attribute %d"),
-                           wxattrs[arg]);
-                continue;
-        }
-
-        if ( !isBoolAttr ) {
-            if ( !v )
-                return false; // zero parameter
-            arg++;
+                default:
+                    wxLogDebug(wxT("Unsupported OpenGL attribute %d"), attr);
+                    break;
+            }
         }
     }
 
+    format.push_back(0);
     return true;
 }

@@ -221,14 +221,16 @@ wxWindow*
 SoWx::init(int & argc,
            char ** argv,
            const char * appname,
-           const char * classname) {
+           const char * /*classname*/) {
 
     // retrieve the instance
     SoWxP::instance();
 
-    if (SOWX_DEBUG && SoWxP::instance()->isInitialized()) {
-        SoDebugError::postWarning("SoWx::init",
-                                  "This method should be called only once.");
+    if (SoWxP::instance()->isInitialized()) {
+        if (SOWX_DEBUG) {
+            SoDebugError::postWarning("SoWx::init",
+                                      "This method should be called only once.");
+        }
         return SoWxP::instance()->getMainFrame();
     }
 
@@ -274,9 +276,11 @@ SoWx::init(int & argc,
 void
 SoWx::init(wxWindow* toplevelwidget) {
 
-    if (SOWX_DEBUG && SoWxP::instance()->isInitialized()) {
-        SoDebugError::postWarning("SoWx::init",
-                                  "This method should be called only once.");
+    if (SoWxP::instance()->isInitialized()) {
+        if (SOWX_DEBUG) {
+            SoDebugError::postWarning("SoWx::init",
+                                      "This method should be called only once.");
+        }
         return;
     }
 
@@ -321,13 +325,19 @@ SoWx::init(wxWindow* toplevelwidget) {
  */
 void
 SoWx::mainLoop(void) {
-    wxTheApp->OnRun();
+    if (wxTheApp) {
+        wxTheApp->OnRun();
+    }
 }
 
 
 void
 SoWx::exitMainLoop(void)  {
-    wxExit();
+    // Leave the event loop and return from SoWx::mainLoop(), so that the
+    // application can still clean up (wxExit() would terminate the process).
+    if (wxTheApp) {
+        wxTheApp->ExitMainLoop();
+    }
 }
 
 void
@@ -360,11 +370,11 @@ SoWx::createSimpleErrorDialog(wxWindow* widget,
                               const char * string1,
                               const char * string2 ) {
     if (SOWX_DEBUG && !title) {
-        SoDebugError::postWarning("SoQt::createSimpleErrorDialog",
+        SoDebugError::postWarning("SoWx::createSimpleErrorDialog",
                                   "Called with NULL title pointer.");
     }
     if (SOWX_DEBUG && !string1) {
-        SoDebugError::postWarning("SoQt::createSimpleErrorDialog",
+        SoDebugError::postWarning("SoWx::createSimpleErrorDialog",
                                   "Called with NULL error string pointer.");
     }
 
@@ -379,7 +389,7 @@ SoWx::createSimpleErrorDialog(wxWindow* widget,
     wxMessageDialog errorDialog(widget,
                     errstr.getString(),
                     t.getString(),
-                                wxICON_ERROR| wxOK | wxCENTRE | wxSTAY_ON_TOP );
+                                wxICON_ERROR | wxOK | wxCENTRE);
     errorDialog.ShowModal();
 }
 
@@ -390,15 +400,8 @@ SoWx::getTopLevelWidget(void) {
 
 wxWindow*
 SoWx::getShellWidget(const wxWindow* w) {
-    wxWindow* p = const_cast<wxWindow*>(w);
-    while (p !=  NULL) {
-        wxFrame* top_frame = dynamic_cast<wxFrame*>(p);
-        if ( top_frame ) {
-            p = top_frame;
-            break;
-        }
-        p = p->GetParent();
-    }
+    // Any top-level window (wxFrame, wxDialog, ...) is a shell.
+    wxWindow* p = w ? wxGetTopLevelParent(const_cast<wxWindow*>(w)) : NULL;
 #if SOWX_DEBUG
     if(p) {
         SoDebugError::postInfo("SoWx::getShellWidget",

@@ -62,6 +62,7 @@ wxBEGIN_EVENT_TABLE(SoWxThumbWheel, wxPanel)
                 EVT_LEFT_DOWN(SoWxThumbWheel::mousePressEvent)
                 EVT_LEFT_UP(SoWxThumbWheel::mouseReleaseEvent)
                 EVT_MOUSEWHEEL(SoWxThumbWheel::mouseWheel)
+                EVT_MOUSE_CAPTURE_LOST(SoWxThumbWheel::mouseCaptureLost)
                 EVT_PAINT(SoWxThumbWheel::paintEvent)
 wxEND_EVENT_TABLE()
 
@@ -95,6 +96,7 @@ SoWxThumbWheel::constructor(Orientation orientation) {
     this->orient = orientation;
     this->state = SoWxThumbWheel::Idle;
     this->wheelValue = this->tempWheelValue = 0.0f;
+    this->mouseDownPos = this->mouseLastPos = 0;
     this->wheel = new SoAnyThumbWheel;
     this->wheel->setMovement(SoAnyThumbWheel::UNIFORM);
     this->wheel->setGraphicsByteOrder(SoAnyThumbWheel::ARGB);
@@ -214,9 +216,9 @@ SoWxThumbWheel::mousePressEvent(wxMouseEvent&  event) {
 
     this->mouseLastPos = this->mouseDownPos;
 
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxThumbWheel::mouseMoveEvent","");
-#endif
+    // keep receiving the motion and the release outside the widget
+    if (!HasCapture())
+        CaptureMouse();
 
     sendEvent(SO_WX_MOUSE_WHEEL_PRESSED, "mousePressEvent");
 }
@@ -257,6 +259,9 @@ SoWxThumbWheel::mouseMoveEvent(wxMouseEvent& event) {
 */
 void
 SoWxThumbWheel::mouseReleaseEvent(wxMouseEvent& WXUNUSED(event)) {
+    if (HasCapture())
+        ReleaseMouse();
+
     if (this->state != SoWxThumbWheel::Dragging)
         return;
 
@@ -267,26 +272,37 @@ SoWxThumbWheel::mouseReleaseEvent(wxMouseEvent& WXUNUSED(event)) {
 }
 
 void
-SoWxThumbWheel::mouseWheel(wxMouseEvent &WXUNUSED(event)) {
-    SOWX_STUB();
-    return;
-#if 0
-    int delta = /*event.GetWheelDelta() * */(float)(event.GetWheelRotation()) / 120.0;
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxThumbWheel::mouseWheel",
-                           "delta: %d wheelValue: %d mouseDownPos: %d",
-                           delta,
-                           this->wheelValue,
-                           this->mouseDownPos);
-#endif
+SoWxThumbWheel::mouseCaptureLost(wxMouseCaptureLostEvent& WXUNUSED(event)) {
+    // finish the interaction as if the button had been released
+    if (this->state != SoWxThumbWheel::Dragging)
+        return;
+    this->wheelValue = this->tempWheelValue;
+    this->mouseLastPos = this->mouseDownPos;
+    this->state = SoWxThumbWheel::Idle;
+    sendEvent(SO_WX_MOUSE_WHEEL_RELEASED, "mouseReleaseEvent");
+}
+
+void
+SoWxThumbWheel::mouseWheel(wxMouseEvent & event) {
+    if (this->state != SoWxThumbWheel::Idle || event.GetWheelDelta() == 0)
+        return;
+
+    // One wheel step turns the wheel as a drag of a few pixels, sent as a
+    // complete press / move / release interaction.
+    const int steps = event.GetWheelRotation() / event.GetWheelDelta();
+    if (steps == 0)
+        return;
+    const int pixelsperstep = 4;
+    int delta = -steps * pixelsperstep;
 
     this->tempWheelValue = this->wheel->calculateValue(this->wheelValue,
                                                        this->mouseDownPos,
                                                        delta);
+    sendEvent(SO_WX_MOUSE_WHEEL_PRESSED, "mousePressEvent");
+    sendEvent(SO_WX_MOUSE_WHEEL_MOVED, "mouseWheel");
+    this->wheelValue = this->tempWheelValue;
+    sendEvent(SO_WX_MOUSE_WHEEL_RELEASED, "mouseReleaseEvent");
     Refresh();
-    sendEvent(SO_WX_MOUSE_WHEEL_MOVED,
-              "mouseWheel");
-#endif
 }
 
 /*

@@ -40,6 +40,7 @@
 #include <iostream>
 #include <wx/sizer.h>
 #include <sstream>
+#include <climits>
 
 class SoWxApp : public  wxApp {
 public:
@@ -138,6 +139,18 @@ public:
     }
 };
 
+namespace {
+    // wxTimer takes an int number of milliseconds: clamp to [1, INT_MAX]
+    // (a sub-millisecond interval would otherwise become 0).
+    int
+    toTimerInterval(const SbTime & t) {
+        const double msec = t.getValue() * 1000.0;
+        if (msec < 1.0) return (1);
+        if (msec > (double) INT_MAX) return (INT_MAX);
+        return ((int) msec);
+    }
+}
+
 void
 SoWxP::sensorQueueChanged(void) {
     // We need three different mechanisms to interface Coin sensor
@@ -181,7 +194,7 @@ SoWxP::sensorQueueChanged(void) {
 
             // Change interval of timerqueuetimer when head node of the
             // timer-sensor queue of SoSensorManager changes.
-            SoWxP::timerqueuetimer->Start((int)interval.getMsecValue(), true);
+            SoWxP::timerqueuetimer->Start(toTimerInterval(interval), true);
         }
         // Stop timerqueuetimer if queue is completely empty.
         else if (SoWxP::timerqueuetimer->IsRunning()) {
@@ -201,8 +214,7 @@ SoWxP::sensorQueueChanged(void) {
             if (!SoWxP::delaytimeouttimer->IsRunning()) {
                 const SbTime& delaySensorTimeout = SoDB::getDelaySensorTimeout();
                 if (delaySensorTimeout != SbTime::zero()) {
-                    unsigned long timeout = delaySensorTimeout.getMsecValue();
-                    SoWxP::delaytimeouttimer->Start((int)timeout, true);
+                    SoWxP::delaytimeouttimer->Start(toTimerInterval(delaySensorTimeout), true);
                 }
             }
         }
@@ -247,6 +259,8 @@ SoWxP::setMainFrame(wxWindow * frame) {
 
 void
 SoWxP::initTimers() {
+    // Timers are created only once: after stopTimers() (on exit) they are
+    // not re-created, so late sensor queue changes are simply ignored.
     static bool are_initialized = false;
 
     if(!are_initialized) {
@@ -276,12 +290,14 @@ SoWxP::finish() {
     SoDebugError::postInfo("SoWxP::finish",
                            "remove all internal resources");
 #endif
-    wxTheApp->Unbind(wxEVT_IDLE, &SoWxP::onIdle, SoWxP::instance());
+    if (wxTheApp) {
+        wxTheApp->Unbind(wxEVT_IDLE, &SoWxP::onIdle, SoWxP::instance());
+    }
 
     stopTimers();
 
     // only if app is built by SoWx perform exit and cleanup
-    if(SoWxP::instance()->is_a_sowwp_app) {
+    if(SoWxP::instance()->is_a_sowwp_app && wxTheApp) {
         wxTheApp->OnExit();
         wxEntryCleanup();
     }
@@ -314,10 +330,9 @@ SoWxP::onClose(wxCloseEvent& event) {
     SoWxP::instance()->stopTimers();
 
     // To avoid getting any further invocations of
-    // SoGuiP::sensorQueueChanged() (which would re-allocate the timers
-    // we destruct below). This could for instance happen when
-    // de-coupling the scenegraph camera, triggering a notification
-    // chain through the scenegraph.
+    // SoGuiP::sensorQueueChanged() after the timers have been destroyed.
+    // This could for instance happen when de-coupling the scenegraph
+    // camera, triggering a notification chain through the scenegraph.
     SoDB::getSensorManager()->setChangedCallback(NULL, NULL);
 
     event.Skip(); // perform destroy

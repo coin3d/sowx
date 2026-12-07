@@ -477,6 +477,12 @@ set(PACKAGE_REQUIREMENTS "${SOWX_PKG_DEPS}")
 add_subdirectory(data)
 add_subdirectory(src)
 
+# enable_testing() before test-code: some of its programs are also
+# registered as tests.
+if (SO${GUI}_BUILD_UNIT_TESTS)
+  enable_testing()
+endif()
+
 ##### small test programs (to be run interactively)
 if (SO${GUI}_BUILD_TESTS)
   add_subdirectory(test-code)
@@ -484,7 +490,6 @@ endif()
 
 ##### unit test (to be run automatically)
 if (SO${GUI}_BUILD_UNIT_TESTS)
-  enable_testing()
   add_subdirectory(testsuite)
 endif()
 

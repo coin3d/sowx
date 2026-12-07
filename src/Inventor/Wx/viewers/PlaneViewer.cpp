@@ -57,33 +57,37 @@ SoWxPlaneViewer::createViewerButtons(wxWindow* parent,
     inherited::createViewerButtons(parent, buttons);
 
     // add X, Y, Z viewpoint buttons
-    PRIVATE(this)->buttons.x = new wxButton(parent, X_BUTTON, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);;
+    PRIVATE(this)->buttons.x = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     PRIVATE(this)->buttons.x->SetBitmap(wxImage(x_xpm));
     buttons->append(PRIVATE(this)->buttons.x);
 
-    PRIVATE(this)->buttons.y = new wxButton(parent, Y_BUTTON, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);;
+    PRIVATE(this)->buttons.y = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     PRIVATE(this)->buttons.y->SetBitmap(wxImage(y_xpm));
     buttons->append(PRIVATE(this)->buttons.y);
 
-    PRIVATE(this)->buttons.z =  new wxButton(parent, Z_BUTTON, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);;
+    PRIVATE(this)->buttons.z =  new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     PRIVATE(this)->buttons.z->SetBitmap(wxImage(z_xpm));
     buttons->append(PRIVATE(this)->buttons.z);
 
     // add camera toggle button
-    assert(PRIVATE(this)->pixmaps.perspective != NULL);
-    assert(PRIVATE(this)->pixmaps.orthogonal != NULL);
-    PRIVATE(this)->buttons.camera = new wxButton(parent, CAMERA_BUTTON, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);;
+    PRIVATE(this)->buttons.camera = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
 
-    wxImage * pixmap = NULL;
+    const wxImage * pixmap = &PRIVATE(this)->pixmaps.perspective;
     SoType t = this->getCameraType();
     if (t.isDerivedFrom(SoOrthographicCamera::getClassTypeId()))
-        pixmap = PRIVATE(this)->pixmaps.orthogonal;
-    else if (t.isDerivedFrom(SoPerspectiveCamera::getClassTypeId()))
-        pixmap = PRIVATE(this)->pixmaps.perspective;
-    else assert(0 && "unsupported cameratype");
+        pixmap = &PRIVATE(this)->pixmaps.orthogonal;
+    else if (!t.isDerivedFrom(SoPerspectiveCamera::getClassTypeId()))
+        assert(0 && "unsupported cameratype");
 
     PRIVATE(this)->buttons.camera->SetBitmap( wxBitmap(*pixmap));
     buttons->append(PRIVATE(this)->buttons.camera);
+
+    // Bind directly on the buttons: wxEVT_BUTTON propagates to the parents,
+    // so binding by id on a parent window could catch other buttons.
+    PRIVATE(this)->buttons.x->Bind(wxEVT_BUTTON, &SoWxPlaneViewerP::xClicked, PRIVATE(this));
+    PRIVATE(this)->buttons.y->Bind(wxEVT_BUTTON, &SoWxPlaneViewerP::yClicked, PRIVATE(this));
+    PRIVATE(this)->buttons.z->Bind(wxEVT_BUTTON, &SoWxPlaneViewerP::zClicked, PRIVATE(this));
+    PRIVATE(this)->buttons.camera->Bind(wxEVT_BUTTON, &SoWxPlaneViewerP::cameraToggleClicked, PRIVATE(this));
 }
 
 void
@@ -104,8 +108,8 @@ SoWxPlaneViewer::setCamera( SoCamera* camera) {
         if (PRIVATE(this)->buttons.camera) {
             PRIVATE(this)->buttons.camera->SetBitmap(
                     orthogonal ?
-                    *(PRIVATE(this)->pixmaps.orthogonal) :
-                    *(PRIVATE(this)->pixmaps.perspective));
+                    PRIVATE(this)->pixmaps.orthogonal :
+                    PRIVATE(this)->pixmaps.perspective);
         }
     }
     inherited::setCamera(camera);
@@ -114,14 +118,15 @@ SoWxPlaneViewer::setCamera( SoCamera* camera) {
 
 SoWxPlaneViewerP::SoWxPlaneViewerP(SoWxPlaneViewer *v)
         : SoGuiPlaneViewerP(v){
-
+    this->buttons.x = this->buttons.y = this->buttons.z = NULL;
+    this->buttons.camera = NULL;
 }
 
 void SoWxPlaneViewerP::constructor(SbBool buildnow) {
     this->commonConstructor(); // init generic stuff
 
-    this->pixmaps.orthogonal = new wxImage((const char **) ortho_xpm);
-    this->pixmaps.perspective = new wxImage((const char **) perspective_xpm);
+    this->pixmaps.orthogonal = wxImage((const char **) ortho_xpm);
+    this->pixmaps.perspective = wxImage((const char **) perspective_xpm);
 
     PUBLIC(this)->setClassName("SoWxPlaneViewer");
     PUBLIC(this)->setLeftWheelString("transY");
@@ -133,22 +138,6 @@ void SoWxPlaneViewerP::constructor(SbBool buildnow) {
     wxWindow * viewer = PUBLIC(this)->buildWidget(PUBLIC(this)->getParentWidget());
     PUBLIC(this)->setBaseWidget(viewer);
 
-    viewer->Bind(wxEVT_BUTTON,
-                 &SoWxPlaneViewerP::cameraToggleClicked,
-                 this,
-                 CAMERA_BUTTON);
-    viewer->Bind(wxEVT_BUTTON,
-                 &SoWxPlaneViewerP::xClicked,
-                 this,
-                 X_BUTTON);
-    viewer->Bind(wxEVT_BUTTON,
-                 &SoWxPlaneViewerP::yClicked,
-                 this,
-                 Y_BUTTON);
-    viewer->Bind(wxEVT_BUTTON,
-                 &SoWxPlaneViewerP::zClicked,
-                 this,
-                 Z_BUTTON);
 }
 
 void SoWxPlaneViewerP::xClicked(wxEvent &) {

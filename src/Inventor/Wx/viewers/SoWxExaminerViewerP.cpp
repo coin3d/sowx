@@ -65,10 +65,6 @@ SoWxExaminerViewerP::constructor(const SbBool build) {
 
     if (build) {
         wxWindow *widget = PUBLIC(this)->buildWidget(PUBLIC(this)->getParentWidget());
-        widget->Bind( wxEVT_BUTTON,
-                      &SoWxExaminerViewerP::cameratoggleClicked,
-                      this,
-                      CAMERA_BUTTON);
         PUBLIC(this)->setBaseWidget(widget);
         widget->SetMinSize(wxSize(500,300));
         PUBLIC(this)->setSize(SbVec2s(500, 300));

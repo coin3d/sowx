@@ -83,12 +83,12 @@ SoWxGLWidget::~SoWxGLWidget() {
 }
 
 void
-SoWxGLWidget::setBorder(const SbBool enable) {
+SoWxGLWidget::setBorder(const SbBool /*enable*/) {
     SOWX_STUB();
 }
 
 void
-SoWxGLWidget::setQuadBufferStereo(const SbBool enable) {
+SoWxGLWidget::setQuadBufferStereo(const SbBool /*enable*/) {
     SOWX_STUB();
 }
 
@@ -107,7 +107,7 @@ SoWxGLWidget::setGLSize(const SbVec2s size){
     PRIVATE(this)->glSize = size;
     PRIVATE(this)->glSizeUnscaled = size;
     if (PRIVATE(this)->currentglwidget) {
-        int frame = this->isBorder() ? PRIVATE(this)->borderthickness : 0;
+        // int frame = this->isBorder() ? PRIVATE(this)->borderthickness : 0;
         // PRIVATE(this)->currentglwidget->SetSize( size[0], size[1] );
     }
 }
@@ -125,7 +125,9 @@ SoWxGLWidget::getGLSize(void) const{
 
 float
 SoWxGLWidget::getGLAspectRatio(void) const{
+    if (!PRIVATE(this)->currentglwidget) return (1.0f);
     SbVec2f v2(toSbVec2<SbVec2f>(PRIVATE(this)->currentglwidget->GetSize()));
+    if (v2[1] <= 0.0f) return (1.0f);
     return ( v2[0] /v2[1] );
 }
 
@@ -164,7 +166,8 @@ SoWxGLWidget::glUnlockOverlay(void){
 
 void
 SoWxGLWidget::glSwapBuffers(void){
-    PRIVATE(this)->currentglarea->SwapBuffers();
+    if (PRIVATE(this)->currentglarea)
+        PRIVATE(this)->currentglarea->SwapBuffers();
 }
 
 void
@@ -214,7 +217,7 @@ SoWxGLWidget::isDrawToFrontBufferEnable(void) const{
 }
 
 void
-SoWxGLWidget::setAccumulationBuffer(const SbBool enable){
+SoWxGLWidget::setAccumulationBuffer(const SbBool /*enable*/){
     SOWX_STUB();
 }
 
@@ -225,7 +228,7 @@ SoWxGLWidget::getAccumulationBuffer(void) const{
 }
 
 void
-SoWxGLWidget::setStencilBuffer(const SbBool enable){
+SoWxGLWidget::setStencilBuffer(const SbBool /*enable*/){
     SOWX_STUB();
 }
 
@@ -236,7 +239,7 @@ SoWxGLWidget::getStencilBuffer(void) const{
 }
 
 void
-SoWxGLWidget::setAlphaChannel(const SbBool enable){
+SoWxGLWidget::setAlphaChannel(const SbBool /*enable*/){
     SOWX_STUB();
 }
 
@@ -247,7 +250,7 @@ SoWxGLWidget::getAlphaChannel(void) const{
 }
 
 void
-SoWxGLWidget::setOverlayRender(const SbBool onoff){
+SoWxGLWidget::setOverlayRender(const SbBool /*onoff*/){
     SOWX_STUB();
 }
 
@@ -258,7 +261,7 @@ SoWxGLWidget::isOverlayRender(void) const{
 }
 
 void
-SoWxGLWidget::setSampleBuffers(const int numsamples){
+SoWxGLWidget::setSampleBuffers(const int /*numsamples*/){
     SOWX_STUB();
 }
 
@@ -292,7 +295,8 @@ SoWxGLWidget::hasOverlayGLArea(void) const{
 
 SbBool
 SoWxGLWidget::hasNormalGLArea(void) const{
-    bool res = (PRIVATE(this)->currentglarea->context() != 0);
+    bool res = (PRIVATE(this)->currentglarea &&
+                PRIVATE(this)->currentglarea->context() != 0);
     return (res);
 }
 
@@ -337,7 +341,6 @@ SoWxGLWidget::initOverlayGraphic(void){
 
 void
 SoWxGLWidget::sizeChanged(const SbVec2s & size){
-    SOWX_STUB();
 #if SOWX_DEBUG
     SoDebugError::postInfo("SoWxGLWidget::sizeChanged",
                            "<%d, %d>",
@@ -348,7 +351,7 @@ SoWxGLWidget::sizeChanged(const SbVec2s & size){
 }
 
 void
-SoWxGLWidget::widgetChanged(wxWindow* w){
+SoWxGLWidget::widgetChanged(wxWindow* /*w*/){
     SOWX_STUB();
 }
 
