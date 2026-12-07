@@ -36,7 +36,7 @@ function(report_prepare)
 endfunction(report_prepare)
 
 set(SO${GUI}_MAJOR_VERSION 0)
-set(SO${GUI}_MINOR_VERSION 1)
+set(SO${GUI}_MINOR_VERSION 2)
 set(SO${GUI}_MICRO_VERSION 0)
 set(SO${GUI}_BETA_VERSION)
 set(SO${GUI}_VERSION ${SO${GUI}_MAJOR_VERSION}.${SO${GUI}_MINOR_VERSION}.${SO${GUI}_MICRO_VERSION}${SO${GUI}_BETA_VERSION})
@@ -72,7 +72,6 @@ if(POLICY CMP0075)
   # get rid of CMAKE_REQUIRED_LIBRARIES warning from CMake 3.12
   cmake_policy(SET CMP0075 NEW)
 endif()
-
 
 # ############################################################################
 # Prevent in-source builds, as they often cause severe build problems
