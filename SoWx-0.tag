@@ -3719,6 +3719,10 @@
       <arglist>(const SbVec2s &amp;size)</arglist>
     </member>
   </compound>
+  <compound kind="namespace">
+    <name>anonymous_namespace{SoWxComponent.cpp}</name>
+    <filename>namespaceanonymous__namespace_02SoWxComponent_8cpp_03.html</filename>
+  </compound>
   <compound kind="group">
     <name>misc</name>
     <title>Miscellaneous Classes</title>
