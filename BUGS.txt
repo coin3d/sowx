@@ -15,7 +15,9 @@ Known issues
   wxGLContext of SoWx. It needs a SoWxGLArea already shown on screen: before
   that, and on Windows, Coin's own off-screen context is used, which may
   give "render buffer is null" and no sphere. With SGI Open Inventor the
-  material and color editors do not work.
+  material editor crashes at start (segmentation fault, after "Inventor
+  read error ... coordIndex" while reading its built-in scene); the color
+  editor works.
 
 * Overlay planes are not supported: the overlay methods of the viewers
   are no-ops.
