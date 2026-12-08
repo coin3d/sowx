@@ -52,23 +52,6 @@
 #include <Inventor/nodes/SoCone.h>
 #include <Inventor/Wx/SoWx.h>
 #include <Inventor/Wx/viewers/SoWxExaminerViewer.h>
-#ifdef sun
-#include <Inventor/nodes/SoColorIndex.h>
-#include <Inventor/actions/SoSearchAction.h>
-#endif
-
-#ifdef sun
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-extern int glXIsOverlayTGS(void);
-#ifdef __cplusplus
-}
-#endif
-
-# pragma weak           glXIsOverlayTGS
-#endif
 
 
 static const char *overlayScene = "\
@@ -90,8 +73,8 @@ Separator { \
 int
 main(int , char **argv)
 {
-    // Initialize Inventor and Wx
-    wxWindow* myWindow = SoWx::init(argv[0]);
+    // Initialize Inventor and wxWidgets
+    wxWindow * myWindow = SoWx::init(argv[0]);
 
     // read the scene graph in
     SoNode *scene;
@@ -108,50 +91,7 @@ main(int , char **argv)
     SbColor color(.5, 1, .5);
     SoWxExaminerViewer *myViewer = new SoWxExaminerViewer(myWindow);
 
-#ifdef sun
-    if (!glXIsOverlayTGS)
-   {
-     long value;
-     int num;
-                   // Get overlay colormap size
-     int colorMapSize = myViewer->getOverlayColorMapSize();
-
-                   // Code which gets a handle to the SoColorIndex node
-     SoSearchAction searchAction;
-     searchAction.setType(SoColorIndex::getClassTypeId());
-     searchAction.setInterest(SoSearchAction::FIRST);
-     scene->ref();
-     searchAction.apply(scene);
-     SoPath *path = searchAction.getPath();
-     if (path)
-     {
-       int zi;
-       for (zi=0;zi<path->getLength();zi++)
-       {
-         SoNode *child;
-         SoType type1;
- 
-         child = path->getNode(zi);
-         type1 = child->getTypeId();
-         if (type1 == SoColorIndex::getClassTypeId())
-         {
-           num = ((SoColorIndex *)child)->index.getNum();
-           value = ((SoColorIndex *)child)->index[0];
-
-                   // Modify the index to the high end of the colormap
-           ((SoColorIndex *)child)->index.set1Value(0,
-           colorMapSize-1-value);
-         }
-       }
-     }
-                   // Set the overlay colormap with the color we want
-     myViewer->setOverlayColorMap(colorMapSize-1-value, 1, &color);
-   }
-   else
-     myViewer->setOverlayColorMap(1, 1, &color);
-#else
     myViewer->setOverlayColorMap(1, 1, &color);
-#endif
 
     myViewer->setSceneGraph(new SoCone);
     myViewer->setOverlaySceneGraph(scene);
@@ -159,9 +99,8 @@ main(int , char **argv)
 
     // Show the viewer and loop forever
     myViewer->show();
-    //WxRealizeWidget(myWindow);
+    SoWx::show(myWindow);
     SoWx::mainLoop();
-    scene->unref();
     delete myViewer;
     SoWx::done();
     return 0;

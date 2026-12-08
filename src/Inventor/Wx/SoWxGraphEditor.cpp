@@ -145,10 +145,6 @@ SoWxGraphEditor::constructor(
     this->statusbar = (wxWindow *) NULL;
     this->statusmessage = (wxWindow *) NULL;
 
-    /*
-    this->horizontal = (WxAdjustment *) NULL;
-    this->vertical = (WxAdjustment *) NULL;
-      */
     this->setClassName("SoWxGraphEditor");
 
     if (! build) return;
@@ -298,7 +294,6 @@ SoWxGraphEditor::buildSceneGraphTree(// virtual, protected
     if (!treeCtrl) return;
     /* TODO: wxTreeItemId graph = */this->buildSubGraph(wxTreeItemId(), this->scenegraph);
     treeCtrl->ExpandAll();
-    // TODO: ww_tree_item_expand(WX_TREE_ITEM(graph));
 } // buildSceneGraphTree()
 
 /*!
@@ -422,22 +417,6 @@ wxWindow *
 SoWxGraphEditor::buildGraphEditorWidget(// virtual, protected
         wxWindow * /*parent*/)
 {
-#if 0
-    // TODO
-  /* value, lower, upper, step_increment, page_increment, page_size */
-  this->vertical = WX_ADJUSTMENT(ww_adjustment_new(0, 0, 1000, 10, 100, 100));
-  this->horizontal = WX_ADJUSTMENT(ww_adjustment_new(0, 0, 1000, 10, 100, 1000));
-
-  wxWindow * editor = WX_WIDGET(ww_scrolled_window_new(horizontal, vertical));
-  ww_scrolled_window_set_policy(
-    WX_SCROLLED_WINDOW(editor), WX_POLICY_NEVER, WX_POLICY_ALWAYS);
-
-  this->graphroot = WX_WIDGET(ww_tree_new());
-  ww_widget_show(this->graphroot);
-  ww_scrolled_window_add_with_viewport(WX_SCROLLED_WINDOW(editor), this->graphroot);
-
-  return editor;
-#endif
     return 0;
 } // buildGraphEditorWidget()
 
@@ -449,25 +428,6 @@ wxWindow *
 SoWxGraphEditor::buildStatusBarWidget(// virtual, protected
         wxWindow * /*parent*/)
 {
-#if 0
-    // TODO
-  wxWindow * statusframe = WX_WIDGET(ww_frame_new((gchar *) NULL));
-  ww_widget_set_usize(statusframe, 0, 30);
-  ww_frame_set_shadow_type(WX_FRAME(statusframe), WX_SHADOW_ETCHED_IN);
-  ww_container_set_border_width(WX_CONTAINER(statusframe), 3);
-  
-  wxWindow * statuswidgets = ww_hbox_new(FALSE, 0);
-  ww_widget_set_usize(statusframe, 0, 30);
-  ww_container_add(WX_CONTAINER(statusframe), statuswidgets);
-  ww_widget_show(statuswidgets);
-
-  this->statusmessage = WX_WIDGET(ww_label_new((gchar *) NULL));
-  ww_label_set_justify(WX_LABEL(this->statusmessage), WX_JUSTIFY_LEFT);
-  ww_widget_show(this->statusmessage);
-  ww_box_pack_start(WX_BOX(statuswidgets), this->statusmessage, FALSE, TRUE, 3);
-
-  return statusframe;
-#endif
     return (0);
 } // buildStatusBarWidget()
 
@@ -501,7 +461,6 @@ SoWxGraphEditor::fieldSelection(
 void
 SoWxGraphEditor::sizeChanged(const SbVec2s & /*size*/)
 {
-    // inherited::sizeChanged(size);
 } // sizeChanged()
 
 // *************************************************************************
@@ -544,10 +503,10 @@ void
 SoWxGraphEditor::setStatusMessage(// virtual, protected
         const char * message)
 {
+    (void) message; // used only in debug builds
 #if SOWX_DEBUG
     SoDebugError::postInfo("SoWxGraphEditor::setStatusMessage", "%s", message);
 #endif
-    // TODO: ww_label_set_text(WX_LABEL(this->statusmessage), message);
 } // setStatusMessage()
 
 // *************************************************************************

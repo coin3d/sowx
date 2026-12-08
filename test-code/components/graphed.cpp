@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -30,33 +30,30 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
+// Scene graph editor test.
+// Usage: graphed [file.iv]
+
 #include <Inventor/Wx/SoWx.h>
 #include <Inventor/Wx/SoWxGraphEditor.h>
-#include "computils.h"
 
-// *************************************************************************
+#include "common/get_scene_graph.h"
 
 int
-main(
-  int argc,
-  char ** argv )
+main(int argc, char ** argv)
 {
-  SoWx::init( static_cast<wxWindow *>(0));
+  SoWx::init(argv[0]);
 
-  SoNode * root = get_scene_graph( argc, argv );
-  if ( ! root )
-    return -1;
+  SoSeparator * root = get_scene_graph(argc, argv);
+  if (!root) return 1;
+  root->ref();
 
   SoWxGraphEditor * grapheditor = new SoWxGraphEditor;
-  grapheditor->setSceneGraph( root );
+  grapheditor->setSceneGraph(root);
   grapheditor->show();
 
-//  SoWx::show( window );
   SoWx::mainLoop();
 
   delete grapheditor;
-
+  root->unref();
   return 0;
-} // main()
-
-// *************************************************************************
+}

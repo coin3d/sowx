@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -72,17 +72,6 @@ dumpData(const wxWindow* w,
     out += sizeToString(w->GetMinClientSize());
     if(w->GetSizer()) {
         out += dumpSizer(w->GetSizer(), prefix);
-#if 0
-        wxSizerItemList list = w->GetSizer()->GetChildren();
-        wxSizerItemList::compatibility_iterator node = list.GetFirst();
-        while(node) {
-            if(node->GetData() && node->GetData()->GetSizer())
-                dumpSizer(node->GetData()->GetSizer(), prefix);
-           // if(node->GetData() && node->GetData()->GetWindow())
-            //    dumpData(node->GetData()->GetWindow(), prefix);
-            node = node->GetNext();
-        }
-#endif
     }
     return (out);
 }

@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -53,18 +53,11 @@ void add_view(wxWindow* window) {
     root->addChild(new SoDirectionalLight);
     SoSeparator * userroot = get_scene_graph();
     root->addChild(userroot);
-#if 1
     SoWxRenderArea * renderarea = new SoWxRenderArea(window);
     camera->viewAll( userroot, renderarea->getViewportRegion() );
     renderarea->setSceneGraph(root);
     renderarea->setBackgroundColor(SbColor(0.0f, 0.2f, 0.3f));
     renderarea->show();
-#else
-    SoWxExaminerViewer * viewer = new SoWxExaminerViewer(window);
-    viewer->setSceneGraph( root );
-    viewer->viewAll();
-    viewer->show();
-#endif
 
     SoWx::show(window);
 }
@@ -78,7 +71,6 @@ public:
         if ( !wxApp::OnInit() )
             return false;
         MyFrame* w = new MyFrame();
-        //w->getPanel()->SetBackgroundColour(wxColour(255,0,0));
         add_view(w->getPanel());
         w->Show();
         return true;

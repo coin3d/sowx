@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -39,13 +39,7 @@
 #include <wx/dialog.h>
 #include <wx/panel.h>
 
-// SoWx can be initialized only once per process: one global fixture for all
-// the tests of this executable that need wxWidgets.
-struct SoWxGlobalFixture {
-    SoWxGlobalFixture() { SoWx::init(static_cast<wxWindow*>(0)); }
-    ~SoWxGlobalFixture() { SoWx::done(); }
-};
-BOOST_GLOBAL_FIXTURE(SoWxGlobalFixture);
+// SoWx is initialized once, in TestSuiteMain.cpp.
 
 BOOST_AUTO_TEST_SUITE(TestSoWxComponent)
 

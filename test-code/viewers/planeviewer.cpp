@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -30,29 +30,33 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
+// Plane viewer embedded in the main window.
+// Usage: planeviewer [file.iv]
+
 #include <Inventor/Wx/SoWx.h>
-#include <Inventor/Wx/viewers/SoWxExaminerViewer.h>
-#include <Inventor/nodes/SoCone.h>
+#include <Inventor/Wx/viewers/SoWxPlaneViewer.h>
 
-// This makes sure that building a widget with BUILD_NONE, and then
-// calling setDecoration( TRUE ) works.
-int main(int argc, char ** argv)
+#include "common/get_scene_graph.h"
+
+int
+main(int argc, char ** argv)
 {
-  wxWindow * window = SoWx::init(argc, argv, argv[0]);
+    wxWindow * window = SoWx::init(argv[0]);
 
-  SoWxExaminerViewer * viewer = new SoWxExaminerViewer
-    (window, "Examiner Viewer" ,TRUE,
-     SoWxFullViewer::BUILD_NONE);
+    SoSeparator * root = get_scene_graph(argc, argv);
+    if (!root) return 1;
+    root->ref();
 
-  viewer->setSceneGraph(new SoCone);
-  viewer->setDecoration( TRUE );
-  viewer->show();
-  SoWx::show(window);
+    SoWxPlaneViewer * viewer = new SoWxPlaneViewer(window);
+    viewer->setSize(SbVec2s(800, 800));
+    viewer->setSceneGraph(root);
+    viewer->setTitle("Plane Viewer");
+    viewer->show();
+    SoWx::show(window);
 
-  window->SetSize(500, 500);
+    SoWx::mainLoop();
 
-  SoWx::mainLoop();
-
-  delete viewer;
-  return 0;
+    delete viewer;
+    root->unref();
+    return 0;
 }

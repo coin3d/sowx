@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -119,16 +119,32 @@ SoWxThumbWheel::~SoWxThumbWheel() {
 
 void
 SoWxThumbWheel::setOrientation(Orientation orientation) {
+    if (orientation == this->orient) return;
     this->orient = orientation;
+    // The pixmaps are drawn for one orientation: rebuild them on the next
+    // paint (initWheel() would keep them if the size did not change).
+    if (this->pixmaps != NULL) {
+        for (int i = 0; i < this->numPixmaps; i++)
+            delete this->pixmaps[i];
+        delete [] this->pixmaps;
+        this->pixmaps = NULL;
+        this->numPixmaps = 0;
+    }
+    // the size is fixed by the orientation (see constructor())
+    const wxSize size = sizeHint();
+    SetMinSize(size);
+    SetMaxSize(size);
     Refresh();
 }
 
-void
-SoWxThumbWheel::paintEvent(wxPaintEvent& WXUNUSED(event)) {
-    wxPaintDC dc(this);
-
+// Sizes the wheel (and its pixmaps) to the widget. The wheel has no
+// valid geometry until this is done: calculateValue() reads out of bounds
+// on a wheel that was never sized, e.g. on a mouse wheel event received
+// before the first paint. Returns false if the widget is too small.
+bool
+SoWxThumbWheel::updateWheelSize() {
     int w, dval;
-    wxSize size= this->GetSize();
+    const wxSize size = this->GetSize();
     if (this->orient == SoWxThumbWheel::Vertical) {
         w = size.GetX() - 12;
         dval = size.GetY() - 6;
@@ -136,17 +152,17 @@ SoWxThumbWheel::paintEvent(wxPaintEvent& WXUNUSED(event)) {
         w = size.GetY() - 12;
         dval = size.GetX() - 6;
     }
+    if ((dval <= 0) || (w <= 0)) return false;
+    this->initWheel(dval, w);
+    return true;
+}
 
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxThumbWheel::paintEvent",
-                              "dval: %d and w: %d",
-                              dval, w);
-#endif
+void
+SoWxThumbWheel::paintEvent(wxPaintEvent& WXUNUSED(event)) {
+    wxPaintDC dc(this);
 
     // Handle resizing to too small dimensions gracefully.
-    if ((dval <= 0) || (w <= 0)) return;
-
-    this->initWheel(dval, w);
+    if (!this->updateWheelSize()) return;
 
     int pixmap = this->wheel->getBitmapForValue(this->tempWheelValue,
                                                 (this->state == SoWxThumbWheel::Disabled) ?
@@ -184,17 +200,9 @@ SoWxThumbWheel::paintEvent(wxPaintEvent& WXUNUSED(event)) {
     wheelrect.SetRight( wheelrect.GetRight() - 1);
     // wheelrect is now wheel-only
 
-    wxRect dRect;
-    if (this->orient == Vertical) {
-        dRect = wxRect(wheelrect.GetLeft(),wheelrect.GetTop(),w,dval);
-    }
-    else {
-        dRect = wxRect(wheelrect.GetLeft(),wheelrect.GetTop(),dval,w);
-    }
-
     assert(pixmap < numPixmaps);
     wxBitmap bitmap(*this->pixmaps[pixmap]);
-    dc.DrawBitmap(bitmap, dRect.GetX(), dRect.GetY(), false);
+    dc.DrawBitmap(bitmap, wheelrect.GetLeft(), wheelrect.GetTop(), false);
 
     this->currentPixmap = pixmap;
 }
@@ -236,6 +244,8 @@ SoWxThumbWheel::mouseMoveEvent(wxMouseEvent& event) {
         this->mouseLastPos = event.GetY() - SHADEBORDERWIDTH - 6;
     else
         this->mouseLastPos = event.GetX() - SHADEBORDERWIDTH - 6;
+
+    if (!this->updateWheelSize()) return;
 
     int delta = this->mouseLastPos - this->mouseDownPos;
 #if SOWX_DEBUG && 0
@@ -294,6 +304,8 @@ SoWxThumbWheel::mouseWheel(wxMouseEvent & event) {
         return;
     const int pixelsperstep = 4;
     int delta = -steps * pixelsperstep;
+    if (!this->updateWheelSize())
+        return;
 
     this->tempWheelValue = this->wheel->calculateValue(this->wheelValue,
                                                        this->mouseDownPos,
@@ -304,32 +316,6 @@ SoWxThumbWheel::mouseWheel(wxMouseEvent & event) {
     sendEvent(SO_WX_MOUSE_WHEEL_RELEASED, "mouseReleaseEvent");
     Refresh();
 }
-
-/*
-float
-SoWxThumbWheel::getNormalizedValue(int pos) const
-{
-  int relativepos = pos - this->mouseDownPos;
-  return (float) relativepos / (float)this->getWheelLength() * 2.0f;
-}
-*/
-
-/*
-int
-SoWxThumbWheel::getWheelLength() const
-{
-  return this->orient == SoWxThumbWheel::Vertical ?
-    this->GetSize().GetY() : this->GetSize().GetX();
-}
-*/
-
-/*
-int
-SoWxThumbWheel::orientedCoord(const QPoint &p) const
-{
-  return (this->orient == SoWxThumbWheel::Horizontal) ?  p.x() : p.y();
-}
-*/
 
 wxSize
 SoWxThumbWheel::sizeHint() const {
@@ -380,7 +366,7 @@ void
 SoWxThumbWheel::initWheel(int diameter, int width) {
     int dval, w;
     this->wheel->getSize(dval, w);
-    if (dval == diameter && w == width) return;
+    if (dval == diameter && w == width && this->pixmaps != NULL) return;
 
     this->wheel->setSize(diameter, width);
 

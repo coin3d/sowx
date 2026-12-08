@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -37,20 +37,12 @@ class SoWxGLArea : public wxGLCanvas
 {
 public:
     SoWxGLArea(wxWindow *parent,
-               wxGLAttributes& attributes)
-#if 0
-            : wxGLCanvas(parent,
-                         attributes,
-                         wxID_ANY,
-                         wxDefaultPosition,
-                         parent->GetClientSize())
-#else
+               wxGLAttributes& /*attributes*/)
             : wxGLCanvas(parent,
                          wxID_ANY,
                          NULL,
                          wxDefaultPosition,
                          parent->GetClientSize())
-#endif
                          {
         gl_real_context = new wxGLContext(this);
         is_gl_initialized = false;

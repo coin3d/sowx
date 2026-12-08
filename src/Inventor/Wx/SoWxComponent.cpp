@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -374,15 +374,6 @@ SoWxComponent::setSize(const SbVec2s size) {
                            dumpWindowData(this->getShellWidget()).c_str());
 #endif
 
-#if 0
-    if ( PRIVATE(this)->embedded ) {
-        SoWx::setWidgetSize(this->getBaseWidget(), size);
-    }
-    else {
-        SoWx::setWidgetSize(this->getShellWidget(), size);
-    }
-#endif
-#if 1
 #if SOWX_DEBUG
     if((size[0] <= 0) || (size[1] <= 0)) {
         SoDebugError::postWarning("SoWxComponent::setSize",
@@ -402,11 +393,9 @@ SoWxComponent::setSize(const SbVec2s size) {
     if (yetbuilt) {
         wxWindow * shell = this->getShellWidget();
         if (shell) {
-            // shell->SetSize(size[0], size[1]);
             shell->SetClientSize(wxSize(size[0], size[1]));
         }
     }
-#endif
     PRIVATE(this)->storesize = size;
     this->sizeChanged(size);
 }

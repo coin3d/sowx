@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -44,7 +44,6 @@ typedef unsigned long SbDictKeyType;
 static int counter = 0;
 void myData(SbDictKeyType , void * ) {
     ++counter ;
-    // std::clog<<"code::"<<(wxKeyCode)(key)<<std::endl;
 }
 
 BOOST_AUTO_TEST_CASE(keyMapTest) {

@@ -15,8 +15,8 @@ Description: @PROJECT_DESCRIPTION@
 Version: @PROJECT_VERSION@
 Requires: @SOWX_PKG_DEPS@
 Conflicts:
-Libs: -L${libdir} @SOWX_PKG_LIBS@
-Cflags: -I${includedir} @SOWX_PKG_FLAGS@
+Libs: -L${libdir} @SOWX_PKG_LIBS@ @SOWX_PKG_DEPS_LIBS@
+Cflags: -I${includedir} @SOWX_PKG_FLAGS@ @SOWX_PKG_DEPS_CFLAGS@
 
 frameworkdir=@frameworkdir@
 wxwidgets_version=@wxWidgets_VERSION_MAJOR@.@wxWidgets_VERSION_MINOR@.@wxWidgets_VERSION_PATCH@

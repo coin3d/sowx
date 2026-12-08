@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -56,6 +56,6 @@ MyFrame::on_about( wxCommandEvent& event ) {
 }
 
 void
-MyFrame::on_quit( wxCommandEvent& event ) {
+MyFrame::on_quit( wxCommandEvent& WXUNUSED(event) ) {
     Close(true);
 }

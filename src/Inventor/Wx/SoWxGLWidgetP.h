@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -40,6 +40,9 @@
 #include <wx/glcanvas.h>
 #include <wx/wx.h>
 #include <wx/timer.h>
+#include <wx/weakref.h>
+
+#include "Inventor/Wx/widgets/SoWxGLArea.h"
 
 #include <set>
 #include <vector>
@@ -67,8 +70,10 @@ public:
 
     wxWindow * currentglwidget;
     wxWindow * previousglwidget;
-    SoWxGLArea * currentglarea;
-    SoWxGLArea * previousglarea;
+    // Weak references: wxWidgets can destroy the GL areas (with their
+    // parent window) before the component is deleted.
+    wxWeakRef<SoWxGLArea> currentglarea;
+    wxWeakRef<SoWxGLArea> previousglarea;
     wxWindow * glparent;
 
     int borderthickness;

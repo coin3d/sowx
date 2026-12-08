@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -36,6 +36,7 @@
 #include "Inventor/Wx/SoWxInternal.h"
 #include "sowxdefs.h"
 
+#include <wx/filename.h>
 #include <wx/event.h>
 #include <wx/msgdlg.h>
 
@@ -239,7 +240,7 @@ SoWx::init(int & argc,
 
     // if wxApp is not already created
     if (wxApp::GetInstance() == NULL) {
-        // Set up the QApplication instance which we have derived into a
+        // Set up the wxApp instance which we have derived into a
         // subclass to catch spaceball events.
         SoWxP::instance()->buildWxApp();
         wxApp::SetInstance(SoWxP::instance()->main_app);
@@ -252,9 +253,16 @@ SoWx::init(int & argc,
         SoWxP::instance()->setWxApp(wxApp::GetInstance());
     }
 
+    // The applications pass argv[0] as appname: the main window title is
+    // the executable name, without directories (and without the
+    // extension, ".exe" on Windows).
+    const wxString title = appname ? wxFileName(wxString(appname)).GetName()
+                                   : wxString();
+    if (!title.empty() && wxTheApp && wxTheApp->GetAppName().empty())
+        wxTheApp->SetAppName(title);
     SoWxP::instance()->setMainFrame( new wxFrame(0,
                                                  wxID_ANY,
-                                                 appname));
+                                                 title));
 
     assert(SoWxP::instance());
     assert(wxTheApp);
@@ -343,11 +351,6 @@ SoWx::exitMainLoop(void)  {
 void
 SoWx::done() {
     SoWxP::instance()->finish();
-#if 0 // FIXME: These methods exist in TGS Inventor. We should add
-    // them, and then call them from here. 20060210 kyrah
-  SoInteraction::finish();
-  SoNodeKit::finish();
-#endif
 
 #ifndef HAVE_OIV
     SoDB::finish();

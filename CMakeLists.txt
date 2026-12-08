@@ -36,7 +36,7 @@ function(report_prepare)
 endfunction(report_prepare)
 
 set(SO${GUI}_MAJOR_VERSION 0)
-set(SO${GUI}_MINOR_VERSION 2)
+set(SO${GUI}_MINOR_VERSION 3)
 set(SO${GUI}_MICRO_VERSION 0)
 set(SO${GUI}_BETA_VERSION)
 set(SO${GUI}_VERSION ${SO${GUI}_MAJOR_VERSION}.${SO${GUI}_MINOR_VERSION}.${SO${GUI}_MICRO_VERSION}${SO${GUI}_BETA_VERSION})
@@ -188,17 +188,146 @@ if (X11_FOUND)
   endif ()
 endif()
 
-set(SO${GUI}_PKG_DEPS "Coin wxWidgets OpenGL")
+# ##########################################################################
+# pkg-config file (SoWx.pc)
+# ##########################################################################
+# A dependency goes in "Requires" only if pkg-config knows it; otherwise its
+# flags go in "Cflags" and "Libs":
+# - wxWidgets installs no .pc file: its flags come from wx-config, through
+#   FindwxWidgets (the gl, core, base and propgrid components).
+# - Coin installs Coin.pc, but not every distribution ships it (e.g. the
+#   Debian/Ubuntu package libcoin-dev): use the Coin::Coin target then.
+# - OpenGL: the .pc file of libglvnd is "gl".
+
+# Appends the include directories and the library of an imported target to
+# the variables named by cflags_var and libs_var.
+function(sowx_pkg_flags_from_target target cflags_var libs_var)
+  set(cflags ${${cflags_var}})
+  set(libs ${${libs_var}})
+  get_target_property(include_dirs ${target} INTERFACE_INCLUDE_DIRECTORIES)
+  if(include_dirs)
+    foreach(dir IN LISTS include_dirs)
+      if(NOT dir IN_LIST CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES)
+        list(APPEND cflags "-I${dir}")
+      endif()
+    endforeach()
+  endif()
+  # The import library on Windows (MinGW), the library elsewhere. A target
+  # can be imported in several configurations (e.g. Coin installed in Debug
+  # and Release): take the one of the SoWx build, else a release one.
+  set(library)
+  get_target_property(imported_configs ${target} IMPORTED_CONFIGURATIONS)
+  if(NOT imported_configs)
+    set(imported_configs)
+  endif()
+  set(configs)
+  if(CMAKE_BUILD_TYPE)
+    string(TOUPPER "${CMAKE_BUILD_TYPE}" build_type)
+    list(APPEND configs ${CMAKE_MAP_IMPORTED_CONFIG_${build_type}} ${build_type})
+  endif()
+  list(APPEND configs RELEASE RELWITHDEBINFO MINSIZEREL NOCONFIG NONE ${imported_configs})
+  list(REMOVE_DUPLICATES configs)
+  set(candidates)
+  foreach(config IN LISTS configs)
+    string(TOUPPER "${config}" config)
+    if(config IN_LIST imported_configs)
+      list(APPEND candidates ${config})
+    endif()
+  endforeach()
+  foreach(suffix IN ITEMS ${candidates} "")
+    if(suffix)
+      set(suffix "_${suffix}")
+    endif()
+    foreach(property IMPORTED_IMPLIB IMPORTED_LOCATION)
+      get_target_property(library ${target} ${property}${suffix})
+      if(library)
+        break()
+      endif()
+    endforeach()
+    if(library)
+      break()
+    endif()
+  endforeach()
+  if(library)
+    list(APPEND libs "${library}")
+  endif()
+  set(${cflags_var} ${cflags} PARENT_SCOPE)
+  set(${libs_var} ${libs} PARENT_SCOPE)
+endfunction()
+
+set(SO${GUI}_PKG_DEPS)
+set(SO${GUI}_PKG_DEPS_CFLAGS)
+set(SO${GUI}_PKG_DEPS_LIBS)
+find_package(PkgConfig QUIET)
+
+# Coin or SGI Open Inventor
+if(SO${GUI}_USE_OIV)
+  if(NOT OIV_INCLUDE_DIR IN_LIST CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES)
+    list(APPEND SO${GUI}_PKG_DEPS_CFLAGS "-I${OIV_INCLUDE_DIR}")
+  endif()
+  list(APPEND SO${GUI}_PKG_DEPS_LIBS "${OIV_LIBRARY}")
+else()
+  if(PKG_CONFIG_FOUND)
+    pkg_check_modules(SOWX_PC_COIN QUIET Coin)
+  endif()
+  if(SOWX_PC_COIN_FOUND AND SOWX_PC_COIN_VERSION VERSION_EQUAL Coin_VERSION)
+    list(APPEND SO${GUI}_PKG_DEPS Coin)
+  else()
+    sowx_pkg_flags_from_target(Coin::Coin SO${GUI}_PKG_DEPS_CFLAGS SO${GUI}_PKG_DEPS_LIBS)
+  endif()
+endif()
+
+# wxWidgets
+foreach(dir IN LISTS wxWidgets_INCLUDE_DIRS)
+  if(NOT dir IN_LIST CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES)
+    list(APPEND SO${GUI}_PKG_DEPS_CFLAGS "-I${dir}")
+  endif()
+endforeach()
+foreach(definition IN LISTS wxWidgets_DEFINITIONS)
+  list(APPEND SO${GUI}_PKG_DEPS_CFLAGS "-D${definition}")
+endforeach()
+list(APPEND SO${GUI}_PKG_DEPS_CFLAGS ${wxWidgets_CXX_FLAGS})
+foreach(library IN LISTS wxWidgets_LIBRARIES)
+  if(library STREQUAL "")
+    continue()   # the list from wx-config can have empty elements
+  elseif(IS_ABSOLUTE "${library}" OR library MATCHES "^-")
+    list(APPEND SO${GUI}_PKG_DEPS_LIBS "${library}")
+  else()
+    list(APPEND SO${GUI}_PKG_DEPS_LIBS "-l${library}")
+  endif()
+endforeach()
+
+# OpenGL (on macOS -framework OpenGL is added to SO${GUI}_PKG_LIBS below)
+if(PKG_CONFIG_FOUND AND NOT APPLE)
+  pkg_check_modules(SOWX_PC_GL QUIET gl)
+endif()
+if(SOWX_PC_GL_FOUND)
+  list(APPEND SO${GUI}_PKG_DEPS gl)
+elseif(NOT APPLE)
+  foreach(library IN LISTS OPENGL_LIBRARIES)
+    if(IS_ABSOLUTE "${library}" OR library MATCHES "^-")
+      list(APPEND SO${GUI}_PKG_DEPS_LIBS "${library}")
+    else()
+      list(APPEND SO${GUI}_PKG_DEPS_LIBS "-l${library}")
+    endif()
+  endforeach()
+endif()
+
+list(REMOVE_DUPLICATES SO${GUI}_PKG_DEPS_CFLAGS)
+string(REPLACE ";" " " SO${GUI}_PKG_DEPS "${SO${GUI}_PKG_DEPS}")
+string(REPLACE ";" " " SO${GUI}_PKG_DEPS_CFLAGS "${SO${GUI}_PKG_DEPS_CFLAGS}")
+string(REPLACE ";" " " SO${GUI}_PKG_DEPS_LIBS "${SO${GUI}_PKG_DEPS_LIBS}")
 
 # ##########################################################################
 # Setup build environment
 # ##########################################################################
 
-if (SO${GUI}_SANITIZE_ADDRES)
+if (SO${GUI}_SANITIZE_ADDRESS)
     if(MSVC)
         add_compile_options(/fsanitize=address)
-     else()
-        add_compile_options(-fsanitize=address)
+    else()
+        # AddressSanitizer, with LeakSanitizer on Linux.
+        add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
         add_link_options(-fsanitize=address)
     endif()
 endif()
@@ -446,14 +575,8 @@ if(HAVE_WINDOWS_H)
 endif()
 
 set(USE_EXCEPTIONS ON)
+# TODO: joystick support (SoWxLinuxJoystick): enable on Linux once ported.
 set(HAVE_JOYSTICK_LINUX OFF)
-
-# TODO: add joystick
-#if (CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-#  set(HAVE_JOYSTICK_LINUX 1)
-#endif()
-
-set(USE_EXCEPTIONS ON)
 
 unset(CMAKE_REQUIRED_INCLUDES)
 
@@ -496,6 +619,79 @@ endif()
 # New CPACK section, please see the README file inside cpack.d directory.
 if (SO${GUI}_USE_CPACK)
   add_subdirectory(cpack.d)
+
+  # Debian packages: cpack.d sets no dependencies, so add them here.
+  # - libsowx: the shared libraries it links to, computed by dpkg-shlibdeps
+  #   (only possible when Coin comes from a Debian package);
+  # - libsowx-dev: libsowx of the same version and the development packages
+  #   whose headers the SoWx headers include (Coin, wxWidgets, OpenGL).
+  # The settings are appended to the generated cpack.d/debian.cmake.
+  find_program(SOWX_DPKG_QUERY dpkg-query)
+  if (SOWX_DPKG_QUERY AND EXISTS "${CMAKE_CURRENT_BINARY_DIR}/cpack.d/debian.cmake")
+    # Debian package owning <file> (empty if none).
+    function(sowx_deb_package_of file out)
+      set(pkg "")
+      if (EXISTS "${file}")
+        get_filename_component(file "${file}" REALPATH)
+        execute_process(COMMAND ${SOWX_DPKG_QUERY} -S "${file}"
+          OUTPUT_VARIABLE res ERROR_QUIET RESULT_VARIABLE rc
+          OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if (rc EQUAL 0 AND res MATCHES "^([^:,]+)")
+          set(pkg "${CMAKE_MATCH_1}")
+        endif()
+      endif()
+      set(${out} "${pkg}" PARENT_SCOPE)
+    endfunction()
+
+    # Debian package owning <header> in one of the given include directories.
+    function(sowx_deb_package_of_header header out)
+      set(pkg "")
+      foreach(dir IN LISTS ARGN)
+        if (NOT pkg AND EXISTS "${dir}/${header}")
+          sowx_deb_package_of("${dir}/${header}" pkg)
+        endif()
+      endforeach()
+      set(${out} "${pkg}" PARENT_SCOPE)
+    endfunction()
+
+    if (SO${GUI}_USE_OIV)
+      set(sowx_inventor_includes "${OIV_INCLUDE_DIR}")
+      set(sowx_inventor_library "${OIV_LIBRARY}")
+    else()
+      get_target_property(sowx_inventor_includes Coin::Coin INTERFACE_INCLUDE_DIRECTORIES)
+      get_target_property(sowx_inventor_library Coin::Coin LOCATION)
+    endif()
+    list(APPEND sowx_inventor_includes ${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES})
+
+    set(sowx_dev_depends "")
+    sowx_deb_package_of_header("Inventor/SoDB.h" pkg ${sowx_inventor_includes})
+    list(APPEND sowx_dev_depends ${pkg})
+    sowx_deb_package_of_header("wx/setup.h" pkg ${wxWidgets_INCLUDE_DIRS})
+    list(APPEND sowx_dev_depends ${pkg})
+    sowx_deb_package_of_header("GL/gl.h" pkg ${OPENGL_INCLUDE_DIR} ${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES})
+    list(APPEND sowx_dev_depends ${pkg})
+    list(REMOVE_DUPLICATES sowx_dev_depends)
+    list(JOIN sowx_dev_depends ", " sowx_dev_depends)
+
+    sowx_deb_package_of("${sowx_inventor_library}" sowx_inventor_package)
+    find_program(SOWX_DPKG_SHLIBDEPS dpkg-shlibdeps)
+    if (SOWX_DPKG_SHLIBDEPS AND sowx_inventor_package)
+      set(sowx_shlibdeps ON)
+    else()
+      set(sowx_shlibdeps OFF)
+      message(WARNING "${sowx_inventor_library} does not belong to a Debian package: "
+                      "the dependencies of the Debian runtime package are not set")
+    endif()
+
+    file(APPEND "${CMAKE_CURRENT_BINARY_DIR}/cpack.d/debian.cmake" "
+##############################################################################
+# Dependencies, appended by the SoWx CMakeLists.txt
+set(CPACK_DEBIAN_ENABLE_COMPONENT_DEPENDS ON)
+set(CPACK_DEBIAN_RUNTIME_PACKAGE_SHLIBDEPS ${sowx_shlibdeps})
+set(CPACK_DEBIAN_DEVELOPMENT_PACKAGE_DEPENDS \"${sowx_dev_depends}\")
+")
+    message(STATUS "Debian package dependencies: runtime from dpkg-shlibdeps ${sowx_shlibdeps}, development: ${sowx_dev_depends}")
+  endif()
 endif()
 
 

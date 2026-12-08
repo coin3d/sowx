@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -71,7 +71,6 @@ public:
                                    FALSE);
         wxBoxSizer* vertical_sizer = new wxBoxSizer(wxVERTICAL);
 
-#if 1
         wxFlexGridSizer* horizontal_sizer = new wxFlexGridSizer(1,3,0,0);
 
         wxWindow* left_panel;
@@ -94,8 +93,6 @@ public:
         right_panel->SetBackgroundColour( wxColour( 0, 0, 255 ) );
 
         horizontal_sizer->Add( right_panel, 0, wxEXPAND|wxALL,0);
-#endif
-#if 1
         wxWindow* bottom_panel;
 
         bottom_panel = renderarea->buildBottomTrim(aFrame);
@@ -103,11 +100,9 @@ public:
 
         vertical_sizer->Add(bottom_panel, 0, wxEXPAND|wxALL,0);
         vertical_sizer->Add(horizontal_sizer, 0, wxEXPAND|wxALL,0);
-#endif
 
         aFrame->SetSizer( vertical_sizer );
         aFrame->Layout();
-        // aFrame->Fit();
         aFrame->Center();
         return true;
     }

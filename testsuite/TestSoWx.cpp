@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -33,7 +33,9 @@
 #define BOOST_TEST_NO_LIB 1
 #include <boost/test/unit_test.hpp>
 #include "Inventor/Wx/SoWx.h"
+#include <wx/frame.h>
 #include <wx/version.h>
+#include <sstream>
 
 BOOST_AUTO_TEST_SUITE(TestSoWx)
 
@@ -49,9 +51,10 @@ buildVersion(int major,
 BOOST_AUTO_TEST_CASE(shouldVerifyVersion) {
     int major,minor,release;
     SoWx::getVersionInfo(&major,&minor,&release);
-    BOOST_CHECK_EQUAL(major, 0);
-    BOOST_CHECK_EQUAL(minor, 1);
-    BOOST_CHECK_EQUAL(release, 0);
+    // The version comes from CMakeLists.txt through SoWxBasic.h.
+    BOOST_CHECK_EQUAL(major, SOWX_MAJOR_VERSION);
+    BOOST_CHECK_EQUAL(minor, SOWX_MINOR_VERSION);
+    BOOST_CHECK_EQUAL(release, SOWX_MICRO_VERSION);
 
     std::string oracle = buildVersion(major,minor,release);
     std::string s1 = SoWx::getVersionString();
@@ -62,5 +65,25 @@ BOOST_AUTO_TEST_CASE(shouldVerifyVersion) {
     BOOST_CHECK_EQUAL(s1, oracle);
 }
 
+
+BOOST_AUTO_TEST_CASE(shouldIgnoreInvalidSizes) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "sizes", wxDefaultPosition,
+                                  wxSize(100, 80));
+    const SbVec2s initial = SoWx::getWidgetSize(frame);
+    SoWx::setWidgetSize(frame, SbVec2s(-1, -1));
+    BOOST_CHECK(SoWx::getWidgetSize(frame) == initial);
+    SoWx::setWidgetSize(frame, SbVec2s(150, 120));
+    BOOST_CHECK(SoWx::getWidgetSize(frame) == SbVec2s(150, 120));
+    frame->Destroy();
+}
+
+BOOST_AUTO_TEST_CASE(shouldReturnTheShellOfAWidget) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "shell");
+    wxWindow * child = new wxWindow(frame, wxID_ANY);
+    BOOST_CHECK(SoWx::getShellWidget(child) == frame);
+    BOOST_CHECK(SoWx::getShellWidget(frame) == frame);
+    BOOST_CHECK(SoWx::getShellWidget(NULL) == NULL);
+    frame->Destroy();
+}
 
 BOOST_AUTO_TEST_SUITE_END()

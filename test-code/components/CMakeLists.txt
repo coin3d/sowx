@@ -10,8 +10,8 @@ executable(scrollview SOURCES scrollview.cpp LIBS SoWx)
 
 executable(tripleview SOURCES tripleview.cpp LIBS SoWx OPTIONAL WINDOWS)
 
-executable(withoutdecor0 SOURCES withoutdecor0.cpp LIBS SoWx)
+# Usage: decoration [--on]
+executable(decoration SOURCES decoration.cpp LIBS SoWx)
 
-executable(withoutdecor1 SOURCES withoutdecor1.cpp LIBS SoWx)
-
-executable(graphed SOURCES computils.cpp graphed.cpp LIBS SoWx)
+# Usage: graphed [file.iv]
+executable(graphed SOURCES graphed.cpp LIBS SoWx)

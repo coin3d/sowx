@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -149,29 +149,25 @@ SoWxGLWidgetP::buildGLWidget(void) {
         SoWxGLArea *wascurrentarea = this->currentglarea;
         SoWxGLArea *waspreviousarea = this->previousglarea;
 
+        // Coin shares the GL caches (display lists, VBOs, textures) among
+        // the contexts registered with the same display and screen. Every
+        // SoWxGLArea has its own wxGLContext, not sharing objects with the
+        // others: register each context under its own key, or the second
+        // viewer would use the display lists of the first and draw nothing.
         void *display = NULL;
         void *screen = NULL;
 
         if (wascurrent) {
-            // Do _not_ turn off mousetracking or remove the eventfilter, as
-            // we'd loose events after the switch has happened if the user is
-            // already interacting with the canvas (e.g. when starting a drag
-            // in BUFFER_INTERACTIVE mode).
-            //TODO: QObject::disconnect(wascurrentarea, SIGNAL(expose_sig()), this, SLOT(gl_exposed()));
-            //TODO: QObject::disconnect(wascurrentarea, SIGNAL(init_sig()), this, SLOT(gl_init()));
-            //TODO: QObject::disconnect(wascurrentarea, SIGNAL(screenChanged(QScreen*)), this, SLOT(gl_changed()));
-            //    QObject::disconnect(wascurrentarea, SIGNAL(reshape_sig()), this, SLOT(gl_reshape()));
             this->previousglwidget = wascurrent;
             this->previousglarea = wascurrentarea;
         }
 
-        if (wasprevious
-            // TODO: && QGLFormat_eq(*this->glformat, waspreviousarea->format())
-                ) {
+        if (wasprevious) {
             // Re-enable the previous widget.
             if (this->currentglwidget) SoAny::si()->unregisterGLContext((void *) PUBLIC(this));
             this->currentglwidget = wasprevious;
             this->currentglarea = waspreviousarea;
+            display = (void *) this->currentglarea->context();
             SoAny::si()->registerGLContext((void *) PUBLIC(this), display, screen);
 #if SOWX_DEBUG
                 SoDebugError::postInfo("SoWxGLWidgetP::buildGLWidget",
@@ -192,6 +188,7 @@ SoWxGLWidgetP::buildGLWidget(void) {
             }
 
             this->currentglwidget = this->currentglarea;
+            display = (void *) this->currentglarea->context();
             SoAny::si()->registerGLContext((void *) PUBLIC(this), display, screen);
             this->bindGLAreaEvents(this->currentglarea);
             // Send this one to the final hunting grounds (wx windows must be
@@ -206,48 +203,6 @@ SoWxGLWidgetP::buildGLWidget(void) {
             wascurrent->Hide();
             this->currentglwidget->Show();
         }
-
-        if (SOWX_DEBUG) { // Warn about requested features that we didn't get.
-            // TODO: QSurfaceFormat * w = this->glformat; // w(anted)
-            // TODO: QSurfaceFormat g = this->currentglarea->format(); // g(ot)
-
-#define GLWIDGET_FEATURECMP(_glformatfunc_, _cmpvalue_, _truestr_, _falsestr_) \
-  do { \
-    if (w->_glformatfunc_() != g._glformatfunc_()) { \
-      SoDebugError::postWarning("SoWxGLWidgetP::buildGLWidget", \
-                                "wanted %s, but that is not supported " \
-                                "by the OpenGL driver", \
-                                w->_glformatfunc_() == _cmpvalue_ ? _truestr_ : _falsestr_); \
-    } \
-  } while (0)
-
-            // TODO: GLWIDGET_FEATURECMP(swapBehavior, QSurfaceFormat::DoubleBuffer, "doublebuffer visual", "singlebuffer visual");
-            // TODO: GLWIDGET_FEATURECMP(depthBufferSize, 0, "visual without depthbuffer", "visual with depthbuffer");
-            // TODO: //GLWIDGET_FEATURECMP(rgba, true, "RGBA buffer", "colorindex buffer");
-            // TODO: GLWIDGET_FEATURECMP(stereo, true, "stereo buffers", "mono buffer");
-
-#if HAVE_QT_SAMPLE_BUFFERS
-            // TODO:     GLWIDGET_FEATURECMP(samples, 0, "no sample buffers", "sample buffers");
-#endif
-
-// TODO:
-#if 0
-            if (QGLFormat_hasOverlay(w) != QGLFormat_hasOverlay(&g)) {
-                SoDebugError::postWarning("SoWxGLWidgetP::buildGLWidget",
-                                          "wanted %s, but that is not supported "
-                                          "by the OpenGL driver",
-                                          QGLFormat_hasOverlay(w) ?
-                                          "overlay plane(s)" :
-                                          "visual without overlay plane(s)");
-            }
-#endif
-        }
-#undef GLWIDGET_FEATURECMP
-
-        //TODO: this->glformat = this->currentglarea->format();
-
-        // int frame = PUBLIC(this)->isBorder() ? this->borderthickness : 0;
-        // TODO: this->currentglwidget->setGeometry(frame, frame,this->glSize[0] - 2*frame,this->glSize[1] - 2*frame);
 
         // Reset to avoid unnecessary scenegraph redraws.
         PUBLIC(this)->waitForExpose = true;
@@ -280,10 +235,6 @@ SoWxGLWidgetP::getNormalContext(void) {
 const wxGLContext *
 SoWxGLWidgetP::getOverlayContext(void) {
     SOWX_STUB();
-    /*
-    SoWxGLArea * w = this->currentglarea;
-    // TODO: if (w) { return QGLWidget_overlayContext(w); }
-     */
     return NULL;
 }
 
@@ -321,13 +272,6 @@ void SoWxGLWidgetP::initGLModes(int glmodes) {
     gl_attributes.push_back(WX_GL_ES2);
 #endif
     gl_attributes.push_back(0);
-
-    /*
-    if(!SoWxGLArea::IsDisplaySupported(&gl_attributes[0])) {
-        SoDebugError::postInfo("SoWxGLWidget::SoWxGLWidget",
-                               "required GL modes are not supported!");
-    }
-     */
 }
 
 void

@@ -1,6 +1,18 @@
 Cookbook Procedure
 ==================
 
+  0) get the sources with their submodules
+
+    $ git clone --recursive https://github.com/coin3d/sowx.git
+    $ cd sowx
+
+    If the repository was cloned without --recursive:
+
+    $ git submodule update --init --recursive
+
+    src/Inventor/Wx/common is required; cpack.d and data are used only
+    for packaging and by some examples.
+
   1) set up and enter a build directory
 
     $ mkdir build && cd build
@@ -9,19 +21,56 @@ Cookbook Procedure
 
     $ cmake ..
 
-    For setting an installation different from /usr/local add to cmake option:
-    -DCMAKE_INSTALL_PREFIX=<your installation path /usr/local is the default>
+    SoWx needs wxWidgets (3.1 or later, components gl, core, base,
+    propgrid), Coin and OpenGL. On Unix systems wx-config must be in the
+    PATH. If wxWidgets or Coin are not in a default path, add their
+    install prefixes:
+    -DCMAKE_PREFIX_PATH="/path/to/wxWidgets;/path/to/coin"
 
-    If wxWidgets is not in a default path add to cmake the option:
-    -DCMAKE_PREFIX_PATH=</path/to/wxWidgets>
+    For an installation directory other than /usr/local:
+    -DCMAKE_INSTALL_PREFIX=<your installation path>
 
     e.g.:
     cmake -DCMAKE_INSTALL_PREFIX=/opt/SoWx -DCMAKE_PREFIX_PATH=/opt/wxWidgets ..
     This will install sowx in /opt/SoWx and will use the wxWidgets at /opt/wxWidgets
 
-    Note on Unix system wx-config need to be in the path for proper usage of finder.
+    Options (default OFF):
+    -DSOWX_BUILD_TESTS=ON        build the example programs in test-code
+    -DSOWX_BUILD_UNIT_TESTS=ON   build the tests in testsuite (the unit
+                                 tests need the Boost headers)
+    -DSOWX_SANITIZE_ADDRESS=ON   build with AddressSanitizer
 
-  4) compile and install
+  3) compile and install
 
-    $ make
-    $ sudo make install
+    $ cmake --build . --parallel "$(nproc)"
+    $ sudo cmake --install .
+
+  4) run the tests (optional, with SOWX_BUILD_UNIT_TESTS=ON)
+
+    $ ctest
+
+    The tests open windows and need OpenGL, so they need a display.
+    Without one, use a virtual framebuffer:
+
+    $ xvfb-run -a ctest
+
+    The examples in test-code that read a scene (Mentor 09.4, 10.6,
+    16.3) look for it in the current directory: run them from
+    test-code/data.
+
+  5) Docker (optional): build and test in a clean Ubuntu image
+
+    $ docker build -t sowx .
+    $ docker run --rm sowx
+
+Using SoWx
+==================
+
+  CMake:
+
+    find_package(SoWx CONFIG REQUIRED)
+    target_link_libraries(myapp SoWx::SoWx)
+
+  pkg-config (Unix and MinGW):
+
+    $ c++ myapp.cpp $(pkg-config --cflags --libs SoWx) -o myapp

@@ -109,11 +109,6 @@ private:
     wxWindow * statusbar;
     wxWindow * statusmessage;
 
-    /*
-    WxAdjustment * vertical;
-    WxAdjustment * horizontal;
-  */
-
 }; // class SoWxGraphEditor
 
 // *************************************************************************

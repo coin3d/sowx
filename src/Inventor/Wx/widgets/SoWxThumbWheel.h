@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -90,6 +90,7 @@ private:
     int mouseDownPos, mouseLastPos;
 
     void initWheel(int diameter, int width);
+    bool updateWheelSize();
 
     SoAnyThumbWheel * wheel;
     wxBitmap**   pixmaps;

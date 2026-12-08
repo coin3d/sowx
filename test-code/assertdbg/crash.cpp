@@ -64,7 +64,7 @@ callback(void * closure, SoAction * action)
 }
 
 int
-main(int argc, char ** argv)
+main(int, char **)
 {
   wxWindow * win = SoWx::init("Debug Test");
   SoWxExaminerViewer * viewer = new SoWxExaminerViewer(win);
@@ -79,6 +79,5 @@ main(int argc, char ** argv)
   viewer->setViewing(FALSE);
   SoWx::mainLoop();
   viewer->hide();
-  // delete viewer;
   return 0;
 }

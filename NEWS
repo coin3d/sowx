@@ -1,3 +1,62 @@
+SoWx 0.3.0 (2026-12-08):
+* new:
+  - Window titles show the program name only, not its full path
+  - Tooltips on the viewer buttons (Interact, View, Home, Set home,
+    View all, Seek, Camera type, View along X/Y/Z)
+  - Keyboard: letters, digits, punctuation and keypad keys translated,
+    printable characters set; the GL area takes the focus on click
+  - Mouse: middle button and double click, mouse capture while dragging,
+    vertical wheel only, positions in pixels on HiDPI displays
+  - Thumbwheel: mouse wheel support and mouse capture
+  - Popup menu: enable/check states, titles, submenus and separators at
+    any position, removal of menus and items
+  - Graph editor: tree of the scene graph, save to file
+  - Unit tests for components, viewers, thumbwheel, popup menu, devices
+    and GL formats; interactive viewer checks (test_sowx_interactive)
+    driven by synthetic events; test-code/glarea registered in ctest
+  - test-code aligned with SoFl: data/ with the scenes of the examples
+    and xvfb_runner.sh, Mentor 02.1.Cone, 10.6.PickFilterTopLevel and
+    16.3.AttachEditor, trims and decoration replace the duplicated
+    lefttrim/righttrim/bottomtrim and withoutdecor programs, the sizer
+    experiments moved to wxWidgets/
+* bugfixes:
+  - Two viewers shared the Coin GL caches while their GL contexts do not
+    share objects: the second viewer drew nothing (Mentor 10.6)
+  - The viewport of a viewer without parent included the decorations:
+    the scene was drawn shifted
+  - SoWxComponent::show() did not show the window in release builds; the
+    double init check worked only in debug builds
+  - Use-after-free at exit: event handlers bound by components and
+    viewers were never unbound; the frame of a component destroyed by
+    wxWidgets was deleted again
+  - Heap corruption when converting the GL attributes
+    (ConvertWXAttrsWxGLFormat)
+  - Popup menu: double delete of submenus, crash when adding at a
+    position or appending a separator
+  - Viewer buttons bound by id on the parent window reacted to the
+    buttons of the application
+  - setBottomWheelString() changed the wrong label
+  - Custom cursors were NULL on macOS and the other ports, hotspot fixed
+  - SoWxDirectionalLightEditor::getLight() dereferenced a null pointer
+  - exitMainLoop() terminated the process (wxExit) instead of returning
+  - Thumbwheel: the size did not follow an orientation change
+  - Sensor timers with intervals beyond the int range
+  - Thumbwheel: heap buffer overflow on a mouse wheel or drag event
+    received before the first paint (the wheel was not sized yet)
+  - The GL areas destroyed by wxWidgets before their component are no
+    longer accessed (weak references)
+  - SOWX_SANITIZE_ADDRESS had no effect (misspelled variable); it now
+    enables AddressSanitizer and LeakSanitizer, and the tests run with
+    the LeakSanitizer suppressions of testsuite/lsan.supp
+  - The installed SoWx.pc required the pkg-config packages Coin,
+    wxWidgets and OpenGL, which do not exist on most systems: it now
+    lists the compiler and linker flags found by CMake
+  - Debian packages (CPack): libsowx depends on the libraries it links
+    to (dpkg-shlibdeps), libsowx-dev on libsowx and on the Coin,
+    wxWidgets and OpenGL development packages
+  - README: dependencies for Ubuntu 24.04 (libcoin-dev, no freeglut),
+    bounded parallel builds
+
 SoWx 0.1.0 (2023-02-06):
 * new:
   - First support for wxWidgets

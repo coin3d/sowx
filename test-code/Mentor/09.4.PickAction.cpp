@@ -46,6 +46,7 @@
  *-----------------------------------------------------------*/
 
 #include <Inventor/SbViewportRegion.h>
+#include <cstdio>
 #include <Inventor/SoDB.h>
 #include <Inventor/SoInput.h>
 #include <Inventor/SoPickedPoint.h>
@@ -115,7 +116,7 @@ main(int, char **argv)
     SoMouseButtonEvent  myMouseEvent;
 
     // Initialize Inventor and Xt
-    wxWindow* myWindow = SoWx::init(argv[0]);
+    wxWindow * myWindow = SoWx::init(argv[0]);
     if (myWindow == NULL) exit(1);
 
     SoSeparator *root = new SoSeparator;
@@ -126,12 +127,13 @@ main(int, char **argv)
     SoEventCallback *myEventCB = new SoEventCallback;
     root->addChild(myEventCB);
 
-    SoInput::addDirectoryFirst("/home/fmorciano/repos/3rdparty/Coin3D/ivexamples/data");
-
-    // Read object data from a file
+    // Read object data from a file, searched in the current directory
+    // (run the example from test-code/data, where star.iv is).
     SoInput mySceneInput;
-    if (!mySceneInput.openFile("star.iv"))
+    if (!mySceneInput.openFile("star.iv")) {
+        fprintf(stderr, "star.iv not found: run the example from test-code/data.\n");
         exit (1);
+    }
     SoSeparator *starObject = SoDB::readAll(&mySceneInput);
     if (starObject == NULL) exit (1);
     mySceneInput.closeFile();

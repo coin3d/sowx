@@ -43,10 +43,14 @@
  *  It attaches the editor to the material of an object.
  *-----------------------------------------------------------*/
 
-#include <Inventor/SoDB.h>         
-#include <Inventor/Xt/SoXt.h>         
-#include <Inventor/Xt/SoXtMaterialEditor.h>
-#include <Inventor/Xt/SoXtRenderArea.h>  
+#include <Inventor/SoDB.h>
+#include <Inventor/SoInput.h>
+#include <Inventor/Wx/SoWx.h>
+#include <Inventor/Wx/SoWxRenderArea.h>
+#include <Inventor/Wx/editors/SoWxMaterialEditor.h>
+#include <Inventor/nodes/SoSphere.h>
+#include <cmath>
+#include <cstdio>
 #include <Inventor/nodes/SoDirectionalLight.h>
 #include <Inventor/nodes/SoMaterial.h>
 #include <Inventor/nodes/SoPerspectiveCamera.h>
@@ -55,15 +59,15 @@
 int
 main(int , char **argv)
 {
-   // Initialize Inventor and Xt
-   Widget myWindow = SoXt::init(argv[0]);
+   // Initialize Inventor and wxWidgets
+   wxWindow * myWindow = SoWx::init(argv[0]);
    
    // Build the render area in the applications main window
-   SoXtRenderArea *myRenderArea = new SoXtRenderArea(myWindow);
+   SoWxRenderArea *myRenderArea = new SoWxRenderArea(myWindow);
    myRenderArea->setSize(SbVec2s(200, 200));
    
    // Build the material editor in its own window
-   SoXtMaterialEditor *myEditor = new SoXtMaterialEditor;
+   SoWxMaterialEditor *myEditor = new SoWxMaterialEditor;
    
    // Create a scene graph
    SoSeparator *root = new SoSeparator;
@@ -77,14 +81,18 @@ main(int , char **argv)
    root->addChild(new SoDirectionalLight);
    root->addChild(myMaterial);
 
-   // Read the geometry from a file and add to the scene
+   // Read the geometry from a file and add to the scene. The file is
+   // searched in the current directory (run the example from
+   // test-code/data): without it a sphere is used instead.
    SoInput myInput;
-   SoInput::addDirectoryFirst("/home/fmorciano/CLionProjects/ivexamples/data");
-   if (!myInput.openFile("dogDish.iv"))
-      exit (1);
-   SoSeparator *geomObject = SoDB::readAll(&myInput);
-   if (geomObject == NULL)
-      exit (1);
+   SoSeparator *geomObject = NULL;
+   if (myInput.openFile("dogDish.iv", TRUE))
+      geomObject = SoDB::readAll(&myInput);
+   if (geomObject == NULL) {
+      fprintf(stderr, "dogDish.iv not found: using a sphere.\n");
+      geomObject = new SoSeparator;
+      geomObject->addChild(new SoSphere);
+   }
    root->addChild(geomObject);
    
    // Set the scene graph 
@@ -96,13 +104,14 @@ main(int , char **argv)
    // Show the application window and the material editor
    myRenderArea->setTitle("Attach Editor");
    myRenderArea->show();
-   SoXt::show(myWindow);
+   SoWx::show(myWindow);
    myEditor->show();
 
    // Loop forever
-   SoXt::mainLoop();
+   SoWx::mainLoop();
 
-   // FIXME: deallocate resources. 20000412 mortene.
-
+   delete myEditor;
+   delete myRenderArea;
+   root->unref();
    return 0;
 }

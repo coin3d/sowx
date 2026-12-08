@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -37,13 +37,75 @@
 
 BOOST_AUTO_TEST_SUITE(TestWxNativePopupMenu)
 
-// The menus are real wxMenu objects: wxWidgets has to be initialized.
-struct SoWxFixture {
-    SoWxFixture() { SoWx::init(static_cast<wxWindow*>(0)); }
-    ~SoWxFixture() { SoWx::done(); }
-};
+// The menus are real wxMenu objects: wxWidgets is initialized in
+// TestSuiteMain.cpp.
 
-BOOST_FIXTURE_TEST_CASE(popupMenuLifeCycle, SoWxFixture) {
+BOOST_AUTO_TEST_CASE(itemsAreEnabledByDefault) {
+    SoWxPopupMenu * menu = SoWxPopupMenu::createInstance();
+    const int root = menu->newMenu("root", 0);
+    const int item = menu->newMenuItem("item");
+    // before and after being attached to a menu
+    BOOST_CHECK(menu->getMenuItemEnabled(item));
+    menu->addMenuItem(root, item);
+    BOOST_CHECK(menu->getMenuItemEnabled(item));
+    BOOST_CHECK(!menu->getMenuItemMarked(item));
+
+    menu->setMenuItemEnabled(item, FALSE);
+    BOOST_CHECK(!menu->getMenuItemEnabled(item));
+    delete menu;
+}
+
+BOOST_AUTO_TEST_CASE(markedItemsAreToggles) {
+    SoWxPopupMenu * menu = SoWxPopupMenu::createInstance();
+    const int root = menu->newMenu("root", 0);
+    const int item = menu->newMenuItem("item");
+    // marked before being attached: the mark must survive the attach
+    menu->setMenuItemMarked(item, TRUE);
+    menu->addMenuItem(root, item);
+    BOOST_CHECK(menu->getMenuItemMarked(item));
+    menu->setMenuItemMarked(item, FALSE);
+    BOOST_CHECK(!menu->getMenuItemMarked(item));
+    delete menu;
+}
+
+BOOST_AUTO_TEST_CASE(radioGroupItems) {
+    SoWxPopupMenu * menu = SoWxPopupMenu::createInstance();
+    const int root = menu->newMenu("root", 0);
+    const int a = menu->newMenuItem("a");
+    const int b = menu->newMenuItem("b");
+    menu->addMenuItem(root, a);
+    menu->addMenuItem(root, b);
+    const int group = menu->newRadioGroup();
+    menu->addRadioGroupItem(group, a);
+    menu->addRadioGroupItem(group, b);
+
+    menu->setMenuItemMarked(a, TRUE);
+    BOOST_CHECK(menu->getMenuItemMarked(a));
+    BOOST_CHECK(!menu->getMenuItemMarked(b));
+    // marking an item of the group unmarks the others
+    menu->setMenuItemMarked(b, TRUE);
+    BOOST_CHECK(!menu->getMenuItemMarked(a));
+    BOOST_CHECK(menu->getMenuItemMarked(b));
+    BOOST_CHECK_EQUAL(menu->getRadioGroupSize(group), 2);
+    delete menu;
+}
+
+BOOST_AUTO_TEST_CASE(separatorAfterSubmenu) {
+    SoWxPopupMenu * menu = SoWxPopupMenu::createInstance();
+    const int root = menu->newMenu("root", 0);
+    const int sub = menu->newMenu("sub");
+    const int subitem = menu->newMenuItem("subitem");
+    const int item = menu->newMenuItem("item");
+    menu->addMenuItem(sub, subitem);
+    menu->addMenu(root, sub);
+    menu->addSeparator(root);
+    menu->addMenuItem(root, item);
+    BOOST_CHECK_EQUAL(menu->getMenu("sub"), sub);
+    BOOST_CHECK_EQUAL(menu->getMenuItem("item"), item);
+    delete menu;
+}
+
+BOOST_AUTO_TEST_CASE(popupMenuLifeCycle) {
     SoWxPopupMenu * menu = SoWxPopupMenu::createInstance();
     BOOST_REQUIRE(menu != 0);
 

@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -59,14 +59,20 @@ SoWxPlaneViewer::createViewerButtons(wxWindow* parent,
     // add X, Y, Z viewpoint buttons
     PRIVATE(this)->buttons.x = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     PRIVATE(this)->buttons.x->SetBitmap(wxImage(x_xpm));
+    PRIVATE(this)->buttons.x->SetName("X");
+    PRIVATE(this)->buttons.x->SetToolTip("View along X");
     buttons->append(PRIVATE(this)->buttons.x);
 
     PRIVATE(this)->buttons.y = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     PRIVATE(this)->buttons.y->SetBitmap(wxImage(y_xpm));
+    PRIVATE(this)->buttons.y->SetName("Y");
+    PRIVATE(this)->buttons.y->SetToolTip("View along Y");
     buttons->append(PRIVATE(this)->buttons.y);
 
     PRIVATE(this)->buttons.z =  new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     PRIVATE(this)->buttons.z->SetBitmap(wxImage(z_xpm));
+    PRIVATE(this)->buttons.z->SetName("Z");
+    PRIVATE(this)->buttons.z->SetToolTip("View along Z");
     buttons->append(PRIVATE(this)->buttons.z);
 
     // add camera toggle button
@@ -80,6 +86,8 @@ SoWxPlaneViewer::createViewerButtons(wxWindow* parent,
         assert(0 && "unsupported cameratype");
 
     PRIVATE(this)->buttons.camera->SetBitmap( wxBitmap(*pixmap));
+    PRIVATE(this)->buttons.camera->SetName("CAMERA");
+    PRIVATE(this)->buttons.camera->SetToolTip("Camera type");
     buttons->append(PRIVATE(this)->buttons.camera);
 
     // Bind directly on the buttons: wxEVT_BUTTON propagates to the parents,

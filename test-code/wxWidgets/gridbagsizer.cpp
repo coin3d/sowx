@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -36,22 +36,6 @@
 
 #include "common/SimpleFrame.h"
 
-#include <Inventor/Wx/common/pixmaps/pick.xpm>
-#include <Inventor/Wx/common/pixmaps/view.xpm>
-#include <Inventor/Wx/common/pixmaps/home.xpm>
-#include <Inventor/Wx/common/pixmaps/set_home.xpm>
-#include <Inventor/Wx/common/pixmaps/view_all.xpm>
-#include <Inventor/Wx/common/pixmaps/seek.xpm>
-
-wxButton* addButton(wxWindow* parent,
-                    const char** xpm) {
-    wxButton* p = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    wxImage img(xpm);
-    p->SetBitmap(wxImage(img));
-    //p->SetMaxSize(bmp.GetSize());
-    return (p);
-}
-
 // Define a new application type
 class MyApp : public wxApp
 {
@@ -62,17 +46,48 @@ public:
 
         SimpleFrame *aFrame = new SimpleFrame(NULL,
                                               "thumb wheel",
-                                              wxDefaultPosition);
+                                              wxDefaultPosition,
+                                              wxSize(300,300));
 
-        wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
+        wxGridBagSizer* sizer;
+        sizer = new wxGridBagSizer( 0, 0 );
+        sizer->SetFlexibleDirection( wxBOTH );
+        sizer->SetNonFlexibleGrowMode( wxFLEX_GROWMODE_ALL );
 
-        sizer->Add( addButton(aFrame, pick_xpm), 0, wxALL, 1);
-        sizer->Add( addButton(aFrame, view_xpm), 0, wxALL, 1);
-        sizer->Add( addButton(aFrame, home_xpm), 0, wxALL, 1);
-        sizer->Add( addButton(aFrame, set_home_xpm), 0, wxALL, 1);
-        sizer->Add( addButton(aFrame, view_all_xpm), 0, wxALL, 1);
-        sizer->Add( addButton(aFrame, seek_xpm), 0, wxALL, 1);
-        aFrame->SetSizer(sizer);
+        wxPanel* left_panel;
+        wxPanel* center_panel;
+        wxPanel* right_panel;
+        wxPanel* bottom_panel;
+
+        left_panel = new wxPanel( aFrame, wxID_ANY);
+        left_panel->SetBackgroundColour( wxColour( 255, 0, 0 ) );
+        left_panel->SetMinSize( wxSize( 10,100 ) );
+
+        sizer->Add( left_panel, wxGBPosition( 0, 0 ), wxDefaultSpan, wxEXPAND | wxALL, 5 );
+
+        center_panel = new wxPanel( aFrame, wxID_ANY);
+        center_panel->SetBackgroundColour( wxColour( 0, 255, 0 ) );
+        center_panel->SetMinSize( wxSize( 10,100 ) );
+
+        sizer->Add( center_panel, wxGBPosition( 0, 1 ), wxDefaultSpan, wxEXPAND | wxALL, 5 );
+
+        right_panel = new wxPanel( aFrame, wxID_ANY);
+        right_panel->SetBackgroundColour( wxColour( 0, 0, 255 ) );
+        right_panel->SetMinSize( wxSize( 10,100 ) );
+
+        sizer->Add( right_panel, wxGBPosition( 0, 2 ), wxDefaultSpan, wxEXPAND | wxALL, 5 );
+        bottom_panel = new wxPanel( aFrame, wxID_ANY);
+        bottom_panel->SetBackgroundColour( wxColour( 255, 255, 255 ) );
+        bottom_panel->SetMinSize( wxSize( -1,20 ) );
+        bottom_panel->Show();
+        sizer->Add( bottom_panel, wxGBPosition( 1, 0 ), wxGBSpan( 1, 3 ), wxEXPAND | wxALL, 5 );
+
+        sizer->AddGrowableCol( 1 );
+        sizer->AddGrowableRow( 0 );
+
+        aFrame->SetSizer( sizer );
+        aFrame->Layout();
+        aFrame->Center();
         return true;
     }
 };

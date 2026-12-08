@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -114,6 +114,7 @@ SoWxExaminerViewer::createViewerButtons(wxWindow* parent,
                                             &SoWxExaminerViewerP::cameratoggleClicked,
                                             PRIVATE(this));
     PRIVATE(this)->cameratogglebutton->SetName("CAMERA");
+    PRIVATE(this)->cameratogglebutton->SetToolTip("Camera type");
 
     wxImage * p = NULL;
     SoType t = this->getCameraType();

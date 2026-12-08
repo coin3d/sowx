@@ -25,15 +25,7 @@ set(HDRS
   Inventor/${Gui}/So${Gui}ComponentP.h
   Inventor/${Gui}/So${Gui}DirectionalLightEditor.h  # added
   Inventor/${Gui}/So${Gui}GLWidgetP.h
-  #Inventor/${Gui}/So${Gui}ImageReader.h            # missing
   Inventor/${Gui}/So${Gui}Internal.h
-  # Inventor/${Gui}/So${Gui}LightSliderSet.h          # added
-  # Inventor/${Gui}/So${Gui}MaterialSliderSet.h       # added
-  # Inventor/${Gui}/So${Gui}SignalThread.h           # missing
-  # Inventor/${Gui}/So${Gui}SliderSetBase.h           # added
-  # Inventor/${Gui}/So${Gui}SliderSet.h               # added
-  # Inventor/${Gui}/So${Gui}TransformSliderSet.h      # added
-  Inventor/${Gui}/So${Gui}DirectionalLightEditor.h  # added
   Inventor/${Gui}/So${Gui}GraphEditor.h             # added
   Inventor/${Gui}/devices/6DOFEvents.h
   Inventor/${Gui}/devices/So${Gui}DeviceP.h
@@ -43,7 +35,6 @@ set(HDRS
   Inventor/${Gui}/viewers/So${Gui}PlaneViewerP.h
   Inventor/${Gui}/widgets/So${Gui}GLArea.h
   Inventor/${Gui}/widgets/${Gui}NativePopupMenu.h
-  # Inventor/${Gui}/widgets/So${Gui}Slider.h          # added
   Inventor/${Gui}/widgets/So${Gui}ThumbWheel.h
   Inventor/${Gui}/widgets/WheelEvents.h     # added
 )
@@ -65,14 +56,6 @@ set(SRCS
   Inventor/${Gui}/So${Gui}GLWidget.cpp
   Inventor/${Gui}/So${Gui}GLWidgetP.cpp #added
   Inventor/${Gui}/So${Gui}Internal.cpp #added
-  # Inventor/${Gui}/So${Gui}LightSliderSet.cpp #added
-  Inventor/${Gui}/So${Gui}MaterialList.cpp           # FIXME why not?!
-  # Inventor/${Gui}/So${Gui}MaterialSliderSet.cpp #added
-  # Inventor/${Gui}/So${Gui}SliderSetBase.cpp #added
-  # Inventor/${Gui}/So${Gui}SliderSet.cpp #added
-  # Inventor/${Gui}/So${Gui}TransformSliderSet.cpp #added
-  # Inventor/${Gui}/devices/6DOFEvents.cpp             # missing
-  Inventor/${Gui}/So${Gui}DirectionalLightEditor.cpp
   Inventor/${Gui}/So${Gui}GraphEditor.cpp             # added
   Inventor/${Gui}/devices/So${Gui}Device.cpp
   Inventor/${Gui}/devices/So${Gui}InputFocus.cpp
@@ -85,9 +68,7 @@ set(SRCS
   Inventor/${Gui}/viewers/FullViewer.cpp
   Inventor/${Gui}/viewers/So${Gui}FullViewerP.cpp  # added
   Inventor/${Gui}/viewers/PlaneViewer.cpp
-  # Inventor/${Gui}/viewers/WalkViewer.cpp             # FIXME why not?!
   Inventor/${Gui}/widgets/So${Gui}GLArea.cpp
-  # Inventor/${Gui}/widgets/So${Gui}Slider.cpp #added
   Inventor/${Gui}/widgets/So${Gui}ThumbWheel.cpp
   Inventor/${Gui}/widgets/${Gui}NativePopupMenu.cpp
   Inventor/${Gui}/widgets/WheelEvents.cpp  # added
@@ -341,13 +322,8 @@ set(INST_HDRS
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/So${Gui}RenderArea.h"
   Inventor/${Gui}/So${Gui}Clipboard.h
   Inventor/${Gui}/So${Gui}DirectionalLightEditor.h
-  # Inventor/${Gui}/So${Gui}LightSliderSet.h
-  # Inventor/${Gui}/So${Gui}MaterialSliderSet.h
-  # Inventor/${Gui}/So${Gui}PrintDialog.h
   Inventor/${Gui}/So${Gui}Resource.h
   Inventor/${Gui}/So${Gui}SliderSet.h
-  # Inventor/${Gui}/So${Gui}SliderSetBase.h
-  # Inventor/${Gui}/So${Gui}TransformSliderSet.h
 )
 
 set(INST_DEVICES_HDRS

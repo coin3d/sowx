@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -103,7 +103,6 @@ add_view(wxWindow * viewparent, SoGroup * common, SbRotation cameraorientation)
     std::cerr<<"-----------------------------------\n";
 
     SoWxRenderArea * area = new SoWxRenderArea(viewparent);
-    // SoWxExaminerViewer * area = new SoWxExaminerViewer(viewparent);
     area->setSceneGraph(root);
     std::cerr<<"-------AFTER-----------------\n";
     std::cerr<<dumpWindowData(viewparent)<<std::endl;

@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2025-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -30,14 +30,29 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
-#ifndef __SO_COMPUTILS_H__
-#define __SO_COMPUTILS_H__
+#ifndef SOWX_SCENE_BUILDER_H
+#define SOWX_SCENE_BUILDER_H
 
-// *************************************************************************
+#include <utility>
+#include <Inventor/nodes/SoCone.h>
+#include <Inventor/nodes/SoDirectionalLight.h>
+#include <Inventor/nodes/SoMaterial.h>
+#include <Inventor/nodes/SoPerspectiveCamera.h>
+#include <Inventor/nodes/SoSeparator.h>
 
-int verify_usage( int argc, char ** argv );
-SoNode * get_scene_graph( int argc, char ** argv );
-
-// *************************************************************************
-
-#endif // ! __SO_COMPUTILS_H__
+inline std::pair<SoCamera*,SoSeparator*> buildCameraAndCone()
+{
+    // Make a scene containing a red cone
+    SoSeparator *root = new SoSeparator;
+    SoPerspectiveCamera *myCamera = new SoPerspectiveCamera;
+    SoMaterial *myMaterial = new SoMaterial;
+    root->ref();
+    root->addChild(myCamera);
+    root->addChild(new SoDirectionalLight);
+    myMaterial->diffuseColor.setValue(1.0, 0.0, 0.0);   // Red
+    root->addChild(myMaterial);
+    root->addChild(new SoCone);
+    root->unrefNoDelete();
+    return (std::make_pair(myCamera,root));
+}
+#endif //SOWX_SCENE_BUILDER_H

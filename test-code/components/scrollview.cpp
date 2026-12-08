@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -31,7 +31,7 @@
 \**************************************************************************/
 
 /*
-  Demonstrates embedding of an SoWxRenderArea within a QScrollView.
+  Demonstrates embedding of an SoWxRenderArea within a wxScrolledWindow.
 */
 
 /***********************************************************************/
@@ -106,63 +106,6 @@ public:
     }
 };
 
-#if 0
-class MyScrollView : public QScrollArea {
-public:
-  MyScrollView(QWidget * parent) : QScrollArea(parent)
-    {
-#if QT_VERSION < 0x040000 // Wx < 4.0.0
-      this->resizeContents(10000, 10000);
-      this->enableClipper(TRUE);
-#endif
-
-      // Container widget for the SoWxRenderArea.
-
-      QWidget * container = new QWidget(this);
-      container->resize(1000, 1000);
-
-      // Construct a simple scenegraph.
-
-      SoSeparator * root = new SoSeparator;
-
-      SoDirectionalLight * light = new SoDirectionalLight;
-      light->direction.setValue(-0.5f, -0.5f, -0.8f);
-      root->addChild(light);
-
-      SoPerspectiveCamera * camera = new SoPerspectiveCamera;
-      camera->orientation = SbRotation(SbVec3f(0, 0, 1), 0);
-      root->addChild(camera);
-
-      SoCone * cone = new SoCone;
-      root->addChild(cone);
-
-      // Add the renderarea.
-
-      renderarea = new SoWxRenderArea(container);
-      renderarea->setSceneGraph(root);
-      camera->viewAll(root, renderarea->getViewportRegion());
-
-#if QT_VERSION < 0x040000 // Wx < 4.0.0
-      this->addChild(container, 100, 100);
-      this->showChild(container);
-#else
-      this->setWidget(container);
-#endif
-    }
-
-protected:
-  void drawContents(QPainter * p, int cx, int cy, int cw, int ch)
-    {
-      p->fillRect(cx, cy, cw, ch, QColor(40, 80, 0));
-      // FIXME: should redraw only when necessary. 20001127 mortene.
-      renderarea->scheduleRedraw();
-    }
-
-private:
-  SoWxRenderArea * renderarea;
-};
-
-#endif
 
 /***********************************************************************/
 

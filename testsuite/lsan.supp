@@ -1,0 +1,33 @@
+# LeakSanitizer suppressions for the tests (SOWX_SANITIZE_ADDRESS=ON).
+#
+# Only third-party libraries are suppressed: process-wide caches and
+# objects that they allocate once and never free (font configuration and
+# cache, GTK/GDK/GLib type system and native windows, OpenGL drivers).
+# A leak with a SoWx frame below one of these libraries is still hidden:
+# check new reports without this file when in doubt.
+leak:libfontconfig.so
+leak:libexpat.so
+leak:libpango-1.0.so
+leak:libpangoft2-1.0.so
+leak:libpangocairo-1.0.so
+leak:libgtk-3.so
+leak:libgdk-3.so
+leak:libglib-2.0.so
+leak:libgobject-2.0.so
+leak:libgio-2.0.so
+leak:libcairo.so
+leak:libharfbuzz.so
+leak:libX11.so
+leak:libGLX
+leak:libGL.so
+leak:libEGL
+leak:libgallium
+leak:libLLVM
+leak:libdbus
+leak:libatk
+
+# Coin: the bookkeeping of the display lists of a render cache is freed
+# only when its GL context is current again, which never happens after
+# the GL area is destroyed (the GL objects themselves are freed by the
+# driver with the context). 40 bytes for each destroyed GL area.
+leak:SoGLRenderCache::open

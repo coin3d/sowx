@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -72,7 +72,6 @@ private:
     bool is_gl_initialized;
     wxGLContext* gl_real_context;
     GLFormat gl_format;
-    //wxGLAttributes  gl_attributes;
 
 wxDECLARE_NO_COPY_CLASS(SoWxGLArea);
 wxDECLARE_EVENT_TABLE();

@@ -43,11 +43,15 @@ Thanks to wxWidgets' portability, SoWx compiles and runs on:
 
 On Linux, CMake locates wxWidgets through `wx-config`, so make sure `wx-config` is on your `PATH`.
 
-On Ubuntu (22.04 or later) the wxWidgets and Boost dependencies can be installed with:
+On Ubuntu (24.04 or later; `libwxgtk3.2-dev` is not available on 22.04) all the dependencies,
+Coin included, can be installed with:
 
 ```sh
-sudo apt-get install libwxgtk3.2-dev libboost-dev freeglut3-dev
+sudo apt-get install build-essential cmake git pkg-config \
+     libcoin-dev libwxgtk3.2-dev libglu1-mesa-dev libboost-dev xvfb
 ```
+
+`xvfb` is only needed to run the tests on a machine without a display.
 
 ## Quick start
 
@@ -66,11 +70,13 @@ Configure, build and install:
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_INSTALL_PREFIX=/opt/SoWx \
       -DCMAKE_PREFIX_PATH="/path/to/Coin3D;/path/to/wxWidgets"
-cmake --build build --parallel
+cmake --build build --parallel "$(nproc)"
 cmake --install build        # may require sudo for system prefixes
 ```
 
 - `CMAKE_INSTALL_PREFIX` defaults to `/usr/local`.
+- Always give `--parallel` a job count: without one the Makefile generator starts an unbounded
+  `make -j`, which can run out of memory.
 - `CMAKE_PREFIX_PATH` is only needed when Coin or wxWidgets are not installed in a default location.
 
 ### Windows
@@ -184,26 +190,43 @@ Example programs live in [test-code/](test-code/) and are built with `-DSOWX_BUI
 | Directory | Contents |
 |-----------|----------|
 | `Mentor/` | Examples ported from *The Inventor Mentor* |
-| `viewers/` | Examiner, full and embedded viewers, viewer decorations |
-| `components/` | Render area, plane viewer, editors, multi-view layouts |
-| `widgets/` | Thumbwheel, GL area, sizer integration |
-| `wxWidgets/` | Plain wxWidgets experiments (property grid, tree control, EGL) |
+| `viewers/` | Examiner, plane, full and embedded viewers, thumbwheel trims |
+| `components/` | Render area, editors, graph editor, decorations, multi-view layouts |
+| `widgets/` | Thumbwheel, GL area |
+| `wxWidgets/` | Plain wxWidgets experiments (sizers, property grid, tree control, EGL) |
+| `data/` | Scenes read by the examples (run them from this directory) and `xvfb_runner.sh` |
 
-Unit tests live in [testsuite/](testsuite/):
+Tests live in [testsuite/](testsuite/): Boost.Test unit tests (`test_sowx`, `test_sowx_devices`,
+`test_sowx_widgets`, `test_sowx_viewers`) and interactive viewer checks (`test_sowx_interactive`,
+run for the examiner, plane and stand-alone examiner viewers), which drive the viewers with
+synthetic mouse and keyboard events and check the camera. `test-code/widgets/glarea` is run
+as a test too.
 
 ```sh
-cmake -S . -B build -DSOWX_BUILD_UNIT_TESTS=ON
-cmake --build build
+cmake -S . -B build -DSOWX_BUILD_TESTS=ON -DSOWX_BUILD_UNIT_TESTS=ON
+cmake --build build --parallel "$(nproc)"
 ctest --test-dir build --output-on-failure
 ```
 
-The tests open wxWidgets windows, so on Linux they need an X server; on a headless machine
-run them under `xvfb-run -a ctest ...`.
+The tests open wxWidgets windows and need OpenGL, so on Linux they need an X server; on a
+headless machine run them under `xvfb-run -a ctest ...`.
 
 > On Windows, building the tests currently requires a static library (`-DSOWX_BUILD_SHARED_LIBS=OFF`).
 
 [testsuite/installed-package-smoke/](testsuite/installed-package-smoke/) is a stand-alone project
 that checks an installed SoWx can be used with `find_package(SoWx)`.
+
+### Docker
+
+The [Dockerfile](./Dockerfile) builds and installs SoWx with its examples and tests in a clean
+Ubuntu 24.04 image (Coin is built from source), with the same script as the Linux CI job;
+running the container runs the tests on a virtual framebuffer:
+
+```sh
+git submodule update --init --recursive
+docker build -t sowx .
+docker run --rm sowx
+```
 
 ### Running the CI locally
 
@@ -224,12 +247,14 @@ With `-DSOWX_USE_CPACK=ON`, CPack configurations for several platforms are gener
 
 ```sh
 cmake -S . -B build -DSOWX_USE_CPACK=ON
-cmake --build build
+cmake --build build --parallel "$(nproc)"
 cpack --config build/cpack.d/debian.cmake
 ```
 
 ## Known limitations
 
+- **Viewers** use the parent window given by the application as their own widget: pass them a
+  dedicated `wxPanel`.
 - **Off-screen rendering** does not work with Coin, which affects `SoWxMaterialEditor`.
 - **SGI Open Inventor:** `SoWxMaterialEditor` and `SoWxColorEditor` do not work.
 - **wxWidgets X11 port:** no check buttons are available, which affects the examiner viewer.
@@ -237,7 +262,8 @@ cpack --config build/cpack.d/debian.cmake
   and the test programs require a static build.
 - **macOS:** support is in progress; the macOS CI job is experimental and does not block merges.
 
-See [TODO](./TODO) for planned work.
+See [BUGS.txt](./BUGS.txt) for the known issues, [TODO](./TODO) for planned work and
+[NEWS](./NEWS) for the changes of each release.
 
 ## Contributing and support
 

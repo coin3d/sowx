@@ -4,6 +4,16 @@
 # Boost headers are required, not the compiled unit_test_framework library.
 find_package(Boost 1.48)
 
+# With AddressSanitizer, LeakSanitizer reports also the memory that the
+# system libraries (fontconfig, GTK, OpenGL drivers) never free: suppress
+# them, so that the tests report only the leaks of SoWx. Applied to every
+# test with set_tests_properties(... ENVIRONMENT ${SOWX_TEST_ENVIRONMENT}).
+set(SOWX_TEST_ENVIRONMENT "")
+if(SO${GUI}_SANITIZE_ADDRESS AND NOT MSVC)
+    set(SOWX_TEST_ENVIRONMENT
+        "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:print_suppressions=0")
+endif()
+
 if(Boost_FOUND)
 
     include(${wxWidgets_USE_FILE})
@@ -19,12 +29,36 @@ if(Boost_FOUND)
 
     add_subdirectory(devices)
     add_subdirectory(widgets)
+    add_subdirectory(viewers)
 
     set(TEST_NAME test_sowx)
-    add_executable(${TEST_NAME} TestSuiteMain.cpp TestSoWx.cpp TestSoWxComponent.cpp TestSoWxFullViewer.cpp)
+    add_executable(${TEST_NAME} TestSuiteMain.cpp TestSoWx.cpp TestSoWxComponent.cpp)
     target_link_libraries(${TEST_NAME}  SoWx )
 
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
+    if(SOWX_TEST_ENVIRONMENT)
+        set_tests_properties(${TEST_NAME} PROPERTIES ENVIRONMENT "${SOWX_TEST_ENVIRONMENT}")
+    endif()
 else()
     message(WARNING "Boost test not available!")
 endif()
+
+# Interactive viewer checks: they drive the examiner and plane viewers with
+# synthetic wxWidgets events and check the camera. They use only the public
+# API (no Boost) and need an OpenGL capable display: Xvfb on Linux.
+include(${wxWidgets_USE_FILE})
+add_executable(test_sowx_interactive interactive/InteractiveViewerCheck.cpp)
+target_include_directories(test_sowx_interactive PRIVATE
+        $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/src>
+        $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/src>)
+target_compile_definitions(test_sowx_interactive PRIVATE WXINTL_NO_GETTEXT_MACRO)
+target_link_libraries(test_sowx_interactive SoWx)
+foreach(viewer examiner plane examiner-shell)
+    add_test(NAME test_sowx_interactive_${viewer}
+             COMMAND test_sowx_interactive ${viewer})
+    set_tests_properties(test_sowx_interactive_${viewer} PROPERTIES TIMEOUT 120)
+    if(SOWX_TEST_ENVIRONMENT)
+        set_tests_properties(test_sowx_interactive_${viewer} PROPERTIES
+                             ENVIRONMENT "${SOWX_TEST_ENVIRONMENT}")
+    endif()
+endforeach()

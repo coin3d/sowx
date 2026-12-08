@@ -1,3 +1,63 @@
 =====================================================================
-NOTE: please refer to https://github.com/coin3d/sowx/issues
+NOTE: please report bugs at https://github.com/coin3d/sowx/issues
 =====================================================================
+
+Known issues
+------------
+
+* The viewers use the parent window given by the application as their
+  own widget: they set its sizer and a minimum size (500x300 for the
+  examiner viewer). Pass a dedicated wxPanel as parent to keep the
+  application layout. (REVIEW_PLAN.txt P1-1)
+
+* Material editor (test-code/components/materialeditor, Mentor
+  16.3.AttachEditor): off-screen rendering does not work with Coin, so
+  the preview sphere is not drawn. With SGI Open Inventor the material
+  and color editors do not work.
+
+* SoWxMaterialList is compiled but empty: its header is not generated.
+
+* Overlay planes are not supported: the overlay methods of the viewers
+  are no-ops.
+
+* wxWidgets X11 port: no check buttons, which affects the examiner
+  viewer.
+
+* Windows: memory leak at process exit; the unit tests use internal
+  classes that the DLL does not export, so they need a static build.
+
+* HiDPI: the GL area and the mouse events are scaled by the content
+  scale factor, but the viewers have not been checked on a real HiDPI
+  display yet.
+
+* Memory (found with -DSOWX_SANITIZE_ADDRESS=ON and LeakSanitizer; the
+  tests run with the suppressions in testsuite/lsan.supp):
+  - Coin 4.0: for each destroyed GL area 40 bytes of bookkeeping of a
+    render cache display list are never freed: Coin frees them only when
+    the GL context is current again (the GL objects themselves are freed
+    by the driver with the context).
+  - Coin 4.0: SoContextHandler::destructingContext() removes the
+    per-context data (cc_glglue, about 5.5 KB) from its dictionary
+    without freeing it, so SoWx does not call it when a GL area is
+    destroyed.
+  - fontconfig, Pango, GTK/GDK and the OpenGL drivers allocate caches
+    once per process and never free them: LeakSanitizer reports them
+    (about 260 KB as soon as a viewer is shown).
+
+* test-code/wxWidgets (plain wxWidgets experiments, not SoWx):
+  - propertytree: GTK warns "gtk_widget_set_size_request: assertion
+    'width >= -1' failed".
+  - test_egl: wxWidgets asserts "wxGLAttributes object is empty" in
+    InitXVisualInfo() (glx11.cpp).
+
+
+* SoWxMaterialList is declared in the installed header
+  Inventor/Wx/SoWxMaterialList.h but not implemented: using it fails at
+  link time.
+
+* Packaging:
+  - The Debian packages get the build number from `git describe --tags`:
+    the nearest tag is "CI-builds", so the file names end with "-CI"
+    instead of the number of commits since the release tag.
+  - When Coin is not installed from a Debian package (built from source,
+    as in the Dockerfile) the runtime Debian package has no dependencies.

@@ -8,6 +8,18 @@ by executing
 
 (``sowx-config'' must be in your $PATH).
 
+Layout:
+  Mentor/      examples from The Inventor Mentor
+  components/  render area, editors, graph editor, decorations
+  viewers/     examiner, plane and full viewers, trims
+  widgets/     SoWx widgets (thumbwheel, GL area)
+  wxWidgets/   wxWidgets experiments, without or with little SoWx
+  data/        scenes read by the examples (run them from this directory)
+               and xvfb_runner.sh, which runs a program on Xvfb and takes a
+               snapshot or a video of it
+  common/      helpers shared by the programs (get_scene_graph.h,
+               SceneBuilder.h, SimpleFrame.h)
+
 The sources are all under the 3-clause BSD license.
 
 

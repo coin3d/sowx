@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -46,7 +46,6 @@ public:
             return false;
         wxFrame* w = new wxFrame(0, wxID_ANY, "Hello");
 
-#if 1
 
         wxPropertyGridManager* pgMan = new wxPropertyGridManager(w, wxID_ANY,
                                                                  wxDefaultPosition, wxDefaultSize,
@@ -68,28 +67,9 @@ public:
         page->Append( new wxIntProperty("Number",wxPG_LABEL,1) );
         page->Append( new wxColourProperty("Colour",wxPG_LABEL,*wxWHITE) );
         page = pgMan->AddPage("Second Page");
-        //page->Append( "Text","wxPG_LABE","(no text)" );
         page->Append( new wxFontProperty("Font",wxPG_LABEL) );
 // Display a header above the grid
         pgMan->ShowHeader();
-#else
-        wxBoxSizer* bSizer2;
-
-        wxPropertyGridManager* m_propertyGridManager1 = new wxPropertyGridManager(w, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxPGMAN_DEFAULT_STYLE);
-        m_propertyGridManager1->SetExtraStyle( wxPG_EX_MODE_BUTTONS );
-
-        wxPropertyGridPage* m_propertyGridPage1 = m_propertyGridManager1->AddPage( wxT("Page1"), wxNullBitmap );
-        wxPGProperty *m_propertyGridItem1 = m_propertyGridPage1->Append( new wxStringProperty( wxT("Name1"), wxT("Name1") ) );
-        wxPGProperty *m_propertyGridItem2 = m_propertyGridPage1->Append( new wxStringProperty( wxT("Name2"), wxT("Name2") ) );
-        wxPGProperty *m_propertyGridItem3 = m_propertyGridPage1->Append( new wxStringProperty( wxT("Name3"), wxT("Name3") ) );
-
-        wxPropertyGridPage*m_propertyGridPage2 = m_propertyGridManager1->AddPage( wxT("Page2"), wxNullBitmap );
-        wxPGProperty *m_propertyGridItem12 = m_propertyGridPage2->Append( new wxStringProperty( wxT("Name1"), wxT("Name1") ) );
-        wxPGProperty *m_propertyGridItem13 = m_propertyGridPage2->Append( new wxStringProperty( wxT("Name2"), wxT("Name2") ) );
-        wxPGProperty *m_propertyGridItem14 = m_propertyGridPage2->Append( new wxStringProperty( wxT("Name3"), wxT("Name3") ) );
-        wxPGProperty *m_propertyGridItem15 = m_propertyGridPage2->Append( new wxStringProperty( wxT("Name4"), wxT("Name4") ) );
-
-#endif
         w->Centre( wxBOTH );
 
         w->Show();

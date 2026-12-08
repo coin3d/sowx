@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -448,6 +448,7 @@ SoWxFullViewer::createViewerButtons(wxWindow* parent,
                 p = PRIVATE(this)->interactbutton;
                 p->SetBitmap(wxImage(pick_xpm));
                 p->SetName("INTERACT");
+                p->SetToolTip("Interact");
                 PRIVATE(this)->interactbutton->SetValue(this->isViewing() ? FALSE : TRUE);
                 break;
             case EXAMINE_BUTTON:
@@ -456,27 +457,32 @@ SoWxFullViewer::createViewerButtons(wxWindow* parent,
                 p = PRIVATE(this)->viewbutton;
                 PRIVATE(this)->viewbutton->SetValue(this->isViewing());
                 p->SetName("EXAMINE");
+                p->SetToolTip("View");
                 p->SetBitmap(wxImage(view_xpm));
                 break;
             case HOME_BUTTON:
                 p = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, style);
                 p->SetBitmap(wxImage(home_xpm));
                 p->SetName("HOME");
+                p->SetToolTip("Home");
                 break;
             case SET_HOME_BUTTON:
                 p = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, style);
                 p->SetBitmap(wxImage(set_home_xpm));
                 p->SetName("SET_HOME");
+                p->SetToolTip("Set home");
                 break;
             case VIEW_ALL_BUTTON:
                 p = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, style);
                 p->SetBitmap(wxImage (view_all_xpm));
                 p->SetName("VIEW_ALL");
+                p->SetToolTip("View all");
                 break;
             case SEEK_BUTTON:
                 p = new wxButton(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, style);
                 p->SetBitmap(wxImage(seek_xpm));
                 p->SetName("SEEK");
+                p->SetToolTip("Seek");
                 break;
             default:
                 assert(0);
@@ -511,9 +517,9 @@ initString(char* &destination,
     delete [] destination;
     destination = 0;
     if (data) {
-        int length = strlen(data) ;
-        destination = strncpy(new char[length+1], data, length);
-        destination[length]='\0';
+        const size_t length = strlen(data) + 1;
+        destination = new char[length];
+        memcpy(destination, data, length);
     }
 }
 
@@ -551,17 +557,20 @@ SoWxFullViewer::sizeChanged(const SbVec2s & size) {
 #endif
 
     SbVec2s new_size(size);
-    // wxWidgets already has only size of gl area
-    // decorations size do not need to be removed
-    /*
-     if (PRIVATE(this)->decorations) {
-        new_size[0] -= width(this->leftDecoration);
-        new_size[0] -= width(this->rightDecoration);
-        new_size[1] -= height(this->bottomDecoration);
+    // The size passed in is not always the size of the GL area: the
+    // component (SoWxComponent::show(), setSize() and the first expose)
+    // passes the size of the whole viewer, decorations included. The
+    // viewport must match the GL canvas, so use its size when it exists
+    // (in pixels: physical = logical * content scale factor).
+    wxWindow * glarea = this->getGLWidget();
+    if (glarea) {
+        const wxSize client = glarea->GetClientSize();
+        if (client.GetWidth() > 0 && client.GetHeight() > 0) {
+            const double scale = glarea->GetContentScaleFactor();
+            new_size = SbVec2s((short) (client.GetWidth() * scale),
+                               (short) (client.GetHeight() * scale));
+        }
     }
-    new_size = SbVec2s(SoWxMax(new_size[0], (short)1),
-                      SoWxMax(new_size[1], (short)1));
-*/
 
     inherited::sizeChanged(new_size);
 }

@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -76,6 +76,10 @@ SoWxGLWidget::SoWxGLWidget(wxWindow* const parent ,
 SoWxGLWidget::~SoWxGLWidget() {
 
     if (PRIVATE(this)->currentglwidget) {
+        // SoContextHandler::destructingContext() is not called: the GL
+        // objects go away with the wxGLContext, and Coin 4.0 does not free
+        // its per-context data (cc_glglue) after that call, leaking more
+        // than it frees.
         SoAny::si()->unregisterGLContext((void *)this);
     }
 
@@ -106,10 +110,6 @@ SoWxGLWidget::setGLSize(const SbVec2s size){
 #endif // debug
     PRIVATE(this)->glSize = size;
     PRIVATE(this)->glSizeUnscaled = size;
-    if (PRIVATE(this)->currentglwidget) {
-        // int frame = this->isBorder() ? PRIVATE(this)->borderthickness : 0;
-        // PRIVATE(this)->currentglwidget->SetSize( size[0], size[1] );
-    }
 }
 
 template <typename T>
@@ -341,6 +341,7 @@ SoWxGLWidget::initOverlayGraphic(void){
 
 void
 SoWxGLWidget::sizeChanged(const SbVec2s & size){
+    (void) size; // used only in debug builds
 #if SOWX_DEBUG
     SoDebugError::postInfo("SoWxGLWidget::sizeChanged",
                            "<%d, %d>",

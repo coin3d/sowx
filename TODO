@@ -3,18 +3,32 @@ TODO
 
 * [ ] wxPython integration
 * [X] window title is not the one expected (e.g. look at 05.2.IndexedFaceSet)
+* [X] window title shows the full path of the program
 * [ ] Make a Star Wars like text demo
 * [ ] Finalize popup menu actions (render buffer, stereo mode, etc.)
-* [ ] Improve automatic testing
-* [ ] Add middle mouse button for translation
+* [X] Improve automatic testing: unit tests and interactive viewer checks
+      (testsuite/), test-code/glarea in ctest
+* [ ] Run the unit and interactive tests in the CI (now only built)
+* [ ] Interactive check of the popup menu (native and modal: needs
+      wxUIActionSimulator)
+* [X] Add middle mouse button for translation
 * [ ] Restore *Editor classes
 * [ ] Use EGL in wxWidgets (required in ubuntu)
 * [X] wxQT does not support wxGLAttributes, require list of int!
     Fixed now use list of int
 * [ ] wxX11 does not support wxCheckButtons
 * [ ] Color Editor does not work in stand-alone mode :-/
-* [ ] Add missing classes
+* [ ] Add missing classes: SoWxMaterialList (declared in the installed
+      header, not implemented), the slider sets (SoWxSliderSet,
+      SoWxLightSliderSet, SoWxMaterialSliderSet, SoWxTransformSliderSet),
+      SoWxSlider, SoWxWalkViewer, SoWxImageReader
 * [X] tripleview is not realising resource properly
 * [ ] embeddedexaminer does not refresh while moving splitter
+* [ ] Viewers: build an own container instead of using the parent
+      window of the application as widget (see BUGS.txt)
+* [ ] HiDPI: check the viewers on a real HiDPI display (scale > 1)
 * [ ] Provide package for Conan
 * [ ] Provide package for vcspkg
+
+The detailed review of src/ and its plan, with the state of each item,
+is in REVIEW_PLAN.txt.

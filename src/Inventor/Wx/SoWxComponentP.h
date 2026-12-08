@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -62,8 +62,6 @@ public:
     SbVec2s size;
 
     SbBool fullscreen;
-
-    // virtual bool eventFilter(QObject * obj, QEvent * e);
 
 public:
     void widgetClosed(wxEvent&);

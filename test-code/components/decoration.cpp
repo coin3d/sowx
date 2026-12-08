@@ -1,7 +1,7 @@
 /**************************************************************************\
  * BSD 3-Clause License
  *
- * Copyright (c) 2023, Fabrizio Morciano
+ * Copyright (c) 2023-2026, Fabrizio Morciano
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -30,41 +30,34 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
+#include <cstring>
+
 #include <Inventor/Wx/SoWx.h>
+#include <Inventor/Wx/viewers/SoWxExaminerViewer.h>
+#include <Inventor/nodes/SoCone.h>
 
-#include <Inventor/Wx/viewers/SoWxFullViewer.h>
-
-#include <Inventor/nodes/SoPerspectiveCamera.h>
-#include <Inventor/nodes/SoDirectionalLight.h>
-#include <Inventor/nodes/SoSeparator.h>
-
-#include "wx/wx.h"
-#include "common/SimpleFrame.h"
-#include "common/MyViewer.h"
-
-
-// Define a new application type
-class MyApp : public wxApp
+// Checks that a viewer built without decorations scales correctly with
+// its window, and that turning the decorations on later works too.
+// Usage: decoration [--on]
+int main(int argc, char ** argv)
 {
-public:
-    virtual bool OnInit() wxOVERRIDE {
-        if ( !wxApp::OnInit() )
-            return false;
+  const bool decorate = argc > 1 && std::strcmp(argv[1], "--on") == 0;
 
-        wxWindow* window = SoWx::init("renderarea");
+  wxWindow * window = SoWx::init(argc, argv, argv[0]);
 
-        MyViewer * renderarea =  new MyViewer(window);
+  SoWxExaminerViewer * viewer = new SoWxExaminerViewer
+    (window, "Examiner Viewer", TRUE,
+     SoWxFullViewer::BUILD_NONE);
 
-        SimpleFrame* asimpleframe = new SimpleFrame(0,
-                                                    "bottomtrim",
-                                                    wxDefaultPosition,
-                                                    wxSize(300,60));
-        renderarea->buildBottomTrim(asimpleframe);
-        asimpleframe->Show();
-        return true;
-    }
-};
+  viewer->setSceneGraph(new SoCone);
+  if (decorate) viewer->setDecoration(TRUE);
+  viewer->show();
+  SoWx::show(window);
 
-wxIMPLEMENT_APP(MyApp);
+  window->SetSize(500, 500);
 
+  SoWx::mainLoop();
 
+  delete viewer;
+  return 0;
+}
