@@ -1,0 +1,194 @@
+name: Release
+
+# Builds the release files for a version tag and attaches them to a draft
+# GitHub release:
+#   - sowx-<version>-src.tar.gz / .zip   full sources, submodules included
+#   - sowx-<version>-Ubuntu2404-gcc14-x64.tar.gz
+#   - sowx-<version>-msvc17-x64.zip
+#   - a .md5 and a .sha256 file for each of them
+# The release notes come from the section of NEWS for that version.
+# The release is left as a draft: check it and publish it from GitHub.
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:  # for a tag pushed before this workflow existed
+    inputs:
+      tag:
+        description: 'Tag to release (e.g. v0.5.0)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  COIN_RELEASE_URL: https://github.com/coin3d/coin/releases/download/CI-builds
+  SOWX_CI_RUN_TESTS: 'OFF'
+
+jobs:
+  source:
+    name: Source archives
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+          submodules: recursive
+          path: src
+      - name: Check the tag against the version in CMakeLists.txt
+        id: version
+        run: |
+          version="${TAG#v}"
+          get() { sed -n "s/^set(SO\${GUI}_$1_VERSION \([0-9]*\))/\1/p" src/CMakeLists.txt; }
+          cmake_version="$(get MAJOR).$(get MINOR).$(get MICRO)"
+          if [ "$version" != "$cmake_version" ]; then
+            echo "::error::Tag $TAG does not match the version $cmake_version in CMakeLists.txt"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Create the archives
+        run: |
+          name="sowx-${{ steps.version.outputs.version }}"
+          mkdir dist
+          find src -name .git -prune -exec rm -rf {} +
+          mv src "$name"
+          tar czf "dist/$name-src.tar.gz" "$name"
+          zip -qr "dist/$name-src.zip" "$name"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-source
+          path: dist/
+
+  ubuntu:
+    name: Ubuntu 24.04 · gcc 14
+    needs: source
+    runs-on: ubuntu-24.04
+    env:
+      DOWNLOAD_FILE_COIN: coin-latest-Ubuntu2404-gcc14-x64.tar.gz
+      PACKAGE: sowx-${{ needs.source.outputs.version }}-Ubuntu2404-gcc14-x64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+          submodules: recursive
+      - name: Install dependencies
+        run: |
+          sudo apt-get -y update
+          sudo apt-get -y install ninja-build freeglut3-dev libwxgtk3.2-dev libboost-dev
+          mkdir -p cmake_download_dir
+          curl -fsSL -o "$DOWNLOAD_FILE_COIN" "$COIN_RELEASE_URL/$DOWNLOAD_FILE_COIN"
+          tar xzf "$DOWNLOAD_FILE_COIN" -C cmake_download_dir
+          echo "SOWX_CI_PREFIX_PATH=${{ github.workspace }}/cmake_download_dir/Coin3D" >> "$GITHUB_ENV"
+      - name: Build
+        env:
+          SOWX_CI_INSTALL_DIR: ${{ github.workspace }}/package/SoWx
+        run: .github/scripts/build-and-test.sh coin ON
+      - name: Create the archive
+        run: |
+          mkdir dist
+          tar czf "dist/$PACKAGE.tar.gz" -C package SoWx
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-ubuntu
+          path: dist/
+
+  windows:
+    name: Windows · MSVC 17 x64
+    needs: source
+    runs-on: windows-latest
+    env:
+      DOWNLOAD_FILE_COIN: coin-latest-msvc17-x64.zip
+      WX_RELEASE_URL: https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.2.1
+      PACKAGE: sowx-${{ needs.source.outputs.version }}-msvc17-x64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+          submodules: recursive
+      - name: Download Coin and wxWidgets
+        shell: bash
+        run: |
+          mkdir -p ../cmake_download_dir
+          curl -fsSL -o "$DOWNLOAD_FILE_COIN" "$COIN_RELEASE_URL/$DOWNLOAD_FILE_COIN"
+          7z x "$DOWNLOAD_FILE_COIN" -o../cmake_download_dir
+          curl -fsSL -o wxdev.7z "$WX_RELEASE_URL/wxMSW-3.2.2_vc14x_x64_Dev.7z"
+          7z x wxdev.7z -o../cmake_download_dir
+          curl -fsSL -o wxinclude.7z "$WX_RELEASE_URL/wxWidgets-3.2.2.1-headers.7z"
+          7z x wxinclude.7z -o../cmake_download_dir
+      - name: Build
+        shell: pwsh
+        env:
+          SOWX_CI_COIN_DIR: ${{ github.workspace }}/../cmake_download_dir/Coin3D
+          SOWX_CI_WX_ROOT: ${{ github.workspace }}/../cmake_download_dir
+          SOWX_CI_INSTALL_DIR: ${{ github.workspace }}/package/SoWx
+        run: .github/scripts/build-and-test.ps1 -SharedLibs ON
+      - name: Create the archive
+        shell: bash
+        run: |
+          mkdir dist
+          (cd package && 7z a -tzip "../dist/$PACKAGE.zip" SoWx)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: dist/
+
+  release:
+    name: Draft release
+    needs: [ source, ubuntu, windows ]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write  # needed to create the release
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Create the checksums
+        working-directory: dist
+        run: |
+          for f in *; do
+            md5sum "$f" > "$f.md5"
+            sha256sum "$f" > "$f.sha256"
+          done
+      - name: Write the release notes
+        run: |
+          version="${{ needs.source.outputs.version }}"
+          {
+            echo '*Note: Please ignore the "Source code (zip)" & "Source code (tar.gz)" downloads at the bottom of this release.* (They are auto-generated by GitHub and omit the submodules.)'
+            echo
+            echo '### Release Notes'
+            echo
+            echo '```'
+            awk -v header="SoWx $version (" '
+              index($0, header) == 1 { found = 1; next }
+              found && /^SoWx [0-9]/ { exit }
+              found { print }
+            ' NEWS | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}'
+            echo '```'
+          } > notes.md
+          cat notes.md
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" dist/* \
+            --repo "${{ github.repository }}" \
+            --title "$TAG" \
+            --notes-file notes.md \
+            --draft \
+            --verify-tag
