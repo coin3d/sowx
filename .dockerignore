@@ -6,3 +6,4 @@ CMakeFiles/
 .idea/
 .vscode/
 installed-package-smoke/
+docker-out/

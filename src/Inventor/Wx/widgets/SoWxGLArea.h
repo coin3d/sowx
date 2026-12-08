@@ -56,6 +56,14 @@ public:
 
     void makeCurrent();
 
+    // The GL areas that exist, and the one whose context SoWx made current
+    // last (NULL if none, or if another context was made current since).
+    // Used by the offscreen rendering (SoWxOffscreen.cpp), which borrows a
+    // realized GL area to make its own context current.
+    static const std::vector<SoWxGLArea*> & instances();
+    static SoWxGLArea * currentArea();
+    static void setCurrentArea(SoWxGLArea * area);
+
     static bool isGLFeatureAvailable(const GLFormat& ,
                                      int feature);
 

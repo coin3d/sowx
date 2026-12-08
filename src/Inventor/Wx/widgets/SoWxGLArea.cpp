@@ -46,7 +46,31 @@
 
 #include "Inventor/Wx/common/gl.h"
 
+#include <algorithm>
 #include <map>
+
+namespace {
+    std::vector<SoWxGLArea*> & glAreas() {
+        static std::vector<SoWxGLArea*> areas;
+        return areas;
+    }
+    SoWxGLArea * currentGLArea = NULL;
+}
+
+const std::vector<SoWxGLArea*> &
+SoWxGLArea::instances() {
+    return glAreas();
+}
+
+SoWxGLArea *
+SoWxGLArea::currentArea() {
+    return currentGLArea;
+}
+
+void
+SoWxGLArea::setCurrentArea(SoWxGLArea * area) {
+    currentGLArea = area;
+}
 
 wxBEGIN_EVENT_TABLE(SoWxGLArea, wxGLCanvas)
                 EVT_PAINT(SoWxGLArea::OnPaint)
@@ -78,10 +102,14 @@ SoWxGLArea::SoWxGLArea(wxWindow *parent,
 
     is_gl_initialized = false;
     gl_format = attributes;
+    glAreas().push_back(this);
 }
 
 
 SoWxGLArea::~SoWxGLArea() {
+    std::vector<SoWxGLArea*> & areas = glAreas();
+    areas.erase(std::remove(areas.begin(), areas.end(), this), areas.end());
+    if (currentGLArea == this) currentGLArea = NULL;
     delete gl_real_context;
 }
 
@@ -113,6 +141,7 @@ void SoWxGLArea::OnEraseBackground(wxEraseEvent& WXUNUSED(event)) {
 void SoWxGLArea::InitGL() {
     if(!is_gl_initialized) {
         SetCurrent(*gl_real_context);
+        currentGLArea = this;
         is_gl_initialized = true;
 
         wxCommandEvent a_wx_event(SO_WX_GL_INIT, GetId());
@@ -121,12 +150,15 @@ void SoWxGLArea::InitGL() {
         ProcessWindowEvent(a_wx_event);
     } else {
         SetCurrent(*gl_real_context);
+        currentGLArea = this;
     }
 }
 
 void SoWxGLArea::makeCurrent() {
-    if(gl_real_context)
+    if(gl_real_context) {
         SetCurrent(*gl_real_context);
+        currentGLArea = this;
+    }
 }
 
 const wxGLContext *

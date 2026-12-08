@@ -43,6 +43,7 @@
 #include "Inventor/Wx/viewers/SoWxPlaneViewer.h"
 #include "Inventor/Wx/viewers/SoWxConstrainedViewer.h"
 #include "Inventor/Wx/viewers/SoWxFlyViewer.h"
+#include "Inventor/Wx/editors/SoWxColorEditor.h"
 
 #include "Inventor/Wx/SoWxInternal.h"
 
@@ -139,6 +140,7 @@ void  SoWxComponent::initClasses(void) {
     SoWxComponent::initClass();
     SoWxGLWidget::initClass();
     SoWxRenderArea::initClass();
+    SoWxColorEditor::initClass();
     SoWxViewer::initClass();
     SoWxExaminerViewer::initClass();
     SoWxPlaneViewer::initClass();
@@ -224,9 +226,12 @@ SoWxComponent::show(void) {
                                PRIVATE(this)->storesize[1]);
     }
 
-    // only parent has power for setting the correct size
-    PRIVATE(this)->parent->SetClientSize(PRIVATE(this)->storesize[0],
-                                         PRIVATE(this)->storesize[1]);
+    // only parent has power for setting the correct size; no size set
+    // (an embedded component): leave the parent as it is
+    if (PRIVATE(this)->storesize[0] > 0 && PRIVATE(this)->storesize[1] > 0) {
+        PRIVATE(this)->parent->SetClientSize(PRIVATE(this)->storesize[0],
+                                             PRIVATE(this)->storesize[1]);
+    }
 
     if (SOWXCOMP_RESIZE_DEBUG) {  // debug
         SoDebugError::postInfo("SoWxComponent::show-2",

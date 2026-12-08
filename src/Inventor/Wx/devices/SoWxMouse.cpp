@@ -40,6 +40,7 @@
 
 #include <Inventor/Wx/devices/SoWxMouse.h>
 #include "Inventor/Wx/devices/SoGuiMouseP.h"
+#include "SoWxDeviceP.h"
 #include "sowxdefs.h"
 
 #include <wx/window.h>
@@ -160,6 +161,7 @@ const SoEvent * SoWxMouse::translateEvent(wxEvent& event) {
         double scale = 1.0;
         wxWindow * window = dynamic_cast<wxWindow *>(mouse_event->GetEventObject());
         if (window) scale = window->GetContentScaleFactor();
+        SoWxPointer::setLastPosition(window, mouse_event->GetX(), mouse_event->GetY());
         this->setEventPosition(conv,
                                (int) (mouse_event->GetX() * scale),
                                (int) (mouse_event->GetY() * scale));

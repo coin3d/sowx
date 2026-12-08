@@ -41,5 +41,19 @@ public:
     SbVec2s widgetsize;
 };
 
+class wxWindow;
+
+// Position of the last mouse event received by a window, in window
+// coordinates (not scaled). The key events take their position from it:
+// wxKeyEvent::GetX()/GetY() ask the windowing system for the pointer
+// position (wxGetMousePosition()), which crashes in GDK when there is no
+// pointer (Wayland compositor without seat) and is not reliable on Wayland.
+// The window is only compared, never dereferenced.
+namespace SoWxPointer {
+    void setLastPosition(const wxWindow * window, int x, int y);
+    // false (and 0, 0) if no mouse event was received by the window
+    bool getLastPosition(const wxWindow * window, int & x, int & y);
+}
+
 
 #endif //SOWX_SOWXDEVICEP_H

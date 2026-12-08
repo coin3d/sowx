@@ -31,3 +31,25 @@ leak:libatk
 # the GL area is destroyed (the GL objects themselves are freed by the
 # driver with the context). 40 bytes for each destroyed GL area.
 leak:SoGLRenderCache::open
+# Coin 4.0: the per-context GL glue (cc_glglue_instance) is never freed,
+# SoContextHandler::destructingContext() only removes it from its
+# dictionary (BUGS.txt). With the offscreen rendering of SoWx
+# (SoWxOffscreen.cpp) one more instance per SoOffscreenRenderer context.
+leak:cc_glglue_instance
+# sogui (src/Inventor/Wx/common/nodes/SceneTexture2.cpp.in): the destructor
+# of SoGuiSceneTexture2 does not delete its private data (40 bytes per
+# node). To be fixed upstream in coin3d/sogui.
+leak:SoGuiSceneTexture2::SoGuiSceneTexture2
+# sogui (src/Inventor/Wx/common/nodes/ColorEditor.cpp.in): the private part
+# of SoGuiColorEditor does not unref its scene (sliders, textures, sensors).
+# SoWxColorEditor creates the node only for getEditor() (material editor).
+# To be fixed upstream in coin3d/sogui.
+leak:SoGuiColorEditor::SoGuiColorEditor
+# Coin 4.0: the display list of a texture (SoGLImage) is freed only when
+# its GL context is destroyed, which Coin never sees for a context of
+# wxWidgets (TestSoWxOffscreen draws a SoGuiSceneTexture2 on screen).
+leak:SoGLImageP::createGLDisplayList
+# wxWidgets 3.2: when wxApp::Initialize() fails (wxGTK without a display,
+# test_sowx_nodisplay) the stock lists it has already allocated are never
+# freed. On a successful start wxEntryCleanup() frees them.
+leak:wxInitializeStockLists

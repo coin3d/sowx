@@ -30,86 +30,525 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
+
+/*!
+  \class SoWxDirectionalLightEditor SoWxDirectionalLightEditor.h Inventor/Wx/SoWxDirectionalLightEditor.h
+  \brief Component to edit a directional light.
+
+  The window holds a preview (a lit sphere and an arrow showing where the
+  light comes from: drag the arrow to change the direction), a slider for
+  the intensity and a button that opens a SoWxColorEditor for the color.
+
+  Same API and behaviour as SoXtDirectionalLightEditor of SGI Open
+  Inventor, except the Edit menu: Copy and Paste need SoWxClipboard, which
+  is not implemented yet.
+*/
+
 #include "Inventor/Wx/SoWxDirectionalLightEditor.h"
 
 #include "sowxdefs.h"
+#include "Inventor/Wx/SoWxRenderArea.h"
+#include "Inventor/Wx/editors/SoWxColorEditor.h"
 
+#include <Inventor/actions/SoSearchAction.h>
+#include <Inventor/draggers/SoDragger.h>
+#include <Inventor/errors/SoDebugError.h>
+#include <Inventor/lists/SoCallbackList.h>
+#include <Inventor/manips/SoDirectionalLightManip.h>
+#include <Inventor/nodes/SoBaseColor.h>
+#include <Inventor/nodes/SoComplexity.h>
+#include <Inventor/nodes/SoCone.h>
+#include <Inventor/nodes/SoCylinder.h>
 #include <Inventor/nodes/SoDirectionalLight.h>
+#include <Inventor/nodes/SoEnvironment.h>
+#include <Inventor/nodes/SoLightModel.h>
+#include <Inventor/nodes/SoMaterial.h>
+#include <Inventor/nodes/SoPerspectiveCamera.h>
+#include <Inventor/nodes/SoSeparator.h>
+#include <Inventor/nodes/SoSphere.h>
+#include <Inventor/nodes/SoTransform.h>
+#include <Inventor/sensors/SoNodeSensor.h>
+
+#include <wx/button.h>
+#include <wx/panel.h>
+#include <wx/sizer.h>
+#include <wx/slider.h>
+#include <wx/stattext.h>
+
+#include <cmath>
+#include <cstdio>
 
 SOWX_OBJECT_SOURCE(SoWxDirectionalLightEditor);
 
-SoWxDirectionalLightEditor::SoWxDirectionalLightEditor(wxWindow *parent, const char *const name, SbBool embed)
-        : SoWxComponent(parent, name, embed) {
+// Kept for compatibility with the SoXt API: the arrow is built in code.
+char * SoWxDirectionalLightEditor::geomBuffer = NULL;
 
+namespace {
+
+    const short DEFAULT_WIDTH = 220;
+    const short DEFAULT_HEIGHT = 280;
+
+    // intensity slider: [0, 1] in steps of 0.01
+    const int INTENSITY_STEPS = 100;
+
+    SoSeparator *
+    makeArrowPart(SoNode * shape, float sx, float sy, float sz, float z) {
+        SoSeparator * sep = new SoSeparator;
+        SoTransform * xf = new SoTransform;
+        xf->scaleFactor.setValue(sx, sy, sz);
+        // cones and cylinders are along +Y: turn them to -Z, the default
+        // direction of a directional light
+        xf->rotation.setValue(SbVec3f(1, 0, 0), float(-M_PI / 2.0));
+        xf->translation.setValue(0, 0, z);
+        sep->addChild(xf);
+        sep->addChild(shape);
+        return sep;
+    }
+
+    // Arrow that shows where the light comes from: shaft and tip in front
+    // of the sphere (on +Z), pointing to it, and a small tail behind it.
+    SoSeparator *
+    makeArrow(const SbColor & color) {
+        SoSeparator * arrow = new SoSeparator;
+        SoLightModel * model = new SoLightModel;
+        model->model = SoLightModel::BASE_COLOR;
+        SoBaseColor * base = new SoBaseColor;
+        base->rgb.setValue(color);
+        arrow->addChild(model);
+        arrow->addChild(base);
+        arrow->addChild(makeArrowPart(new SoCone, 0.2f, 0.2f, 0.2f, 1.2f));
+        arrow->addChild(makeArrowPart(new SoCylinder, 0.08f, 0.3f, 0.08f, 1.7f));
+        arrow->addChild(makeArrowPart(new SoCone, 0.1f, 0.1f, 0.1f, -1.1f));
+        return arrow;
+    }
+
+} // namespace
+
+/*!
+  Public constructor: builds the component now.
+*/
+SoWxDirectionalLightEditor::SoWxDirectionalLightEditor(wxWindow * parent,
+                                                       const char * const name,
+                                                       SbBool embed)
+        : SoWxComponent(parent, name, embed) {
+    this->constructor(TRUE);
 }
 
-SoWxDirectionalLightEditor::SoWxDirectionalLightEditor(wxWindow */*parent*/, const char *const /*name*/, SbBool /*embed*/,
-                                                       SbBool /*build*/) {
-    SOWX_STUB();
+/*!
+  Protected constructor: subclasses decide when to build the widget.
+*/
+SoWxDirectionalLightEditor::SoWxDirectionalLightEditor(wxWindow * parent,
+                                                       const char * const name,
+                                                       SbBool embed,
+                                                       SbBool build)
+        : SoWxComponent(parent, name, embed) {
+    this->constructor(build);
+}
+
+void
+SoWxDirectionalLightEditor::constructor(SbBool build) {
+    this->setClassName("SoWxDirectionalLightEditor");
+    this->addVisibilityChangeCallback(SoWxDirectionalLightEditor::visibilityChangeCB, this);
+
+    this->dirLight = NULL;
+    this->cameraToWatch = NULL;
+    this->clipboard = NULL;
+    this->colorEditor = NULL;
+    this->intensitySlider = NULL;
+    this->intensityValue = NULL;
+    this->renderArea = NULL;
+    this->ignoreCallback = FALSE;
+    this->colorEditorVisible = FALSE;
+    this->callbackList = new SoCallbackList;
+
+    // Local light, edited with a manipulator: only the rotator is used, with
+    // an arrow as geometry; the translator parts are emptied.
+    this->dirLightManip = new SoDirectionalLightManip;
+    this->dirLightManip->ref();
+    SoDragger * dragger = this->dirLightManip->getDragger();
+    dragger->setPart("rotator.rotator", makeArrow(SbColor(0.6f, 0.6f, 0.6f)));
+    dragger->setPart("rotator.rotatorActive", makeArrow(SbColor(0.9f, 0.9f, 0.0f)));
+    static const char * const emptied[] = {
+        "rotator.feedback", "rotator.feedbackActive",
+        "translator.xTranslator.translator", "translator.xTranslator.translatorActive",
+        "translator.yTranslator.translator", "translator.yTranslator.translatorActive",
+        "translator.zTranslator.translator", "translator.zTranslator.translatorActive",
+        "translator.xyTranslator.translator", "translator.xyTranslator.translatorActive",
+        "translator.xzTranslator.translator", "translator.xzTranslator.translatorActive",
+        "translator.yzTranslator.translator", "translator.yzTranslator.translatorActive",
+        NULL
+    };
+    // one empty node per part: Coin refuses the same node twice under one
+    // switch
+    for (int i = 0; emptied[i]; i++) {
+        dragger->setPart(emptied[i], new SoSeparator);
+    }
+    dragger->addValueChangedCallback(SoWxDirectionalLightEditor::dirLightManipCB, this);
+
+    // the sensors tell when someone else changes the light or the camera
+    // of its scene
+    this->lightSensor = new SoNodeSensor(SoWxDirectionalLightEditor::lightSensorCB, this);
+    this->cameraSensor = new SoNodeSensor(SoWxDirectionalLightEditor::cameraSensorCB, this);
+
+    // Local scene: camera, light (the manip) and a lit sphere
+    this->root = new SoSeparator;
+    this->root->ref();
+    this->myCamera = new SoPerspectiveCamera;
+    this->litStuff = new SoSeparator;
+
+    SoEnvironment * environment = new SoEnvironment;
+    environment->ambientColor.setValue(1.0f, 1.0f, 1.0f);
+    environment->ambientIntensity.setValue(0.5f);
+    SoMaterial * material = new SoMaterial;
+    material->ambientColor.setValue(0.2f, 0.2f, 0.2f);
+    material->diffuseColor.setValue(0.55f, 0.55f, 0.55f);
+    material->specularColor.setValue(0.7f, 0.7f, 0.7f);
+    material->shininess.setValue(1.0f);
+    SoComplexity * complexity = new SoComplexity;
+    complexity->value.setValue(0.6f);
+
+    this->litStuff->addChild(environment);
+    this->litStuff->addChild(material);
+    this->litStuff->addChild(complexity);
+    this->litStuff->addChild(new SoSphere);
+
+    this->root->addChild(this->myCamera);
+    this->root->addChild(this->dirLightManip);
+    this->root->addChild(this->litStuff);
+
+    if (build) {
+        wxWindow * w = this->buildWidget(this->getParentWidget());
+        this->setBaseWidget(w);
+        this->setSize(SbVec2s(DEFAULT_WIDTH, DEFAULT_HEIGHT));
+    }
 }
 
 SoWxDirectionalLightEditor::~SoWxDirectionalLightEditor() {
-
+    this->detach();
+    delete this->colorEditor;
+    delete this->renderArea;
+    delete this->lightSensor;
+    delete this->cameraSensor;
+    delete this->callbackList;
+    this->root->unref();
+    this->dirLightManip->unref();
 }
 
+/*!
+  Builds the editor: Color button on top, the preview in the middle and the
+  intensity slider at the bottom.
+*/
+wxWindow *
+SoWxDirectionalLightEditor::buildWidget(wxWindow * parent) {
+    wxPanel * form = new wxPanel(parent, wxID_ANY);
+    form->SetName(this->getWidgetName());
+    wxBoxSizer * sizer = new wxBoxSizer(wxVERTICAL);
 
-void SoWxDirectionalLightEditor::attach(SoPath * /*pathToLight*/) {
-    SOWX_STUB();
+    wxButton * colorButton = new wxButton(form, wxID_ANY, "Color...");
+    colorButton->Bind(wxEVT_BUTTON, &SoWxDirectionalLightEditor::onColorButton, this);
+    sizer->Add(colorButton, 0, wxALL, 2);
+
+    // The render area replaces the sizer of its parent: give it a panel.
+    wxPanel * previewPanel = new wxPanel(form, wxID_ANY);
+    sizer->Add(previewPanel, 1, wxEXPAND);
+    this->renderArea = new SoWxRenderArea(previewPanel);
+    this->renderArea->setSceneGraph(this->root);
+    this->myCamera->viewAll(this->litStuff,
+                            SbViewportRegion(DEFAULT_WIDTH, DEFAULT_WIDTH), 2.0f);
+
+    wxBoxSizer * intensitySizer = new wxBoxSizer(wxHORIZONTAL);
+    intensitySizer->Add(new wxStaticText(form, wxID_ANY, "Inten"),
+                        0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 4);
+    this->intensitySlider = new wxSlider(form, wxID_ANY, 0, 0, INTENSITY_STEPS);
+    this->intensitySlider->Bind(wxEVT_SLIDER, &SoWxDirectionalLightEditor::onIntensity, this);
+    intensitySizer->Add(this->intensitySlider, 1, wxEXPAND);
+    this->intensityValue = new wxStaticText(form, wxID_ANY, "1.00",
+                                            wxDefaultPosition, wxDefaultSize,
+                                            wxALIGN_RIGHT | wxST_NO_AUTORESIZE);
+    intensitySizer->Add(this->intensityValue, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 4);
+    sizer->Add(intensitySizer, 0, wxEXPAND | wxALL, 2);
+
+    form->SetSizer(sizer);
+
+    this->renderArea->show();
+    this->updateLocalComponents();
+    return form;
 }
 
-void SoWxDirectionalLightEditor::detach() {
-    SOWX_STUB();
-}
+/*!
+  Attaches the editor to the directional light at the tail of \a pathToLight.
+  If the path contains a camera, the preview follows its orientation.
+*/
+void
+SoWxDirectionalLightEditor::attach(SoPath * pathToLight) {
+    this->detach();
+    if (pathToLight == NULL) return;
 
-SbBool SoWxDirectionalLightEditor::isAttached() {
-    SOWX_STUB();
-    return 0;
-}
+    pathToLight->ref();
+    SoNode * tail = ((SoFullPath *) pathToLight)->getTail();
+    if (tail->isOfType(SoDirectionalLight::getClassTypeId())) {
+        this->dirLight = (SoDirectionalLight *) tail;
+        this->dirLight->ref();
 
-void SoWxDirectionalLightEditor::setLight(const SoDirectionalLight & /*newLight*/) {
-    SOWX_STUB();
-}
+        this->ignoreCallback = TRUE;
+        this->copyLight(this->dirLightManip, this->dirLight);
+        this->ignoreCallback = FALSE;
 
-const SoDirectionalLight &SoWxDirectionalLightEditor::getLight() const {
-    SOWX_STUB();
-    // not implemented: return a valid default light
-    static SoDirectionalLight * light = NULL;
-    if (!light) {
-        light = new SoDirectionalLight;
-        light->ref();
+        SoSearchAction search;
+        search.setType(SoCamera::getClassTypeId());
+        search.apply(pathToLight);
+        if (search.getPath() != NULL) {
+            this->cameraToWatch = (SoCamera *) ((SoFullPath *) search.getPath())->getTail();
+            this->cameraToWatch->ref();
+            SoWxDirectionalLightEditor::cameraSensorCB(this, NULL);
+        }
+        else {
+            this->myCamera->orientation.setValue(0, 0, 0, 1);
+            this->myCamera->position.setValue(0, 0, 0);
+            this->myCamera->viewAll(this->litStuff,
+                                    SbViewportRegion(DEFAULT_WIDTH, DEFAULT_WIDTH), 2.0f);
+        }
+
+        if (this->isVisible()) this->activate();
+        else this->updateLocalComponents();
     }
-    return (*light);
+#if SOWX_DEBUG
+    else {
+        SoDebugError::postWarning("SoWxDirectionalLightEditor::attach",
+                                  "the tail of the path is not a directional light");
+    }
+#endif
+    pathToLight->unref();
 }
 
-void SoWxDirectionalLightEditor::addLightChangedCallback(SoWxDirectionalLightEditorCB * /*f*/, void * /*userData*/) {
-    SOWX_STUB();
+void
+SoWxDirectionalLightEditor::detach(void) {
+    if (!this->isAttached()) return;
+    this->deactivate();
+    if (this->cameraToWatch != NULL) {
+        this->cameraToWatch->unref();
+        this->cameraToWatch = NULL;
+    }
+    this->dirLight->unref();
+    this->dirLight = NULL;
 }
 
-void SoWxDirectionalLightEditor::removeLightChangedCallback(SoWxDirectionalLightEditorCB * /*f*/, void * /*userData*/) {
-    SOWX_STUB();
+SbBool
+SoWxDirectionalLightEditor::isAttached(void) {
+    return (this->dirLight != NULL);
 }
 
-void SoWxDirectionalLightEditor::show() {
-    SOWX_STUB();
+/*!
+  Sets the values of the edited light (and of the attached one) and
+  invokes the light changed callbacks.
+*/
+void
+SoWxDirectionalLightEditor::setLight(const SoDirectionalLight & newLight) {
+    if (this->dirLight != NULL) {
+        this->lightSensor->detach();
+        this->copyLight(this->dirLight, &newLight);
+        if (this->isVisible()) this->lightSensor->attach(this->dirLight);
+    }
+    this->ignoreCallback = TRUE;
+    this->copyLight(this->dirLightManip, &newLight);
+    this->ignoreCallback = FALSE;
+    this->updateLocalComponents();
+    this->invokeCallbacks();
 }
 
-void SoWxDirectionalLightEditor::hide() {
-    SOWX_STUB();
+/*!
+  Returns the light being edited (the local copy).
+*/
+const SoDirectionalLight &
+SoWxDirectionalLightEditor::getLight(void) const {
+    return (*this->dirLightManip);
 }
 
-
-const char *SoWxDirectionalLightEditor::getDefaultWidgetName(void) const {
-    SOWX_STUB();
-    return ("");
+void
+SoWxDirectionalLightEditor::addLightChangedCallback(SoWxDirectionalLightEditorCB * f,
+                                                    void * userData) {
+    this->callbackList->addCallback((SoCallbackListCB *) f, userData);
 }
 
-const char *SoWxDirectionalLightEditor::getDefaultTitle(void) const {
-    SOWX_STUB();
-    return ("");
+void
+SoWxDirectionalLightEditor::removeLightChangedCallback(SoWxDirectionalLightEditorCB * f,
+                                                       void * userData) {
+    this->callbackList->removeCallback((SoCallbackListCB *) f, userData);
 }
 
-const char *SoWxDirectionalLightEditor::getDefaultIconTitle(void) const {
-    SOWX_STUB();
-    return ("");
+void
+SoWxDirectionalLightEditor::show(void) {
+    SoWxComponent::show();
+    if (this->colorEditor != NULL && this->colorEditorVisible)
+        this->colorEditor->show();
 }
 
+void
+SoWxDirectionalLightEditor::hide(void) {
+    SoWxComponent::hide();
+    if (this->colorEditor != NULL)
+        this->colorEditor->hide();
+}
+
+void
+SoWxDirectionalLightEditor::copyLight(SoDirectionalLight * dst,
+                                      const SoDirectionalLight * src) {
+    dst->color.setValue(src->color.getValue());
+    dst->intensity.setValue(src->intensity.getValue());
+    dst->direction.setValue(src->direction.getValue());
+}
+
+/*!
+  Updates the intensity slider and the color editor from the local light.
+*/
+void
+SoWxDirectionalLightEditor::updateLocalComponents(void) {
+    this->ignoreCallback = TRUE;
+    if (this->intensitySlider != NULL) {
+        const float intensity = this->dirLightManip->intensity.getValue();
+        this->intensitySlider->SetValue(int(intensity * INTENSITY_STEPS + 0.5f));
+        this->updateIntensityLabel();
+    }
+    if (this->colorEditor != NULL) {
+        this->colorEditor->setColor(this->dirLightManip->color.getValue());
+    }
+    this->ignoreCallback = FALSE;
+}
+
+void
+SoWxDirectionalLightEditor::updateIntensityLabel(void) {
+    if (this->intensityValue == NULL) return;
+    char text[16];
+    snprintf(text, sizeof(text), "%.2f", this->dirLightManip->intensity.getValue());
+    this->intensityValue->SetLabel(text);
+}
+
+void
+SoWxDirectionalLightEditor::invokeCallbacks(void) {
+    this->callbackList->invokeCallbacks(this->dirLightManip);
+}
+
+// The sensors are attached only while the editor is visible.
+void
+SoWxDirectionalLightEditor::activate(void) {
+    this->updateLocalComponents();
+    if (this->dirLight == NULL) return;
+    if (this->lightSensor->getAttachedNode() == NULL)
+        this->lightSensor->attach(this->dirLight);
+    if (this->cameraToWatch != NULL) {
+        SoWxDirectionalLightEditor::cameraSensorCB(this, NULL);
+        if (this->cameraSensor->getAttachedNode() == NULL)
+            this->cameraSensor->attach(this->cameraToWatch);
+    }
+}
+
+void
+SoWxDirectionalLightEditor::deactivate(void) {
+    this->lightSensor->detach();
+    this->cameraSensor->detach();
+}
+
+void
+SoWxDirectionalLightEditor::onIntensity(wxCommandEvent & event) {
+    if (this->ignoreCallback) return;
+    const float intensity = float(event.GetInt()) / INTENSITY_STEPS;
+    if (this->dirLight != NULL) {
+        this->lightSensor->detach();
+        this->dirLight->intensity.setValue(intensity);
+        this->lightSensor->attach(this->dirLight);
+    }
+    this->ignoreCallback = TRUE;
+    this->dirLightManip->intensity.setValue(intensity);
+    this->ignoreCallback = FALSE;
+    this->updateIntensityLabel();
+    this->invokeCallbacks();
+}
+
+void
+SoWxDirectionalLightEditor::onColorButton(wxCommandEvent & /*event*/) {
+    if (this->colorEditor == NULL) {
+        // in its own window
+        this->colorEditor = new SoWxColorEditor(NULL, NULL, FALSE);
+        this->colorEditor->setTitle("Directional Light Color");
+        this->colorEditor->setCurrentSliders(SoWxColorEditor::RGB_V);
+        this->ignoreCallback = TRUE;
+        this->colorEditor->setColor(this->dirLightManip->color.getValue());
+        this->ignoreCallback = FALSE;
+        this->colorEditor->addColorChangedCallback(
+                SoWxDirectionalLightEditor::colorEditorCB, this);
+    }
+    this->colorEditorVisible = TRUE;
+    this->colorEditor->show();
+}
+
+void
+SoWxDirectionalLightEditor::colorEditorCB(void * user, const SbColor * color) {
+    SoWxDirectionalLightEditor * editor = (SoWxDirectionalLightEditor *) user;
+    if (editor->ignoreCallback) return;
+    if (editor->dirLight != NULL) {
+        editor->lightSensor->detach();
+        editor->dirLight->color.setValue(*color);
+        editor->lightSensor->attach(editor->dirLight);
+    }
+    editor->ignoreCallback = TRUE;
+    editor->dirLightManip->color.setValue(*color);
+    editor->ignoreCallback = FALSE;
+    editor->invokeCallbacks();
+}
+
+// The light was changed by someone else: update the local copy.
+void
+SoWxDirectionalLightEditor::lightSensorCB(void * user, SoSensor *) {
+    SoWxDirectionalLightEditor * editor = (SoWxDirectionalLightEditor *) user;
+    if (editor->dirLight == NULL || !editor->isVisible()) return;
+    editor->ignoreCallback = TRUE;
+    editor->copyLight(editor->dirLightManip, editor->dirLight);
+    editor->ignoreCallback = FALSE;
+    editor->updateLocalComponents();
+    editor->invokeCallbacks();
+}
+
+// Keep the preview oriented as the camera of the light's scene.
+void
+SoWxDirectionalLightEditor::cameraSensorCB(void * user, SoSensor *) {
+    SoWxDirectionalLightEditor * editor = (SoWxDirectionalLightEditor *) user;
+    if (editor->cameraToWatch == NULL) return;
+    editor->myCamera->orientation.setValue(editor->cameraToWatch->orientation.getValue());
+    editor->myCamera->viewAll(editor->litStuff,
+                              SbViewportRegion(DEFAULT_WIDTH, DEFAULT_WIDTH), 2.0f);
+}
+
+// The arrow was dragged: update the attached light.
+void
+SoWxDirectionalLightEditor::dirLightManipCB(void * user, SoDragger *) {
+    SoWxDirectionalLightEditor * editor = (SoWxDirectionalLightEditor *) user;
+    if (editor->ignoreCallback) return;
+    if (editor->dirLight != NULL) {
+        editor->lightSensor->detach();
+        editor->dirLight->direction.setValue(editor->dirLightManip->direction.getValue());
+        editor->lightSensor->attach(editor->dirLight);
+    }
+    editor->invokeCallbacks();
+}
+
+void
+SoWxDirectionalLightEditor::visibilityChangeCB(void * user, SbBool visible) {
+    SoWxDirectionalLightEditor * editor = (SoWxDirectionalLightEditor *) user;
+    if (visible) editor->activate();
+    else editor->deactivate();
+}
+
+const char *
+SoWxDirectionalLightEditor::getDefaultWidgetName(void) const {
+    return "SoWxDirectionalLightEditor";
+}
+
+const char *
+SoWxDirectionalLightEditor::getDefaultTitle(void) const {
+    return "Dir Light Editor";
+}
+
+const char *
+SoWxDirectionalLightEditor::getDefaultIconTitle(void) const {
+    return "Dir Light Ed";
+}

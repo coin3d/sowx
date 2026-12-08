@@ -1,3 +1,45 @@
+SoWx (unreleased):
+* new:
+  - SoWxDirectionalLightEditor implemented (it was a stub): preview with
+    a draggable arrow for the direction, intensity slider, color editor;
+    copy and paste of the light are not available yet
+  - test-code: Mentor 10.8, 14.2, 16.2 and 16.4, Toolmaker SceneTumble,
+    spaceball sample; test-code/todo with the examples of the SoXt classes
+    not implemented yet (SOWX_BUILD_TODO_EXAMPLES)
+  - SoWxColorEditor made of native wxWidgets controls (it drew its
+    sliders with Coin in a render area): color swatch, R G B H S V sliders
+    with numeric fields, slider sets, WYSIWYG, Continuous/Accept and the
+    color dialog of the platform ("Pick..."). Same API, but it derives
+    from SoWxComponent (as SoXtColorEditor), not SoWxRenderArea. It can
+    be embedded in a window of the application (parent and embed TRUE);
+    test-code/components/coloreditor_embedded
+* changes:
+  - SoWxColorEditor starts with CONTINUOUS (SGI), invokes the color
+    changed callbacks also when not attached, and setColor() does not
+    invoke them
+  - SOWX_BUILD_EGL is AUTO by default: EGL is used when wxWidgets has
+    the EGL OpenGL canvas (native Wayland); Coin built with EGL is
+    detected
+  - Dockerfile: Ubuntu 26.04, latest wxWidgets and Coin built with EGL;
+    the tests and some examples run on Wayland (Weston) and X11 (Xvfb)
+* bugfixes:
+  - Key events crashed in GDK on a Wayland compositor without pointer, and
+    had an unreliable position on Wayland: wxKeyEvent::GetX()/GetY() query
+    the global pointer position. The position of the last mouse event in
+    the same window is used instead
+  - wxWidgets 3.3: the EGL canvas is detected (wxHAS_EGL), and the test
+    suite compiles (wxWindowList::Find() returns an iterator)
+  - GL areas placed by a sizer (e.g. the preview of the directional light
+    editor) used their default size, 400x400, as viewport until resized:
+    the scene was cut and off center
+  - SoWxComponent::show() no longer resizes the parent of an embedded
+    component that has no size set
+  - Off-screen rendering with Coin (SoOffscreenRenderer, the material
+    editor preview): SoWx renders into a framebuffer object of its own GL
+    context instead of the Coin GLX pbuffer, so the preview sphere is drawn
+    and the "render buffer is null" warning is gone (not on Windows; set
+    SOWX_OFFSCREEN=native to use the Coin context)
+
 SoWx 0.3.0 (2026-12-08):
 * new:
   - Window titles show the program name only, not its full path
@@ -57,6 +99,11 @@ SoWx 0.3.0 (2026-12-08):
   - Windows (MSVC): the tests did not compile, <winsock.h> and
     <winsock2.h> in the same translation unit (C2375); the tests and
     examples are built with WIN32_LEAN_AND_MEAN
+  - SoWx::init() without a display (wxEntryStart() failing) crashed: it
+    now reports an error and returns NULL, and can be called again;
+    getTopLevelWidget() returns NULL when there is no wxApp
+  - SOWX_BUILD_EGL requested an OpenGL ES 2 context (WX_GL_ES2), which
+    Coin cannot use: it now uses the desktop OpenGL of EGL
   - README: dependencies for Ubuntu 24.04 (libcoin-dev, no freeglut),
     bounded parallel builds
 

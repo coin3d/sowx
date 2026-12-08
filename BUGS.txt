@@ -10,12 +10,12 @@ Known issues
   examiner viewer). Pass a dedicated wxPanel as parent to keep the
   application layout. (REVIEW_PLAN.txt P1-1)
 
-* Material editor (test-code/components/materialeditor, Mentor
-  16.3.AttachEditor): off-screen rendering does not work with Coin, so
-  the preview sphere is not drawn. With SGI Open Inventor the material
-  and color editors do not work.
-
-* SoWxMaterialList is compiled but empty: its header is not generated.
+* Material editor (test-code/components/materialeditor, Mentor 14.2 and
+  16.3): with Coin the preview is drawn through SoWxOffscreen, an FBO in a
+  wxGLContext of SoWx. It needs a SoWxGLArea already shown on screen: before
+  that, and on Windows, Coin's own off-screen context is used, which may
+  give "render buffer is null" and no sphere. With SGI Open Inventor the
+  material and color editors do not work.
 
 * Overlay planes are not supported: the overlay methods of the viewers
   are no-ops.
@@ -50,10 +50,28 @@ Known issues
   - test_egl: wxWidgets asserts "wxGLAttributes object is empty" in
     InitXVisualInfo() (glx11.cpp).
 
+* test-code: the examples do not check the value returned by
+  SoWx::init(): without a display (or with GDK_BACKEND=wayland and a
+  GLX-only wxWidgets) it returns NULL and the example crashes.
 
 * SoWxMaterialList is declared in the installed header
   Inventor/Wx/SoWxMaterialList.h but not implemented: using it fails at
   link time.
+
+* Wayland: the wxWidgets packages of Ubuntu (libwxgtk-gl3.2) build the
+  OpenGL canvas with GLX only and restrict GTK to its X11 backend: SoWx
+  runs through XWayland, and with GDK_BACKEND=wayland wxWidgets cannot
+  be initialized. Native Wayland needs wxWidgets built with the EGL
+  canvas (wxUSE_GLCANVAS_EGL in 3.2, wxHAS_EGL in 3.3) and Coin built
+  with EGL: verified with wxWidgets 3.3.4 and Coin 4.0.10 on Weston
+  (Dockerfile: all the tests pass).
+  - Coin prints "eglglue_init(): Couldn't initialize EGL" when there is
+    no X server: it opens its own EGL display with eglGetDisplay(
+    EGL_DEFAULT_DISPLAY), which Mesa resolves to X11. Harmless: Coin
+    takes the GL information from the current context, and the off-screen
+    rendering goes through SoWxOffscreen. EGL_PLATFORM=wayland avoids it.
+  - On Wayland the windows cannot be placed by the application and the
+    secondary windows (editors) show an empty title.
 
 * Packaging:
   - The Debian packages get the build number from `git describe --tags`:

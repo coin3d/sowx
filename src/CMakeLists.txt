@@ -17,8 +17,16 @@ if(SO${GUI}_USE_OIV)
   set(thirdparty_SRCS thirdparty/Inventor/C/threads/mutex.cpp)
 endif()
 
+# SoWxColorEditor: native wx implementation instead of the one of sogui
+# (common/editors/SoGuiColorEditor.*.in, a Coin scene in a render area).
+# The header is copied over the generated one, which is where the other
+# headers and the installation expect it; the generated source is not built.
+configure_file(Inventor/${Gui}/editors/So${Gui}ColorEditor.h
+               ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/editors/So${Gui}ColorEditor.h COPYONLY)
+
 file(GLOB_RECURSE COMMON_HDRS ${CMAKE_CURRENT_BINARY_DIR}/*.h)
 file(GLOB_RECURSE COMMON_SRCS ${CMAKE_CURRENT_BINARY_DIR}/*.cpp)
+list(REMOVE_ITEM COMMON_SRCS ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/editors/So${Gui}ColorEditor.cpp)
 
 set(HDRS
   Inventor/${Gui}/So${Gui}Clipboard.h               # added
@@ -26,6 +34,7 @@ set(HDRS
   Inventor/${Gui}/So${Gui}DirectionalLightEditor.h  # added
   Inventor/${Gui}/So${Gui}GLWidgetP.h
   Inventor/${Gui}/So${Gui}Internal.h
+  Inventor/${Gui}/So${Gui}Offscreen.h               # added
   Inventor/${Gui}/So${Gui}GraphEditor.h             # added
   Inventor/${Gui}/devices/6DOFEvents.h
   Inventor/${Gui}/devices/So${Gui}DeviceP.h
@@ -56,7 +65,9 @@ set(SRCS
   Inventor/${Gui}/So${Gui}GLWidget.cpp
   Inventor/${Gui}/So${Gui}GLWidgetP.cpp #added
   Inventor/${Gui}/So${Gui}Internal.cpp #added
+  Inventor/${Gui}/So${Gui}Offscreen.cpp #added
   Inventor/${Gui}/So${Gui}GraphEditor.cpp             # added
+  Inventor/${Gui}/editors/So${Gui}ColorEditor.cpp    # added
   Inventor/${Gui}/devices/So${Gui}Device.cpp
   Inventor/${Gui}/devices/So${Gui}InputFocus.cpp
   Inventor/${Gui}/devices/So${Gui}Keyboard.cpp

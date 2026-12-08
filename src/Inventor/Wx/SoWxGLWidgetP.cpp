@@ -102,6 +102,18 @@ SoWxGLWidgetP::gl_exposed(wxCommandEvent&) {
 #endif
         PUBLIC(this)->waitForExpose = false; // Gets flipped from TRUE on first expose.
         PUBLIC(this)->setSize(PUBLIC(this)->getSize());
+        // The stored size is the one asked by the application (400x400 by
+        // default): a GL area placed by a sizer, e.g. inside an editor, can
+        // be smaller or larger. The viewport has to follow the canvas.
+        if (this->currentglarea) {
+            const wxSize size = this->currentglarea->GetClientSize();
+            if (size.GetWidth() > 0 && size.GetHeight() > 0) {
+                const double scale = this->currentglarea->GetContentScaleFactor();
+                this->glSize = SbVec2s((short) (size.GetWidth() * scale),
+                                       (short) (size.GetHeight() * scale));
+                this->wasresized = true;
+            }
+        }
     }
     if (this->wasresized) {
 #if SOWX_DEBUG
@@ -268,9 +280,6 @@ void SoWxGLWidgetP::initGLModes(int glmodes) {
     if(glmodes & SO_GL_STEREO) {
         gl_attributes.push_back(WX_GL_STEREO);
     }
-#ifdef USE_EGL
-    gl_attributes.push_back(WX_GL_ES2);
-#endif
     gl_attributes.push_back(0);
 }
 

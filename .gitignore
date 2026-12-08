@@ -38,3 +38,8 @@ build*
 
 # CI scripts (not build directories)
 !.github/scripts/build-and-test.*
+
+
+# Other
+REVIEW_PLAN.txt
+docker-out/

@@ -108,9 +108,15 @@ option(SO${GUI}_BUILD_DOCUMENTATION "Build and install API documentation (requir
 option(SO${GUI}_BUILD_AWESOME_DOCUMENTATION "Build and install API documentation in new modern style (requires Doxygen)." OFF)
 option(SO${GUI}_BUILD_TESTS "Build small test programs." OFF)
 option(SO${GUI}_BUILD_UNIT_TESTS "Build unit test." OFF)
+option(SO${GUI}_BUILD_TODO_EXAMPLES "Build the test-code examples of the SoXt classes not implemented yet (test-code/todo: they do not compile until the classes exist)." OFF)
 option(SO${GUI}_SANITIZE_ADDRESS "Add sanitize address options." OFF)
 option(SO${GUI}_USE_OIV "Use Open Inventor implementation." OFF)
-option(SO${GUI}_BUILD_EGL "Build for EGL on Linux when ON. Default is OFF." OFF)
+# EGL: the OpenGL canvas of wxWidgets made with EGL instead of GLX, needed
+# to run natively on Wayland. AUTO enables it when wxWidgets is built with
+# it (wxUSE_GLCANVAS_EGL in 3.2, wxHAS_EGL in 3.3); ON requires it.
+set(SO${GUI}_BUILD_EGL "AUTO" CACHE STRING
+    "Use the EGL OpenGL canvas of wxWidgets (native Wayland): AUTO, ON or OFF")
+set_property(CACHE SO${GUI}_BUILD_EGL PROPERTY STRINGS AUTO ON OFF)
 
 cmake_dependent_option(SO${GUI}_BUILD_INTERNAL_DOCUMENTATION "Document internal code not part of the API." OFF "SO${GUI}_BUILD_DOCUMENTATION" OFF)
 cmake_dependent_option(SO${GUI}_BUILD_DOC_MAN "Build So${Gui} man pages." OFF "SO${GUI}_BUILD_DOCUMENTATION" OFF)
@@ -158,9 +164,66 @@ find_package(OpenGL REQUIRED)
 find_package(wxWidgets REQUIRED gl core base propgrid)
 
 
-if(SO${GUI}_BUILD_EGL)
-  add_definitions(-DUSE_EGL=1)
+# ##########################################################################
+# EGL (native Wayland)
+# ##########################################################################
+# The canvas type (GLX or EGL) is decided when wxWidgets is built: SoWx can
+# only check it. Coin chooses between its GLX and EGL code at run time, from
+# the current context, if it was built with EGL (COIN_BUILD_EGL, Coin >= 4.0.1):
+# it then exports the eglglue_* functions.
+set(SO${GUI}_HAVE_EGL OFF)
+set(SO${GUI}_WX_HAS_EGL OFF)
+set(SO${GUI}_COIN_HAS_EGL OFF)
+if(UNIX AND NOT APPLE AND NOT SO${GUI}_BUILD_EGL STREQUAL "OFF")
+  set(CMAKE_REQUIRED_INCLUDES ${wxWidgets_INCLUDE_DIRS})
+  set(CMAKE_REQUIRED_DEFINITIONS)
+  foreach(def IN LISTS wxWidgets_DEFINITIONS)
+    list(APPEND CMAKE_REQUIRED_DEFINITIONS "-D${def}")
+  endforeach()
+  check_cxx_source_compiles("
+    #include <wx/defs.h>
+    #if !wxUSE_GLCANVAS
+    #error no OpenGL canvas
+    #endif
+    /* wxWidgets 3.2: wxUSE_GLCANVAS_EGL; 3.3: wxHAS_EGL */
+    #if !defined(wxHAS_EGL) && !(defined(wxUSE_GLCANVAS_EGL) && wxUSE_GLCANVAS_EGL)
+    #error no EGL canvas
+    #endif
+    int main() { return 0; }" SO${GUI}_WX_GLCANVAS_EGL)
+  unset(CMAKE_REQUIRED_DEFINITIONS)
+  unset(CMAKE_REQUIRED_INCLUDES)
+  if(SO${GUI}_WX_GLCANVAS_EGL)
+    set(SO${GUI}_WX_HAS_EGL ON)
+  endif()
+
+  if(NOT SO${GUI}_USE_OIV)
+    set(CMAKE_REQUIRED_LIBRARIES Coin::Coin)
+    check_cxx_source_compiles("
+      extern \"C\" void eglglue_cleanup(void);
+      int main() { void (*f)(void) = &eglglue_cleanup; return f ? 0 : 1; }"
+      SO${GUI}_COIN_EGLGLUE)
+    unset(CMAKE_REQUIRED_LIBRARIES)
+    if(SO${GUI}_COIN_EGLGLUE)
+      set(SO${GUI}_COIN_HAS_EGL ON)
+    endif()
+  endif()
+
+  if(SO${GUI}_WX_HAS_EGL)
+    set(SO${GUI}_HAVE_EGL ON)
+    add_definitions(-DUSE_EGL=1)
+    if(NOT SO${GUI}_COIN_HAS_EGL)
+      message(WARNING "wxWidgets uses EGL for its OpenGL canvas but Coin was "
+                      "built without EGL (COIN_BUILD_EGL): Coin will treat the "
+                      "EGL contexts as GLX ones. Use a Coin built with EGL.")
+    endif()
+  elseif(SO${GUI}_BUILD_EGL STREQUAL "ON")
+    message(FATAL_ERROR "SO${GUI}_BUILD_EGL=ON but wxWidgets has no EGL OpenGL "
+                        "canvas: build wxWidgets with wxUSE_GLCANVAS_EGL "
+                        "(./configure --enable-glcanvasegl, or CMake "
+                        "-DwxUSE_GLCANVAS_EGL=ON).")
+  endif()
 endif()
+message(STATUS "EGL: ${SO${GUI}_HAVE_EGL} (wxWidgets EGL canvas: ${SO${GUI}_WX_HAS_EGL}, Coin EGL: ${SO${GUI}_COIN_HAS_EGL})")
 # On Mac OS X, GLX is provided as a separate OpenGL implementation, different
 # from the standard OpenGL framework which provides support for GLUT and native
 # Mac OS X applications.

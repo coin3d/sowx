@@ -115,7 +115,7 @@ cmake -S . -B build -DSOWX_USE_OIV=ON
 | `SOWX_BUILD_AWESOME_DOCUMENTATION` | `OFF` | Build API documentation in a modern style (requires Doxygen). |
 | `SOWX_USE_CPACK` | `OFF` | Enable package generation (requires the `cpack.d` submodule). |
 | `SOWX_SANITIZE_ADDRESS` | `OFF` | Compile with AddressSanitizer. |
-| `SOWX_BUILD_EGL` | `OFF` | Use EGL instead of GLX on Linux. |
+| `SOWX_BUILD_EGL` | `AUTO` | EGL OpenGL canvas, needed to run natively on Wayland: `AUTO` uses it when wxWidgets is built with it (`wxUSE_GLCANVAS_EGL`), `ON` requires it, `OFF` ignores it. Coin should be built with EGL too (`COIN_BUILD_EGL`). |
 | `HAVE_SPACENAV_SUPPORT` | `ON` | Enable 3Dconnexion Space Navigator support. |
 | `SOWX_VERBOSE` | `OFF` | Verbose build output. |
 
@@ -199,7 +199,8 @@ Example programs live in [test-code/](test-code/) and are built with `-DSOWX_BUI
 Tests live in [testsuite/](testsuite/): Boost.Test unit tests (`test_sowx`, `test_sowx_devices`,
 `test_sowx_widgets`, `test_sowx_viewers`) and interactive viewer checks (`test_sowx_interactive`,
 run for the examiner, plane and stand-alone examiner viewers), which drive the viewers with
-synthetic mouse and keyboard events and check the camera. `test-code/widgets/glarea` is run
+synthetic mouse and keyboard events and check the camera. `test_sowx_nodisplay` checks that
+`SoWx::init()` fails cleanly without a display (wxGTK only). `test-code/widgets/glarea` is run
 as a test too.
 
 ```sh
@@ -218,15 +219,52 @@ that checks an installed SoWx can be used with `find_package(SoWx)`.
 
 ### Docker
 
-The [Dockerfile](./Dockerfile) builds and installs SoWx with its examples and tests in a clean
-Ubuntu 24.04 image (Coin is built from source), with the same script as the Linux CI job;
-running the container runs the tests on a virtual framebuffer:
+The [Dockerfile](./Dockerfile) tests SoWx in a clean Ubuntu 26.04 image, locally (the CI does
+not use it). It builds the latest wxWidgets (3.3.4) and Coin (4.0.10) from source with EGL,
+then builds, installs and checks SoWx with the same script as the Linux CI job
+([.github/scripts/build-and-test.sh](.github/scripts/build-and-test.sh)). Running the container
+runs the unit and interactive tests and five examples (examiner viewer, material editor, color
+editor, plane viewer, tripleview) twice: natively on Wayland, on a headless Weston compositor,
+and on X11, on Xvfb, both with Mesa software rendering. No display or GPU of the host is used.
+
+Requirements: Docker (on Ubuntu `sudo apt install docker.io docker-buildx`, then add yourself
+to the `docker` group: `sudo usermod -aG docker $USER` and log in again) and the submodules.
 
 ```sh
 git submodule update --init --recursive
-docker build -t sowx .
-docker run --rm sowx
+docker build -t sowx .                                  # about 20 minutes the first time
+docker run --rm -v "$PWD/docker-out:/out" sowx          # Wayland and X11
 ```
+
+The first build compiles wxWidgets and Coin; Docker caches those steps, so after a change to
+SoWx only SoWx is rebuilt. The container takes one argument:
+
+| Command | What it does |
+|---------|--------------|
+| `docker run --rm -v "$PWD/docker-out:/out" sowx` | tests and examples on Wayland, then on X11 (`all`) |
+| `docker run --rm -v "$PWD/docker-out:/out" sowx wayland` | Wayland (Weston) only |
+| `docker run --rm -v "$PWD/docker-out:/out" sowx x11` | X11 (Xvfb) only |
+| `docker run --rm -it sowx bash` | a shell in the image, to run anything by hand |
+
+The output ends with `== Result: OK` or `== Result: FAILED`, and the exit code is not zero if a
+test fails or an example stops early. `docker-out/wayland/` and `docker-out/x11/` receive the
+ctest log and one log per example; `docker-out/wayland/` also gets a screenshot per example
+(`examinerviewer.png`, `materialeditor.png`, ...), taken by Weston. The files belong to root:
+remove them with `sudo rm -rf docker-out` or from a container. Other versions can be tested
+with build arguments:
+
+```sh
+docker build -t sowx --build-arg WX_VERSION=3.2.9 --build-arg COIN_VERSION=4.0.9 .
+```
+
+#### Wayland
+
+On Wayland SoWx runs through XWayland unless wxWidgets is built with its EGL OpenGL canvas
+(`wxUSE_GLCANVAS_EGL` in 3.2, `wxHAS_EGL` in 3.3): the wxWidgets packages of Ubuntu use GLX
+only, and then GTK is limited to its X11 backend (`GDK_BACKEND=wayland` makes the
+initialization fail). With an EGL build of wxWidgets, and Coin built with EGL
+(`COIN_BUILD_EGL`), SoWx enables EGL by itself (`SOWX_BUILD_EGL=AUTO`) and runs natively on
+Wayland, as in the Docker image.
 
 ### Running the CI locally
 

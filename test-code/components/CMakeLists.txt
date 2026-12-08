@@ -1,5 +1,7 @@
 executable(coloreditor SOURCES coloreditor.cpp LIBS SoWx)
 
+executable(coloreditor_embedded SOURCES coloreditor_embedded.cpp LIBS SoWx)
+
 executable(materialeditor  SOURCES materialeditor.cpp LIBS SoWx)
 
 executable(renderarea SOURCES renderarea.cpp LIBS SoWx)

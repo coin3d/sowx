@@ -44,6 +44,7 @@
 #include <Inventor/events/SoLocation2Event.h>
 
 #include <wx/event.h>
+#include <wx/frame.h>
 
 BOOST_AUTO_TEST_SUITE(TestSoWxDevices)
 
@@ -122,6 +123,44 @@ BOOST_AUTO_TEST_CASE(shouldIgnoreNonKeyEvents) {
     BOOST_CHECK(keyboard.translateEvent(mouse) == NULL);
     wxKeyEvent unknown = makeKeyEvent(wxEVT_KEY_DOWN, 0);
     BOOST_CHECK(keyboard.translateEvent(unknown) == NULL);
+}
+
+// The position of a key event is the one of the last mouse event received
+// by the same window: wxKeyEvent::GetX()/GetY() would ask the windowing
+// system for the pointer, which crashes in GDK on a Wayland compositor
+// without pointer (and is not reliable on Wayland).
+BOOST_AUTO_TEST_CASE(shouldTakeTheKeyPositionFromTheLastMouseEvent) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "keys");
+    wxFrame * other = new wxFrame(NULL, wxID_ANY, "other");
+    const double scale = frame->GetContentScaleFactor();
+
+    SoWxMouse mouse;
+    mouse.setWindowSize(SbVec2s(100, 100));
+    SoWxKeyboard keyboard;
+    keyboard.setWindowSize(SbVec2s(100, 100));
+
+    wxMouseEvent motion(wxEVT_MOTION);
+    motion.m_x = 30;
+    motion.m_y = 40;
+    motion.SetEventObject(frame);
+    BOOST_REQUIRE(mouse.translateEvent(motion) != NULL);
+
+    wxKeyEvent key = makeKeyEvent(wxEVT_KEY_DOWN, 'A');
+    key.SetEventObject(frame);
+    const SoEvent * ev = keyboard.translateEvent(key);
+    BOOST_REQUIRE(ev != NULL);
+    BOOST_CHECK_EQUAL(ev->getPosition()[0], (int) (30 * scale));
+    BOOST_CHECK_EQUAL(ev->getPosition()[1], 100 - (int) (40 * scale) - 1);
+
+    // no mouse event in that window yet: the origin (upper left corner)
+    key.SetEventObject(other);
+    ev = keyboard.translateEvent(key);
+    BOOST_REQUIRE(ev != NULL);
+    BOOST_CHECK_EQUAL(ev->getPosition()[0], 0);
+    BOOST_CHECK_EQUAL(ev->getPosition()[1], 100 - 1);
+
+    frame->Destroy();
+    other->Destroy();
 }
 
 static const SoMouseButtonEvent *

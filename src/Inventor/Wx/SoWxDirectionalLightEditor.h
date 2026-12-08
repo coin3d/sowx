@@ -35,28 +35,40 @@
 
 #include <Inventor/SoPath.h>
 #include <Inventor/nodes/SoDirectionalLight.h>
-#include <Inventor/nodes/SoDirectionalLight.h>
 #include <Inventor/Wx/SoWxComponent.h>
-
-typedef void 	SoWxDirectionalLightEditorCB (void *userData, const SoDirectionalLight *light);
 
 class SoPath;
 class SoSeparator;
 class SoCamera;
 class SoPerspectiveCamera;
 class SoNodeSensor;
+class SoSensor;
+class SoDragger;
 class SoDirectionalLightManip;
 class SoCallbackList;
 class SoWxClipboard;
 class SoWxRenderArea;
-class _SoWxColorEditor;
-class _SoWxColorSlider;
+class SoWxColorEditor;
+class SbColor;
+class wxSlider;
+class wxStaticText;
+class wxCommandEvent;
 
 // *************************************************************************
 
 typedef void SoWxDirectionalLightEditorCB(
         void * user, const SoDirectionalLight * light);
 
+/*!
+  Component to edit a directional light: its direction (dragging the arrow
+  in the preview), its intensity (slider) and its color (color editor,
+  opened with the "Color..." button).
+
+  The editor works on a local copy of the light: attach() it to a path to
+  the light to edit, or use setLight()/getLight() and the light changed
+  callbacks. Copy and paste of the light (SGI Edit menu) need
+  SoWxClipboard and are not available yet.
+*/
 class SOWX_DLL_API SoWxDirectionalLightEditor : public SoWxComponent {
 
 SOWX_OBJECT_HEADER(SoWxDirectionalLightEditor, SoWxComponent);
@@ -101,8 +113,8 @@ protected:
     SoPerspectiveCamera * myCamera;
     SoCamera * cameraToWatch;
 
-    _SoWxColorEditor * colorEditor;
-    _SoWxColorSlider * intensitySlider;
+    SoWxColorEditor * colorEditor;
+    wxSlider * intensitySlider;
     SoWxRenderArea * renderArea;
     SoNodeSensor * lightSensor;
     SoNodeSensor * cameraSensor;
@@ -116,9 +128,25 @@ protected:
     void copyLight(SoDirectionalLight * dst, const SoDirectionalLight * src);
     void updateLocalComponents(void);
 
-private:
     wxWindow* buildWidget(wxWindow* parent);
+
+private:
     void constructor(SbBool build);
+    void activate(void);
+    void deactivate(void);
+    void invokeCallbacks(void);
+    void updateIntensityLabel(void);
+    void onIntensity(wxCommandEvent & event);
+    void onColorButton(wxCommandEvent & event);
+
+    static void visibilityChangeCB(void * user, SbBool visible);
+    static void lightSensorCB(void * user, SoSensor * sensor);
+    static void cameraSensorCB(void * user, SoSensor * sensor);
+    static void dirLightManipCB(void * user, SoDragger * dragger);
+    static void colorEditorCB(void * user, const SbColor * color);
+
+    wxStaticText * intensityValue;
+    SbBool colorEditorVisible;
 
 }; // class SoWxDirectionalLightEditor
 

@@ -33,6 +33,27 @@
 #include "Inventor/Wx/devices/SoWxDevice.h"
 #include "SoWxDeviceP.h"
 
+namespace {
+    const wxWindow * lastwindow = NULL;
+    int lastx = 0;
+    int lasty = 0;
+}
+
+void
+SoWxPointer::setLastPosition(const wxWindow * window, int x, int y) {
+    lastwindow = window;
+    lastx = x;
+    lasty = y;
+}
+
+bool
+SoWxPointer::getLastPosition(const wxWindow * window, int & x, int & y) {
+    const bool found = window != NULL && window == lastwindow;
+    x = found ? lastx : 0;
+    y = found ? lasty : 0;
+    return found;
+}
+
 #define PRIVATE(p) (p->pimpl)
 #define PUBLIC(p) (p->pub)
 

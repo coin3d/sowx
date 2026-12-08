@@ -12,12 +12,15 @@ TODO
 * [ ] Interactive check of the popup menu (native and modal: needs
       wxUIActionSimulator)
 * [X] Add middle mouse button for translation
-* [ ] Restore *Editor classes
-* [ ] Use EGL in wxWidgets (required in ubuntu)
+* [X] Restore *Editor classes (material, color, directional light)
+* [X] Native Wayland: SOWX_BUILD_EGL=AUTO enables EGL when wxWidgets has
+      the EGL OpenGL canvas; verified with the Dockerfile (wxWidgets
+      3.3.4, Coin 4.0.10, Weston). The Ubuntu wxWidgets packages are GLX
+      only: there SoWx runs through XWayland
 * [X] wxQT does not support wxGLAttributes, require list of int!
     Fixed now use list of int
 * [ ] wxX11 does not support wxCheckButtons
-* [ ] Color Editor does not work in stand-alone mode :-/
+* [X] Color Editor does not work in stand-alone mode (native rewrite)
 * [ ] Add missing classes: SoWxMaterialList (declared in the installed
       header, not implemented), the slider sets (SoWxSliderSet,
       SoWxLightSliderSet, SoWxMaterialSliderSet, SoWxTransformSliderSet),
@@ -28,7 +31,8 @@ TODO
       window of the application as widget (see BUGS.txt)
 * [ ] HiDPI: check the viewers on a real HiDPI display (scale > 1)
 * [ ] Provide package for Conan
-* [ ] Provide package for vcspkg
-
-The detailed review of src/ and its plan, with the state of each item,
-is in REVIEW_PLAN.txt.
+* [ ] Provide package for vcpkg
+* [ ] test-code: check the value returned by SoWx::init() (NULL without a
+      display: the examples then crash)
+* [ ] Packaging: tag the releases (sowx-x.y.z) so that the Debian packages
+      get the right build number

@@ -10,6 +10,12 @@ by executing
 
 Layout:
   Mentor/      examples from The Inventor Mentor
+  Toolmaker/   examples from The Inventor Toolmaker (SceneTumble component)
+  samples/     samples from apps/samples of SGI Open Inventor (spaceball)
+  todo/        examples of the SoXt classes SoWx does not implement yet
+               (walk viewer, slider sets, print dialog, clipboard): built
+               only with -DSOWX_BUILD_TODO_EXAMPLES=ON, they do not compile
+               until the classes exist (REVIEW_PLAN.txt C-7..C-12)
   components/  render area, editors, graph editor, decorations
   viewers/     examiner, plane and full viewers, trims
   widgets/     SoWx widgets (thumbwheel, GL area)
@@ -20,7 +26,11 @@ Layout:
   common/      helpers shared by the programs (get_scene_graph.h,
                SceneBuilder.h, SimpleFrame.h)
 
-The sources are all under the 3-clause BSD license.
+The sources are under the 3-clause BSD license, except the ports of the
+SGI Open Inventor examples (Mentor/, Toolmaker/, samples/, todo/), which
+keep their original LGPL 2.1 notice. The SGI sources are taken from
+https://github.com/aumuell/open-inventor (apps/examples, apps/samples,
+apps/demos/SceneViewer).
 
 
 --

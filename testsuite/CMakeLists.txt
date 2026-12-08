@@ -38,8 +38,12 @@ if(Boost_FOUND)
     add_subdirectory(widgets)
     add_subdirectory(viewers)
 
+    # To look at the windows of one test, keep them on screen (TestHold.h):
+    #   SOWX_TEST_HOLD_MS=20000 bin/test_sowx --run_test=Suite/test
     set(TEST_NAME test_sowx)
-    add_executable(${TEST_NAME} TestSuiteMain.cpp TestSoWx.cpp TestSoWxComponent.cpp)
+    add_executable(${TEST_NAME} TestSuiteMain.cpp TestSoWx.cpp TestSoWxComponent.cpp
+                              TestSoWxDirectionalLightEditor.cpp TestSoWxOffscreen.cpp
+                              TestSoWxColorEditor.cpp)
     target_link_libraries(${TEST_NAME}  SoWx )
 
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
@@ -66,6 +70,24 @@ foreach(viewer examiner plane examiner-shell)
     set_tests_properties(test_sowx_interactive_${viewer} PROPERTIES TIMEOUT 120)
     if(SOWX_TEST_ENVIRONMENT)
         set_tests_properties(test_sowx_interactive_${viewer} PROPERTIES
+                             ENVIRONMENT "${SOWX_TEST_ENVIRONMENT}")
+    endif()
+endforeach()
+
+# SoWx::init() without a display (wxGTK only, skipped elsewhere): it must
+# report an error and return, not crash (REVIEW_PLAN C-17).
+add_executable(test_sowx_nodisplay nodisplay/NoDisplayCheck.cpp)
+target_include_directories(test_sowx_nodisplay PRIVATE
+        $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/src>
+        $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/src>)
+target_compile_definitions(test_sowx_nodisplay PRIVATE WXINTL_NO_GETTEXT_MACRO)
+target_link_libraries(test_sowx_nodisplay SoWx)
+foreach(mode argv toplevel)
+    add_test(NAME test_sowx_nodisplay_${mode} COMMAND test_sowx_nodisplay ${mode})
+    set_tests_properties(test_sowx_nodisplay_${mode} PROPERTIES
+                         TIMEOUT 60 SKIP_RETURN_CODE 77)
+    if(SOWX_TEST_ENVIRONMENT)
+        set_tests_properties(test_sowx_nodisplay_${mode} PROPERTIES
                              ENVIRONMENT "${SOWX_TEST_ENVIRONMENT}")
     endif()
 endforeach()

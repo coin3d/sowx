@@ -34,6 +34,7 @@
 #include "Inventor/Wx/SoWxP.h"
 
 #include "Inventor/Wx/SoWxInternal.h"
+#include "Inventor/Wx/SoWxOffscreen.h"
 #include "sowxdefs.h"
 
 #include <wx/filename.h>
@@ -218,6 +219,47 @@
   \sa The source code and issue tracker: <https://github.com/coin3d/sowx>.
 */
 
+// Initializes Coin and the SoWx classes once: init() can be called again
+// after a failure, and the class types cannot be registered twice.
+static void
+commonInitOnce(void)
+{
+    static bool done = false;
+    if (!done) {
+        SoWxP::commonInit();
+        done = true;
+    }
+}
+
+// Creates the SoWx wxApp and starts wxWidgets. Returns false, after
+// undoing what was done, when wxWidgets cannot be initialized: e.g. on
+// wxGTK without a display (no DISPLAY, or GDK_BACKEND=wayland without
+// access to the compositor). In that case wxEntryStart() has already
+// deleted the application object and reset wxTheApp to NULL.
+static bool
+startWxApp(int & argc, char ** argv)
+{
+    SoWxP * p = SoWxP::instance();
+    p->buildWxApp();
+    wxApp::SetInstance(p->main_app);
+
+    bool started = wxEntryStart(argc, argv);
+    if (started && !wxTheApp->CallOnInit()) {
+        wxEntryCleanup();
+        started = false;
+    }
+    if (!started) {
+        SoDebugError::post("SoWx::init",
+                           "wxWidgets could not be initialized "
+                           "(is a display available?)");
+        p->setWxApp(NULL);
+        p->is_a_sowwp_app = false;
+        wxApp::SetInstance(NULL);
+        SoWxOffscreen::uninstall();
+    }
+    return started;
+}
+
 wxWindow*
 SoWx::init(int & argc,
            char ** argv,
@@ -236,16 +278,17 @@ SoWx::init(int & argc,
     }
 
     // Call all the code for initializing Coin data
-    SoWxP::commonInit();
+    commonInitOnce();
+    // offscreen GL contexts for Coin made with wxWidgets
+    SoWxOffscreen::install();
 
     // if wxApp is not already created
     if (wxApp::GetInstance() == NULL) {
         // Set up the wxApp instance which we have derived into a
         // subclass to catch spaceball events.
-        SoWxP::instance()->buildWxApp();
-        wxApp::SetInstance(SoWxP::instance()->main_app);
-        wxEntryStart( argc, argv );
-        wxTheApp->CallOnInit();
+        if (!startWxApp(argc, argv)) {
+            return NULL;
+        }
     }
     else {
         // The user already set one up for us.
@@ -293,17 +336,18 @@ SoWx::init(wxWindow* toplevelwidget) {
     }
 
     // Call all the code for initializing Coin data
-    SoWxP::commonInit();
+    commonInitOnce();
+    // offscreen GL contexts for Coin made with wxWidgets
+    SoWxOffscreen::install();
 
     // if wxApp is not already created
     if (wxApp::GetInstance() == NULL) {
-        SoWxP::instance()->buildWxApp();
-        wxApp::SetInstance(SoWxP::instance()->main_app);
         static const char * dummyargv[1];
         dummyargv[0] = "SoWx";
         int argc = 1;
-        wxEntryStart( argc, (char **)dummyargv );
-        wxTheApp->CallOnInit();
+        if (!startWxApp(argc, (char **)dummyargv)) {
+            return;
+        }
     }
     else {
         // The user already set one up for us.
@@ -351,6 +395,7 @@ SoWx::exitMainLoop(void)  {
 void
 SoWx::done() {
     SoWxP::instance()->finish();
+    SoWxOffscreen::uninstall();
 
 #ifndef HAVE_OIV
     SoDB::finish();
@@ -398,7 +443,8 @@ SoWx::createSimpleErrorDialog(wxWindow* widget,
 
 wxWindow*
 SoWx::getTopLevelWidget(void) {
-    return (wxTheApp->GetTopWindow());
+    // No wxApp before init() or after a failed init()
+    return (wxTheApp ? wxTheApp->GetTopWindow() : NULL);
 }
 
 wxWindow*

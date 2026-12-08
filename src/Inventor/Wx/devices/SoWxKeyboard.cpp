@@ -36,6 +36,7 @@
 
 #include "Inventor/Wx/devices/SoWxKeyboard.h"
 #include "SoWxKeyboardP.h"
+#include "SoWxDeviceP.h"
 #include "sowxdefs.h"
 
 #include <wx/window.h>
@@ -124,9 +125,12 @@ SoWxKeyboard::translateEvent(wxEvent& event) {
         double scale = 1.0;
         wxWindow * window = dynamic_cast<wxWindow *>(key_event->GetEventObject());
         if (window) scale = window->GetContentScaleFactor();
+        // Not key_event->GetX()/GetY(): see SoWxPointer in SoWxDeviceP.h
+        int x, y;
+        SoWxPointer::getLastPosition(window, x, y);
         this->setEventPosition(PRIVATE(this)->kbdevent,
-                               (int) (key_event->GetX() * scale),
-                               (int) (key_event->GetY() * scale));
+                               (int) (x * scale),
+                               (int) (y * scale));
 
         PRIVATE(this)->kbdevent->setTime(SbTime::getTimeOfDay());
         return PRIVATE(this)->kbdevent;
