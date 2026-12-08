@@ -3720,12 +3720,20 @@
     </member>
   </compound>
   <compound kind="namespace">
+    <name>anonymous_namespace{FullViewer.cpp}</name>
+    <filename>namespaceanonymous__namespace_02FullViewer_8cpp_03.html</filename>
+  </compound>
+  <compound kind="namespace">
     <name>anonymous_namespace{SoWxComponent.cpp}</name>
     <filename>namespaceanonymous__namespace_02SoWxComponent_8cpp_03.html</filename>
   </compound>
   <compound kind="namespace">
     <name>anonymous_namespace{SoWxDevice.cpp}</name>
     <filename>namespaceanonymous__namespace_02SoWxDevice_8cpp_03.html</filename>
+  </compound>
+  <compound kind="namespace">
+    <name>anonymous_namespace{SoWxGLWidget.cpp}</name>
+    <filename>namespaceanonymous__namespace_02SoWxGLWidget_8cpp_03.html</filename>
   </compound>
   <compound kind="group">
     <name>misc</name>
