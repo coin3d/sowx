@@ -36,6 +36,13 @@
 // UNICODE and the wxWidgets headers fail to compile (MinGW).
 #include <wx/string.h>
 #include <wx/debug.h>
+#ifdef __WXMSW__
+// Include <windows.h> as wxWidgets wants it (UNICODE defined and, with
+// wxUSE_WINSOCK2, after <winsock2.h>) before Boost.Test includes it: the
+// legacy <winsock.h> and <winsock2.h> in one translation unit do not compile
+// with MSVC (C2375). See also WIN32_LEAN_AND_MEAN in CMakeLists.txt.
+#include <wx/msw/wrapwin.h>
+#endif
 
 #define BOOST_TEST_MODULE SoWxTest
 #define BOOST_TEST_NO_MAIN

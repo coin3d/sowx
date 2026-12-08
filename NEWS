@@ -54,6 +54,9 @@ SoWx 0.3.0 (2026-12-08):
   - Debian packages (CPack): libsowx depends on the libraries it links
     to (dpkg-shlibdeps), libsowx-dev on libsowx and on the Coin,
     wxWidgets and OpenGL development packages
+  - Windows (MSVC): the tests did not compile, <winsock.h> and
+    <winsock2.h> in the same translation unit (C2375); the tests and
+    examples are built with WIN32_LEAN_AND_MEAN
   - README: dependencies for Ubuntu 24.04 (libcoin-dev, no freeglut),
     bounded parallel builds
 

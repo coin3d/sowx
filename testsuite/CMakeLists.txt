@@ -18,6 +18,13 @@ if(Boost_FOUND)
 
     include(${wxWidgets_USE_FILE})
     add_definitions(-DWXINTL_NO_GETTEXT_MACRO -DSOWX_INTERNAL=1)
+    # Windows: <windows.h> without WIN32_LEAN_AND_MEAN includes the legacy
+    # <winsock.h>; the wxWidgets headers (wx/msw/wrapwin.h, with wxUSE_WINSOCK2)
+    # include <winsock2.h>. Both in one translation unit give MSVC C2375
+    # "redefinition; different linkage" errors, so use Winsock 2 only.
+    if(WIN32)
+        add_definitions(-DWIN32_LEAN_AND_MEAN)
+    endif()
 
     include_directories(
             $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/src>
