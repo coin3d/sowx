@@ -41,9 +41,8 @@
 // a callback on the viewer.
 //
 // SoWx port of apps/samples/spaceball/spballViewer.c++.
-// TODO EXAMPLE: it does not compile until SoWxWalkViewer exists
-// (REVIEW_PLAN.txt C-7); the spaceball is SoWxSpacenavDevice, still a
-// no-op (C-13).
+// The walk viewer works with the mouse; the spaceball is
+// SoWxSpacenavDevice, still a no-op (REVIEW_PLAN.txt C-13).
 //
 
 #include <cstdio>

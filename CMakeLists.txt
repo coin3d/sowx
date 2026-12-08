@@ -36,7 +36,7 @@ function(report_prepare)
 endfunction(report_prepare)
 
 set(SO${GUI}_MAJOR_VERSION 0)
-set(SO${GUI}_MINOR_VERSION 4)
+set(SO${GUI}_MINOR_VERSION 5)
 set(SO${GUI}_MICRO_VERSION 0)
 set(SO${GUI}_BETA_VERSION)
 set(SO${GUI}_VERSION ${SO${GUI}_MAJOR_VERSION}.${SO${GUI}_MINOR_VERSION}.${SO${GUI}_MICRO_VERSION}${SO${GUI}_BETA_VERSION})
@@ -205,6 +205,9 @@ if(UNIX AND NOT APPLE AND NOT SO${GUI}_BUILD_EGL STREQUAL "OFF")
     unset(CMAKE_REQUIRED_LIBRARIES)
     if(SO${GUI}_COIN_EGLGLUE)
       set(SO${GUI}_COIN_HAS_EGL ON)
+      # SoWxOffscreen: the native offscreen context of a Coin built with EGL
+      # cannot be used (see SoWxOffscreen.cpp)
+      add_definitions(-DSOWX_COIN_HAS_EGL=1)
     endif()
   endif()
 
@@ -528,6 +531,7 @@ else()
   check_include_files(GL/glu.h HAVE_GL_GLU_H)
 endif()
 
+check_include_files(dirent.h HAVE_DIRENT_H)  # SoWxMaterialList: palettes on disk
 check_include_files(dlfcn.h HAVE_DLFCN_H)
 check_include_files(inttypes.h HAVE_INTTYPES_H)
 check_include_files(memory.h HAVE_MEMORY_H)

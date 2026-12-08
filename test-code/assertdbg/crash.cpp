@@ -67,6 +67,7 @@ int
 main(int, char **)
 {
   wxWindow * win = SoWx::init("Debug Test");
+  if (win == NULL) return 1;   // no display: SoWx::init() failed
   SoWxExaminerViewer * viewer = new SoWxExaminerViewer(win);
   viewer->show();
   SoWx::show(win);

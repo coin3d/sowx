@@ -1,8 +1,8 @@
 # SoWx
 
 **SoWx** is a [Coin3D](https://github.com/coin3d/coin) GUI binding for [wxWidgets](https://www.wxwidgets.org/).
-It provides the classic Open Inventor "So*Xt*"-style API (render areas, examiner/plane/fly viewers,
-input devices, editors) on top of wxWidgets, so Coin (or SGI Open Inventor) scenes can be embedded
+It provides the classic Open Inventor "So*Xt*"-style API (render areas, examiner/plane/fly/walk viewers,
+input devices, editors, slider sets, print dialog, clipboard) on top of wxWidgets, so Coin (or SGI Open Inventor) scenes can be embedded
 in any wxWidgets application.
 
 [![Continuous Integration Build](https://github.com/coin3d/sowx/actions/workflows/continuous-integration-workflow.yml/badge.svg)](https://github.com/coin3d/sowx/actions/workflows/continuous-integration-workflow.yml)
@@ -115,7 +115,7 @@ cmake -S . -B build -DSOWX_USE_OIV=ON
 | `SOWX_BUILD_AWESOME_DOCUMENTATION` | `OFF` | Build API documentation in a modern style (requires Doxygen). |
 | `SOWX_USE_CPACK` | `OFF` | Enable package generation (requires the `cpack.d` submodule). |
 | `SOWX_SANITIZE_ADDRESS` | `OFF` | Compile with AddressSanitizer. |
-| `SOWX_BUILD_TODO_EXAMPLES` | `OFF` | Build `test-code/todo/`, the examples of the SoXt classes not implemented yet (they do not compile until the classes exist). |
+| `SOWX_BUILD_TODO_EXAMPLES` | `OFF` | Build `test-code/todo/`, the examples of the SoXt classes not implemented yet (they do not compile until the classes exist; none at the moment). |
 | `SOWX_BUILD_EGL` | `AUTO` | EGL OpenGL canvas, needed to run natively on Wayland: `AUTO` uses it when wxWidgets is built with it (`wxUSE_GLCANVAS_EGL` in 3.2, `wxHAS_EGL` in 3.3), `ON` requires it, `OFF` ignores it. Coin should be built with EGL too (`COIN_BUILD_EGL`). |
 | `HAVE_SPACENAV_SUPPORT` | `ON` | Enable 3Dconnexion Space Navigator support. |
 | `SOWX_VERBOSE` | `OFF` | Verbose build output. |
@@ -192,11 +192,12 @@ Example programs live in [test-code/](test-code/) and are built with `-DSOWX_BUI
 |-----------|----------|
 | `Mentor/` | Examples ported from *The Inventor Mentor* |
 | `Toolmaker/` | Examples from *The Inventor Toolmaker* (SceneTumble) |
-| `viewers/` | Examiner, plane, full and embedded viewers, thumbwheel trims |
-| `components/` | Render area, editors, graph editor, decorations, multi-view layouts |
+| `viewers/` | Examiner, plane, walk, full and embedded viewers, thumbwheel trims |
+| `components/` | Render area, editors (color, material, material list, graph editor; own window and embedded), slider sets, print dialog, clipboard, decorations, multi-view layouts |
+| `docexamples/` | The self-contained examples of the API documentation |
 | `widgets/` | Thumbwheel, GL area |
-| `base/`, `assertdbg/`, `samples/` | Error dialog, crash/assert handling, spaceball sample |
-| `todo/` | Examples of classes not implemented yet (`SOWX_BUILD_TODO_EXAMPLES`, they do not compile) |
+| `base/`, `assertdbg/`, `samples/` | Error dialog, crash/assert handling, spaceball samples |
+| `todo/` | Examples of classes not implemented yet (`SOWX_BUILD_TODO_EXAMPLES`; empty at the moment) |
 | `wxWidgets/` | Plain wxWidgets experiments (sizers, property grid, tree control, EGL) |
 | `data/` | Scenes read by the examples (run them from this directory) and `xvfb_runner.sh` |
 
@@ -204,8 +205,8 @@ Tests live in [testsuite/](testsuite/): Boost.Test unit tests (`test_sowx`, `tes
 `test_sowx_widgets`, `test_sowx_viewers`) and interactive viewer checks (`test_sowx_interactive`,
 run for the examiner, plane and stand-alone examiner viewers), which drive the viewers with
 synthetic mouse and keyboard events and check the camera. `test_sowx_nodisplay` checks that
-`SoWx::init()` fails cleanly without a display (wxGTK only). `test-code/widgets/glarea` is run
-as a test too.
+`SoWx::init()` fails cleanly without a display (wxGTK only). `test-code/widgets/glarea` and
+`test-code/docexamples/clipboard` are run as tests too.
 
 ```sh
 cmake -S . -B build -DSOWX_BUILD_TESTS=ON -DSOWX_BUILD_UNIT_TESTS=ON
@@ -228,8 +229,9 @@ The [Dockerfile](./Dockerfile) tests SoWx in a clean Ubuntu 26.04 image, locally
 not use it). It builds the latest wxWidgets (3.3.4) and Coin (4.0.10) from source with EGL,
 then builds, installs and checks SoWx with the same script as the Linux CI job
 ([.github/scripts/build-and-test.sh](.github/scripts/build-and-test.sh)). Running the container
-runs the unit and interactive tests and five examples (examiner viewer, material editor, color
-editor, plane viewer, tripleview) twice: natively on Wayland, on a headless Weston compositor,
+runs the unit and interactive tests and nine examples (examiner viewer, material editor in its
+own window and embedded, color editor, plane viewer, walk viewer, tripleview, slider sets, print
+dialog) twice: natively on Wayland, on a headless Weston compositor,
 and on X11, on Xvfb, both with Mesa software rendering. No display or GPU of the host is used.
 
 Requirements: Docker (on Ubuntu `sudo apt install docker.io docker-buildx`, then add yourself
@@ -303,10 +305,10 @@ and CMake prints a warning.
 
 - **Viewers** use the parent window given by the application as their own widget: pass them a
   dedicated `wxPanel`.
-- **Off-screen rendering** (the preview of `SoWxMaterialEditor`) goes through a framebuffer
-  object of SoWx, which needs a GL area already on screen; on Windows Coin's own off-screen
-  context is used, which may draw nothing.
-- **SGI Open Inventor:** `SoWxMaterialEditor` does not work.
+- **Off-screen rendering** (`SoGuiSceneTexture2`) goes through a framebuffer object of SoWx,
+  which needs a GL area already on screen; on Windows Coin's own off-screen context is used,
+  which may draw nothing.
+- **SGI Open Inventor:** the native `SoWxMaterialEditor` has not been verified yet.
 - **Wayland:** native only with an EGL build of wxWidgets (see [Wayland](#wayland)); otherwise
   SoWx runs through XWayland.
 - **wxWidgets X11 port:** no check buttons are available, which affects the examiner viewer.

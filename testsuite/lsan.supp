@@ -45,6 +45,13 @@ leak:SoGuiSceneTexture2::SoGuiSceneTexture2
 # SoWxColorEditor creates the node only for getEditor() (material editor).
 # To be fixed upstream in coin3d/sogui.
 leak:SoGuiColorEditor::SoGuiColorEditor
+# sogui (src/Inventor/Wx/common/nodes/MaterialEditor.cpp.in): the private
+# part of SoGuiMaterialEditor deletes only one of its sensors (the others
+# stay allocated, and a scheduled one would run on the deleted node:
+# SoWxMaterialEditor processes the delay queue before it unrefs the node).
+# SoWxMaterialEditor creates the node only for getEditor(). To be fixed
+# upstream in coin3d/sogui.
+leak:SoGuiMaterialEditor::SoGuiMaterialEditor
 # Coin 4.0: the display list of a texture (SoGLImage) is freed only when
 # its GL context is destroyed, which Coin never sees for a context of
 # wxWidgets (TestSoWxOffscreen draws a SoGuiSceneTexture2 on screen).

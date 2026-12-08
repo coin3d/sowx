@@ -32,5 +32,51 @@
 
 #ifndef SOWX_SOWXSLIDERSET_H
 #define SOWX_SOWXSLIDERSET_H
-// Required in installation!
-#endif //SOWX_SOWXSLIDERSET_H
+
+// Slider set: one SoWxSlider for each value of the node, in groups, as
+// SoXtSliderSet. The light, material and transform slider sets derive from
+// it.
+
+#include <Inventor/Wx/SoWxSliderSetBase.h>
+
+class SoWxSlider;
+
+// Reads (get) and writes (set) the value number "which" of a node.
+typedef float SoWxSliderSetGetFunc(SoNode * node, int which);
+typedef void SoWxSliderSetSetFunc(SoNode * node, int which, float value);
+
+class SOWX_DLL_API SoWxSliderSet : public SoWxSliderSetBase {
+  SOWX_OBJECT_ABSTRACT_HEADER(SoWxSliderSet, SoWxSliderSetBase);
+
+public:
+  virtual void setNode(SoNode * newNode);
+
+  // The sliders for the current node, in order; findSlider() by title.
+  int getNumSliders(void) const;
+  SoWxSlider * getSlider(int index) const;
+  SoWxSlider * findSlider(const char * title) const;
+
+protected:
+  SoWxSliderSet(wxWindow * parent, const char * name, SbBool embed,
+                SoNode * editNode);
+  ~SoWxSliderSet();
+
+  wxWindow * buildWidget(wxWindow * parent);
+
+  // Called for each node: adds the groups and the sliders of the node.
+  virtual void buildSliders(SoNode * node) = 0;
+  void addGroup(const char * title);
+  SoWxSlider * addSlider(const char * title, float minimum, float maximum,
+                         SoWxSliderSetGetFunc * get, SoWxSliderSetSetFunc * set,
+                         int which);
+
+  // Rebuilds the sliders (a new node) and fits the window.
+  void updateLayout(void);
+  virtual void nodeChanged(void);
+
+private:
+  class SoWxSliderSetP * pimpl;
+  friend class SoWxSliderSetP;
+};
+
+#endif // !SOWX_SOWXSLIDERSET_H

@@ -35,83 +35,72 @@
  */
 
 //
-// SoWxPrintDialog: print the scene of a viewer.
+// Slider sets: SoWxTransformSliderSet, SoWxLightSliderSet and
+// SoWxMaterialSliderSet attached to the nodes of a simple scene.
 //
-// Reduced from SoSceneViewer::print(), beforePrintCallback() and
-// afterPrintCallback() (apps/demos/SceneViewer/SoSceneViewer.c++ of SGI
-// Open Inventor): the before-print callback hides the examiner feedback
-// and gives the scene to the dialog, the after-print callback restores it.
+// Reduced from SoSceneViewer::createTransformSliderSet()
+// (apps/demos/SceneViewer/SoSceneViewer.c++ of SGI Open Inventor), which
+// is the only use of the slider sets in the SGI sources; the light and
+// material sets follow the same SoXtSliderSetBase API (setNode, show).
 //
-// TODO EXAMPLE: it does not compile until SoWxPrintDialog exists
-// (REVIEW_PLAN.txt C-11). Acceptance check: the dialog prints the scene
-// (or writes it to a file) at the size of the render area.
+// Check: moving a slider changes the field of the node and the viewer
+// redraws; rotating the cube in the viewer does not change the sliders
+// (the camera moves, not the transform).
 //
 
-#include <Inventor/nodes/SoCone.h>
+#include <Inventor/nodes/SoCube.h>
+#include <Inventor/nodes/SoDirectionalLight.h>
+#include <Inventor/nodes/SoMaterial.h>
 #include <Inventor/nodes/SoSeparator.h>
+#include <Inventor/nodes/SoTransform.h>
 #include <Inventor/Wx/SoWx.h>
-#include <Inventor/Wx/SoWxPrintDialog.h>
+#include <Inventor/Wx/SoWxLightSliderSet.h>
+#include <Inventor/Wx/SoWxMaterialSliderSet.h>
+#include <Inventor/Wx/SoWxTransformSliderSet.h>
 #include <Inventor/Wx/viewers/SoWxExaminerViewer.h>
-
-struct PrintData {
-    SoWxExaminerViewer *viewer;
-    SoWxPrintDialog *printDialog;
-    SbBool feedbackShown;
-};
-
-static void
-beforePrintCallback(void *uData, SoWxPrintDialog *)
-{
-    PrintData *pd = (PrintData *) uData;
-
-    // turn the feedback axis off while we print
-    pd->feedbackShown = pd->viewer->isFeedbackVisible();
-    pd->viewer->setFeedbackVisibility(FALSE);
-
-    // set the scene to print
-    pd->printDialog->setSceneGraph(pd->viewer->getSceneGraph());
-}
-
-static void
-afterPrintCallback(void *uData, SoWxPrintDialog *)
-{
-    PrintData *pd = (PrintData *) uData;
-
-    // restore the examiner feedback
-    pd->viewer->setFeedbackVisibility(pd->feedbackShown);
-}
 
 int
 main(int, char *argv[])
 {
     wxWindow *mainWindow = SoWx::init(argv[0]);
+    if (mainWindow == NULL) return 1;   // no display: SoWx::init() failed
 
     SoSeparator *root = new SoSeparator;
     root->ref();
-    root->addChild(new SoCone);
+    SoDirectionalLight *light = new SoDirectionalLight;
+    SoTransform *xf = new SoTransform;
+    SoMaterial *mtl = new SoMaterial;
+    mtl->diffuseColor.setValue(0.8f, 0.3f, 0.1f);
+    root->addChild(light);
+    root->addChild(xf);
+    root->addChild(mtl);
+    root->addChild(new SoCube);
 
     SoWxExaminerViewer *viewer = new SoWxExaminerViewer(mainWindow);
+    viewer->setHeadlight(FALSE); // the light of the scene is edited
     viewer->setSceneGraph(root);
-    viewer->setFeedbackVisibility(TRUE);
-    viewer->setTitle("Print dialog");
+    viewer->setTitle("Slider sets");
     viewer->show();
+
+    // Each slider set is a component in its own window
+    SoWxTransformSliderSet *transformSliderSet = new SoWxTransformSliderSet();
+    transformSliderSet->setNode(xf);
+    transformSliderSet->show();
+
+    SoWxLightSliderSet *lightSliderSet = new SoWxLightSliderSet();
+    lightSliderSet->setNode(light);
+    lightSliderSet->show();
+
+    SoWxMaterialSliderSet *materialSliderSet = new SoWxMaterialSliderSet();
+    materialSliderSet->setNode(mtl);
+    materialSliderSet->show();
+
     SoWx::show(mainWindow);
-
-    PrintData pd;
-    pd.viewer = viewer;
-    pd.feedbackShown = TRUE;
-    pd.printDialog = new SoWxPrintDialog;
-    pd.printDialog->setTitle("SceneViewer Printing");
-    pd.printDialog->setBeforePrintCallback(beforePrintCallback, &pd);
-    pd.printDialog->setAfterPrintCallback(afterPrintCallback, &pd);
-
-    // Send the render area size to the print dialog
-    pd.printDialog->setPrintSize(viewer->getSize());
-    pd.printDialog->show();
-
     SoWx::mainLoop();
 
-    delete pd.printDialog;
+    delete materialSliderSet;
+    delete lightSliderSet;
+    delete transformSliderSet;
     delete viewer;
     root->unref();
     return 0;

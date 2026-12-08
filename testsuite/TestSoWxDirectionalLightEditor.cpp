@@ -52,6 +52,7 @@
 
 #include "TestHold.h"
 
+#include <string>
 #include <vector>
 
 // SoWx is initialized once, in TestSuiteMain.cpp.
@@ -129,6 +130,11 @@ namespace {
 BOOST_AUTO_TEST_CASE(shouldBuildWithDefaultLight) {
     LightEditor * editor = new LightEditor;
     BOOST_CHECK(editor->getWidget() != NULL);
+    // the class type is registered (SoWxComponent::initClasses)
+    BOOST_CHECK(editor->isOfType(SoWxComponent::getClassTypeId()));
+    BOOST_CHECK(SoWxDirectionalLightEditor::getClassTypeId() != SoType::badType());
+    // its own window gets the default title
+    BOOST_CHECK_EQUAL(std::string(editor->getTitle()), "Dir Light Editor");
     BOOST_CHECK(editor->slider() != NULL);
     BOOST_CHECK(!editor->isAttached());
     BOOST_CHECK_CLOSE(editor->getLight().intensity.getValue(), 1.0f, 1e-4);

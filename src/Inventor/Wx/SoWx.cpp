@@ -253,7 +253,7 @@ startWxApp(int & argc, char ** argv)
                            "wxWidgets could not be initialized "
                            "(is a display available?)");
         p->setWxApp(NULL);
-        p->is_a_sowwp_app = false;
+        p->is_a_sowx_app = false;
         wxApp::SetInstance(NULL);
         SoWxOffscreen::uninstall();
     }

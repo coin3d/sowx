@@ -2,7 +2,21 @@ executable(coloreditor SOURCES coloreditor.cpp LIBS SoWx)
 
 executable(coloreditor_embedded SOURCES coloreditor_embedded.cpp LIBS SoWx)
 
-executable(materialeditor  SOURCES materialeditor.cpp LIBS SoWx)
+executable(materialeditor SOURCES materialeditor.cpp LIBS SoWx)
+
+executable(materialeditor_embedded SOURCES materialeditor_embedded.cpp LIBS SoWx)
+
+# light, material and transform slider sets on the nodes of a scene
+executable(slidersets SOURCES slidersets.cpp LIBS SoWx)
+
+# copy and paste of the selection with SoWxClipboard (c, x, v)
+executable(clipboard SOURCES clipboard.cpp LIBS SoWx)
+
+# print the scene of a viewer, or write it to a file, with SoWxPrintDialog
+executable(printdialog SOURCES printdialog.cpp LIBS SoWx)
+
+# Usage: materiallist [dir] (dir contains materials/<palette>/<file>)
+executable(materiallist SOURCES materiallist.cpp LIBS SoWx)
 
 executable(renderarea SOURCES renderarea.cpp LIBS SoWx)
 
@@ -17,3 +31,6 @@ executable(decoration SOURCES decoration.cpp LIBS SoWx)
 
 # Usage: graphed [file.iv]
 executable(graphed SOURCES graphed.cpp LIBS SoWx)
+
+# Usage: grapheditor_viewer [file.iv]
+executable(grapheditor_viewer SOURCES grapheditor_viewer.cpp LIBS SoWx)

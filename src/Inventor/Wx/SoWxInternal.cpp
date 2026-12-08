@@ -35,6 +35,8 @@
 #include <sstream>
 
 
+namespace {
+
 std::string
 nameToString(const wxWindow* w) {
     std::ostringstream  oss;
@@ -99,6 +101,8 @@ dumpWindowDataImpl(const wxWindow* window, int level) {
     }
     return (out);
 }
+
+} // namespace
 
 std::string
 dumpWindowData(const wxWindow* window) {

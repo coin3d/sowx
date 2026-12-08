@@ -5,10 +5,13 @@ TODO
 * [X] window title is not the one expected (e.g. look at 05.2.IndexedFaceSet)
 * [X] window title shows the full path of the program
 * [ ] Make a Star Wars like text demo
-* [ ] Finalize popup menu actions (render buffer, stereo mode, etc.)
+* [ ] Finalize popup menu actions: render buffer and quad buffer stereo
+      (SoWxGLWidget::setDoubleBuffer, setQuadBufferStereo,
+      setAccumulationBuffer, setStencilBuffer are still stubs)
 * [X] Improve automatic testing: unit tests and interactive viewer checks
       (testsuite/), test-code/glarea in ctest
-* [ ] Run the unit and interactive tests in the CI (now only built)
+* [ ] Run the unit and interactive tests in the CI (now only built:
+      SOWX_CI_RUN_TESTS is OFF in the workflow)
 * [ ] Interactive check of the popup menu (native and modal: needs
       wxUIActionSimulator)
 * [X] Add middle mouse button for translation
@@ -21,18 +24,57 @@ TODO
     Fixed now use list of int
 * [ ] wxX11 does not support wxCheckButtons
 * [X] Color Editor does not work in stand-alone mode (native rewrite)
-* [ ] Add missing classes: SoWxMaterialList (declared in the installed
-      header, not implemented), the slider sets (SoWxSliderSet,
-      SoWxLightSliderSet, SoWxMaterialSliderSet, SoWxTransformSliderSet),
-      SoWxSlider, SoWxWalkViewer, SoWxImageReader
+* [X] SoWxMaterialList implemented with wxWidgets (tests in
+      testsuite/TestSoWxMaterialList.cpp)
+* [X] Material Editor made of native controls, titled "Material Editor"
+      (tests in testsuite/TestSoWxMaterialEditor.cpp)
+* [ ] Material Editor: verify with SGI Open Inventor
+* [X] Slider sets: SoWxSliderSet, SoWxLightSliderSet,
+      SoWxMaterialSliderSet, SoWxTransformSliderSet and SoWxSlider (tests
+      in testsuite/TestSoWxSliderSet.cpp, example
+      test-code/components/slidersets)
+* [X] SoWxPrintDialog (tests in testsuite/TestSoWxPrintDialog.cpp,
+      example test-code/components/printdialog)
+* [X] SoWxClipboard (tests in testsuite/TestSoWxClipboard.cpp, examples
+      test-code/components/clipboard and test-code/docexamples/clipboard)
+* [ ] Add missing classes: SoWxImageReader, SoWxLinuxJoystick (empty
+      skeleton, disabled)
+* [X] SoWxWalkViewer (tests in testsuite/viewers/TestSoWxWalkViewer.cpp,
+      example test-code/viewers/walkviewer)
 * [X] tripleview is not realising resource properly
-* [ ] embeddedexaminer does not refresh while moving splitter
+* [X] embeddedexaminer does not refresh while moving splitter: the
+      wxSplitterWindow resized its panes only on release; with
+      wxSP_LIVE_UPDATE the viewer follows the sash
 * [ ] Viewers: build an own container instead of using the parent
       window of the application as widget (see BUGS.txt)
 * [ ] HiDPI: check the viewers on a real HiDPI display (scale > 1)
 * [ ] Provide package for Conan
 * [ ] Provide package for vcpkg
-* [ ] test-code: check the value returned by SoWx::init() (NULL without a
-      display: the examples then crash)
-* [ ] Packaging: tag the releases (sowx-x.y.z) so that the Debian packages
-      get the right build number
+* [X] test-code: check the value returned by SoWx::init() (NULL without a
+      display: the examples then crashed); with SoWx::init(wxWindow *),
+      check wxTheApp. No example crashes without a display
+* [ ] Packaging: the build number of the Debian/RPM packages must be the
+      number of commits since the last version tag (vX.Y.Z or
+      <name>-X.Y.Z, not CI-builds). It is computed in the cpack.d
+      submodule (git_info()), which SoWx does not change: to be fixed
+      there (git describe --match on the version tags, then the number
+      before -g<sha>)
+* [ ] SoWxResource (REVIEW_PLAN.txt C-9): Toolmaker/SceneTumble uses it
+      only with SOWX_BUILD_TODO_EXAMPLES; implement it with wxConfig or
+      remove the header
+* [ ] SoWxSpacenavDevice does nothing: enable(), disable() and
+      translateEvent() are empty (REVIEW_PLAN.txt C-13)
+* [ ] SoWxViewer: copyView()/pasteView() through SoWxClipboard (SGI
+      extension, REVIEW_PLAN.txt 10.3)
+* [ ] SoWxPrintDialog: verify printing on a real printer (the tests
+      cover only the files)
+* [ ] Documentation: build the Doxygen documentation and check its
+      warnings; keep test-code/docexamples in step with the \code blocks
+      of the comments
+* [ ] Build coin3d/soguiexamples and coin3d/ivexamples with Gui=Wx against
+      the installed package in the CI; propose the Mentor ports 10.8,
+      16.1, 16.4 (Xt only upstream) to ivexamples
+* [ ] Report upstream: Coin eglglue_context_create_offscreen() reads its
+      context data before allocating it (crash, worked around in
+      SoWxOffscreen); the sogui SoGuiMaterialEditor node leaks its sensors
+      (suppressed in testsuite/lsan.supp)

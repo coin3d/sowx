@@ -5,28 +5,32 @@ configure_file(config.h.cmake.in config.h)
 set(COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Inventor/${Gui}/common)
 add_subdirectory(${COMMON_DIR})
 
-if(HAVE_NEW_MATERIALS)
-  configure_file(${COMMON_DIR}/SoAnyMaterialList.cpp.in ${CMAKE_BINARY_DIR}/src/Inventor/${Gui}/SoAnyMaterialList.cpp)
-  configure_file(${COMMON_DIR}/SoAnyMaterialList.h.in ${CMAKE_BINARY_DIR}/src/Inventor/${Gui}/SoAnyMaterialList.h)
-  configure_file(${COMMON_DIR}/SoGuiMaterialList.h.in ${CMAKE_BINARY_DIR}/src/Inventor/${Gui}/So${Gui}MaterialList.h)
-  configure_file(${COMMON_DIR}/SoAnyMaterialListBuiltins.cpp.in ${CMAKE_BINARY_DIR}/src/Inventor/${Gui}/SoAnyMaterialListBuiltins.cpp)
-endif()
+# SoWxMaterialList: the generated sources are picked up by the globs below
+# (COMMON_HDRS, COMMON_SRCS); the wx part is SoWxMaterialList.cpp.
+configure_file(${COMMON_DIR}/SoAnyMaterialList.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/SoAnyMaterialList.cpp)
+configure_file(${COMMON_DIR}/SoAnyMaterialList.h.in ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/SoAnyMaterialList.h)
+configure_file(${COMMON_DIR}/SoGuiMaterialList.h.in ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/So${Gui}MaterialList.h)
+configure_file(${COMMON_DIR}/SoAnyMaterialListBuiltins.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/SoAnyMaterialListBuiltins.cpp)
 
 if(SO${GUI}_USE_OIV)
   include_directories(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty)
   set(thirdparty_SRCS thirdparty/Inventor/C/threads/mutex.cpp)
 endif()
 
-# SoWxColorEditor: native wx implementation instead of the one of sogui
-# (common/editors/SoGuiColorEditor.*.in, a Coin scene in a render area).
+# SoWxColorEditor and SoWxMaterialEditor: native wx implementations instead
+# of the ones of sogui (common/editors/SoGui{Color,Material}Editor.*.in, a
+# Coin scene in a render area).
 # The header is copied over the generated one, which is where the other
 # headers and the installation expect it; the generated source is not built.
 configure_file(Inventor/${Gui}/editors/So${Gui}ColorEditor.h
                ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/editors/So${Gui}ColorEditor.h COPYONLY)
+configure_file(Inventor/${Gui}/editors/So${Gui}MaterialEditor.h
+               ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/editors/So${Gui}MaterialEditor.h COPYONLY)
 
 file(GLOB_RECURSE COMMON_HDRS ${CMAKE_CURRENT_BINARY_DIR}/*.h)
 file(GLOB_RECURSE COMMON_SRCS ${CMAKE_CURRENT_BINARY_DIR}/*.cpp)
 list(REMOVE_ITEM COMMON_SRCS ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/editors/So${Gui}ColorEditor.cpp)
+list(REMOVE_ITEM COMMON_SRCS ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/editors/So${Gui}MaterialEditor.cpp)
 
 set(HDRS
   Inventor/${Gui}/So${Gui}Clipboard.h               # added
@@ -36,24 +40,25 @@ set(HDRS
   Inventor/${Gui}/So${Gui}Internal.h
   Inventor/${Gui}/So${Gui}Offscreen.h               # added
   Inventor/${Gui}/So${Gui}GraphEditor.h             # added
+  Inventor/${Gui}/So${Gui}PrintDialog.h             # added
+  Inventor/${Gui}/So${Gui}Slider.h                  # added
+  Inventor/${Gui}/So${Gui}SliderSetBase.h           # added
+  Inventor/${Gui}/So${Gui}SliderSet.h               # added
+  Inventor/${Gui}/So${Gui}LightSliderSet.h          # added
+  Inventor/${Gui}/So${Gui}MaterialSliderSet.h       # added
+  Inventor/${Gui}/So${Gui}TransformSliderSet.h      # added
   Inventor/${Gui}/devices/6DOFEvents.h
   Inventor/${Gui}/devices/So${Gui}DeviceP.h
   Inventor/${Gui}/devices/So${Gui}SpacenavDevice.h
   Inventor/${Gui}/viewers/So${Gui}ExaminerViewerP.h
   Inventor/${Gui}/viewers/So${Gui}FullViewerP.h
   Inventor/${Gui}/viewers/So${Gui}PlaneViewerP.h
+  Inventor/${Gui}/viewers/So${Gui}WalkViewer.h      # added
   Inventor/${Gui}/widgets/So${Gui}GLArea.h
   Inventor/${Gui}/widgets/${Gui}NativePopupMenu.h
   Inventor/${Gui}/widgets/So${Gui}ThumbWheel.h
   Inventor/${Gui}/widgets/WheelEvents.h     # added
 )
-
-if(HAVE_NEW_MATERIALS)
-  list(HDRS APPEND
-          ${CMAKE_BINARY_DIR}/src/Inventor/${Gui}/SoAnyMaterialList.h # added
-          ${CMAKE_BINARY_DIR}/src/Inventor/${Gui}/So${Gui}MaterialList.h # added
-          )
-endif()
 
 set(SRCS
   Inventor/${Gui}/So${Gui}.cpp
@@ -65,9 +70,14 @@ set(SRCS
   Inventor/${Gui}/So${Gui}GLWidget.cpp
   Inventor/${Gui}/So${Gui}GLWidgetP.cpp #added
   Inventor/${Gui}/So${Gui}Internal.cpp #added
+  Inventor/${Gui}/So${Gui}MaterialList.cpp #added
   Inventor/${Gui}/So${Gui}Offscreen.cpp #added
   Inventor/${Gui}/So${Gui}GraphEditor.cpp             # added
+  Inventor/${Gui}/So${Gui}PrintDialog.cpp             # added
+  Inventor/${Gui}/So${Gui}Slider.cpp                  # added
+  Inventor/${Gui}/So${Gui}SliderSet.cpp               # added
   Inventor/${Gui}/editors/So${Gui}ColorEditor.cpp    # added
+  Inventor/${Gui}/editors/So${Gui}MaterialEditor.cpp # added
   Inventor/${Gui}/devices/So${Gui}Device.cpp
   Inventor/${Gui}/devices/So${Gui}InputFocus.cpp
   Inventor/${Gui}/devices/So${Gui}Keyboard.cpp
@@ -79,19 +89,13 @@ set(SRCS
   Inventor/${Gui}/viewers/FullViewer.cpp
   Inventor/${Gui}/viewers/So${Gui}FullViewerP.cpp  # added
   Inventor/${Gui}/viewers/PlaneViewer.cpp
+  Inventor/${Gui}/viewers/So${Gui}WalkViewer.cpp  # added
   Inventor/${Gui}/widgets/So${Gui}GLArea.cpp
   Inventor/${Gui}/widgets/So${Gui}ThumbWheel.cpp
   Inventor/${Gui}/widgets/${Gui}NativePopupMenu.cpp
   Inventor/${Gui}/widgets/WheelEvents.cpp  # added
   ${thirdparty_SRCS} # For providing Coin specific code
 )
-
-if(HAVE_NEW_MATERIALS)
-  list(SRCS APPEND
-          ${CMAKE_BINARY_DIR}/src/Inventor/${Gui}/SoAnyMaterialList.cpp # added
-          ${CMAKE_BINARY_DIR}/src/Inventor/${Gui}/SoAnyMaterialListBuiltins.cpp # added
-          )
-endif()
 
 
 file(GLOB_RECURSE COMMON_RESOURCES ${CMAKE_BINARY_DIR}/data/materials/*.h)
@@ -166,6 +170,8 @@ add_definitions(-DWXINTL_NO_GETTEXT_MACRO)
 target_include_directories(${PROJECT_NAME}
   PRIVATE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+    # materials/materials.h, the built-in materials (WITH_STATIC_DEFAULTS)
+    $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/data>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
   PUBLIC
     ${wxWidgets_INCLUDE_DIRS}
@@ -178,6 +184,10 @@ if(NOT SO${GUI}_USE_OIV)
 	target_link_libraries(${PROJECT_NAME} Coin::Coin ${wxWidgets_LIBRARIES} OpenGL::GL)
 else()
 	target_link_libraries(${PROJECT_NAME} ${OIV_LIBRARY} ${wxWidgets_LIBRARIES} OpenGL::GL)
+endif()
+# dlsym(): SoWxClipboard looks up GDK functions at run time
+if(HAVE_DLFCN_H AND CMAKE_DL_LIBS)
+	target_link_libraries(${PROJECT_NAME} ${CMAKE_DL_LIBS})
 endif()
 
 
@@ -329,12 +339,20 @@ set(INST_HDRS
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/So${Gui}Cursor.h"
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/So${Gui}GLWidget.h"
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/So${Gui}MaterialEditor.h"
+  "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/So${Gui}MaterialList.h"
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/So${Gui}Object.h"
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/So${Gui}RenderArea.h"
   Inventor/${Gui}/So${Gui}Clipboard.h
   Inventor/${Gui}/So${Gui}DirectionalLightEditor.h
+  Inventor/${Gui}/So${Gui}GraphEditor.h
   Inventor/${Gui}/So${Gui}Resource.h
+  Inventor/${Gui}/So${Gui}PrintDialog.h
+  Inventor/${Gui}/So${Gui}Slider.h
+  Inventor/${Gui}/So${Gui}SliderSetBase.h
   Inventor/${Gui}/So${Gui}SliderSet.h
+  Inventor/${Gui}/So${Gui}LightSliderSet.h
+  Inventor/${Gui}/So${Gui}MaterialSliderSet.h
+  Inventor/${Gui}/So${Gui}TransformSliderSet.h
 )
 
 set(INST_DEVICES_HDRS
@@ -367,7 +385,7 @@ set(INST_VIEWERS_HDRS
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/viewers/So${Gui}FullViewer.h"
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/viewers/So${Gui}PlaneViewer.h"
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/viewers/So${Gui}Viewer.h"
-  #"${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/viewers/So${Gui}WalkViewer.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/Inventor/${Gui}/viewers/So${Gui}WalkViewer.h"
 )
 
 set(INST_WIDGETS_HDRS

@@ -43,7 +43,16 @@
 #include "Inventor/Wx/viewers/SoWxPlaneViewer.h"
 #include "Inventor/Wx/viewers/SoWxConstrainedViewer.h"
 #include "Inventor/Wx/viewers/SoWxFlyViewer.h"
+#include "Inventor/Wx/viewers/SoWxWalkViewer.h"
 #include "Inventor/Wx/editors/SoWxColorEditor.h"
+#include "Inventor/Wx/editors/SoWxMaterialEditor.h"
+#include "Inventor/Wx/SoWxDirectionalLightEditor.h"
+#include "Inventor/Wx/SoWxMaterialList.h"
+#include "Inventor/Wx/SoWxGraphEditor.h"
+#include "Inventor/Wx/SoWxLightSliderSet.h"
+#include "Inventor/Wx/SoWxPrintDialog.h"
+#include "Inventor/Wx/SoWxMaterialSliderSet.h"
+#include "Inventor/Wx/SoWxTransformSliderSet.h"
 
 #include "Inventor/Wx/SoWxInternal.h"
 
@@ -141,12 +150,23 @@ void  SoWxComponent::initClasses(void) {
     SoWxGLWidget::initClass();
     SoWxRenderArea::initClass();
     SoWxColorEditor::initClass();
+    SoWxMaterialEditor::initClass();
+    SoWxDirectionalLightEditor::initClass();
+    SoWxMaterialList::initClass();
+    SoWxGraphEditor::initClass();
+    SoWxPrintDialog::initClass();
+    SoWxSliderSetBase::initClass();
+    SoWxSliderSet::initClass();
+    SoWxLightSliderSet::initClass();
+    SoWxMaterialSliderSet::initClass();
+    SoWxTransformSliderSet::initClass();
     SoWxViewer::initClass();
     SoWxExaminerViewer::initClass();
     SoWxPlaneViewer::initClass();
     SoWxConstrainedViewer::initClass();
     SoWxFullViewer::initClass();
     SoWxFlyViewer::initClass();
+    SoWxWalkViewer::initClass();
 }
 
 void
@@ -174,10 +194,6 @@ SoWxComponent::setBaseWidget(wxWindow* w) {
     assert(w);
 
     if (PRIVATE(this)->widget) {
-        /* TODO: iconText = (PRIVATE(this)->widget-windowIconText().isEmpty() ?
-		iconText :
-		PRIVATE(this)->widget->windowIconText());
-         */
         widgetName = (PRIVATE(this)->widget->GetName().IsEmpty() ?
                       widgetName :
                       PRIVATE(this)->widget->GetName().ToStdString());
@@ -189,15 +205,15 @@ SoWxComponent::setBaseWidget(wxWindow* w) {
 
     this->registerWidget(PRIVATE(this)->widget);
 
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxComponent::setBaseWidget",
-                           "widget: %p, parent: %p", w, PRIVATE(this)->parent);
-#endif
-
     if (!PRIVATE(this)->parent || PRIVATE(this)->parent->IsTopLevel()) {
 
-        if (PRIVATE(this)->widget->GetName() == "") {
-            this->setTitle(this->getDefaultTitle());
+        // the frame made by the component (no parent, or not embedded)
+        // gets the default title, unless it was named in the constructor
+        if (PRIVATE(this)->shelled) {
+            wxTopLevelWindow * frame =
+                dynamic_cast<wxTopLevelWindow *>(PRIVATE(this)->parent);
+            if (frame && frame->GetTitle().empty())
+                this->setTitle(this->getDefaultTitle());
         }
 
         wxWindow * shell = SoWx::getShellWidget(this->getWidget());

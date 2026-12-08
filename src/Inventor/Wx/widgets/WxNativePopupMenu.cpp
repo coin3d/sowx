@@ -39,7 +39,7 @@
 #include "WxNativePopupMenu.h"
 #include "sowxdefs.h"
 
-struct MenuRecord {
+struct WxNativePopupMenu::MenuRecord {
     int menuid;
     std::string name;
     std::string title;
@@ -47,7 +47,7 @@ struct MenuRecord {
     wxMenu* parent;
     wxMenuItem* item; // item of the submenu in parent (NULL if detached)
 };
-struct ItemRecord {
+struct WxNativePopupMenu::ItemRecord {
     int itemid;
     int flags;
     std::string name;
@@ -101,8 +101,6 @@ WxNativePopupMenu::~WxNativePopupMenu() {
 int
 WxNativePopupMenu::newMenu(const char * name,
                            int menuid) {
-    // FIXME: this function is the same in the other So-libraries --
-
     int id = menuid;
     if (id == -1) {
         id = 1;
@@ -345,15 +343,9 @@ WxNativePopupMenu::removeMenu(int menuid) {
     assert(rec && "no such menu");
 
     if (rec->menuid == 0) {
-#if SOWX_DEBUG && 0
-        SoDebugError::postInfo("WxNativePopupMenu::RemoveMenu", "can't remove root");
-#endif
         return;
     }
     if (rec->parent == NULL) {
-#if SOWX_DEBUG && 0
-        SoDebugError::postInfo("WxNativePopupMenu::RemoveMenu", "menu not attached");
-#endif
         return;
     }
     // Detach the submenu from its item before deleting the item, so that the
@@ -379,9 +371,6 @@ WxNativePopupMenu::removeMenuItem(int itemid) {
     assert(rec && "no such item");
 
     if (rec->parent == NULL) {
-#if SOWX_DEBUG && 0
-        SoDebugError::postInfo("WxNativePopupMenu::RemoveMenu", "item not attached");
-#endif
         return;
     }
     if (rec->action) {
@@ -405,7 +394,7 @@ WxNativePopupMenu::popUp(wxWindow * inside, int x, int y) {
 
 /*!
 */
-MenuRecord *
+WxNativePopupMenu::MenuRecord *
 WxNativePopupMenu::getMenuRecord(int menuid) {
     const int numMenus = this->menus->getLength();
     int i;
@@ -417,7 +406,7 @@ WxNativePopupMenu::getMenuRecord(int menuid) {
 
 /*!
 */
-ItemRecord *
+WxNativePopupMenu::ItemRecord *
 WxNativePopupMenu::getItemRecord(int itemid) {
     const int numItems = this->items->getLength();
     for (int i = 0; i < numItems; i++) {
@@ -431,7 +420,7 @@ WxNativePopupMenu::getItemRecord(int itemid) {
 
 /*!
 */
-MenuRecord *
+WxNativePopupMenu::MenuRecord *
 WxNativePopupMenu::createMenuRecord(const char * name) {
     MenuRecord * rec = new MenuRecord;
     rec->menuid = -1;
@@ -448,7 +437,7 @@ WxNativePopupMenu::createMenuRecord(const char * name) {
 
 /*!
 */
-ItemRecord *
+WxNativePopupMenu::ItemRecord *
 WxNativePopupMenu::createItemRecord(const char * name) {
     ItemRecord * rec = new ItemRecord;
     rec->itemid = -1;

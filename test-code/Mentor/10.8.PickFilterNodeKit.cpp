@@ -154,6 +154,7 @@ main(int , char *argv[])
 {
    // Initialization
    wxWindow * mainWindow = SoWx::init(argv[0]);
+   if (mainWindow == NULL) return 1;   // no display: SoWx::init() failed
 
    // Create our scene graph.
    SoSelection *sel = new SoSelection;

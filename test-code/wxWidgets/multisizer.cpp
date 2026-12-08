@@ -61,6 +61,7 @@ public:
                                               wxSize(400,400));
 
         wxWindow* window = SoWx::init("renderarea");
+        if (window == NULL) return false;   // no display: SoWx::init() failed
 
         SoWxFullViewer * renderarea =
                 new SoWxFullViewer(window,

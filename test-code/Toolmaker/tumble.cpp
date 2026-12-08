@@ -59,6 +59,7 @@ main(int argc, char *argv[])
    const char *filename = (argc == 2) ? argv[1] : "bird.iv";
 
    wxWindow *window = SoWx::init(argv[0]);
+   if (window == NULL) return 1;   // no display: SoWx::init() failed
 
    SoInput in;
    SoSeparator *scene = NULL;

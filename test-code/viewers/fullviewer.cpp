@@ -72,6 +72,7 @@ public:
             return false;
 
         wxWindow* window = SoWx::init("renderarea");
+        if (window == NULL) return false;   // no display: SoWx::init() failed
 
         SoSeparator * root = new SoSeparator;
         root->ref();

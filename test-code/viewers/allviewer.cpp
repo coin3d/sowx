@@ -38,6 +38,7 @@
 #include <Inventor/Wx/viewers/SoWxExaminerViewer.h>
 #include <Inventor/Wx/viewers/SoWxPlaneViewer.h>
 #include <Inventor/Wx/viewers/SoWxFlyViewer.h>
+#include <Inventor/Wx/viewers/SoWxWalkViewer.h>
 
 // *************************************************************************
 
@@ -47,6 +48,7 @@ main(
   char ** argv )
 {
   wxWindow* window = SoWx::init( argv[0] );
+  if (window == NULL) return 1;   // no display: SoWx::init() failed
 
   SoNode * root = new SoCone;
 

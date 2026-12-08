@@ -104,19 +104,19 @@ SoWxGLWidget::isQuadBufferStereo(void) const {
 void
 SoWxGLWidget::setGLSize(const SbVec2s size){
     if (size == PRIVATE(this)->glSize) return;
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxGLWidget::setGLSize",
-                           "[invoked (%d, %d)]", size[0], size[1]);
-#endif // debug
     PRIVATE(this)->glSize = size;
     PRIVATE(this)->glSizeUnscaled = size;
 }
+
+namespace {
 
 template <typename T>
 T
 toSbVec2(const wxSize& wx_size) {
     return (T(wx_size.GetX(), wx_size.GetY()));
 }
+
+} // namespace
 
 SbVec2s
 SoWxGLWidget::getGLSize(void) const{
@@ -135,11 +135,6 @@ SbBool
 SoWxGLWidget::isRGBMode(void){
     const bool rgb_mode = SoWxGLArea::isGLFeatureAvailable(PRIVATE(this)->gl_attributes,
                                                                 WX_GL_RGBA);
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxGLWidget::isRGBMode",
-                           ": %d",
-                           rgb_mode);
-#endif
     return (rgb_mode);
 }
 
@@ -198,11 +193,6 @@ SbBool
 SoWxGLWidget::isDoubleBuffer(void) const{
     const bool double_buffer = SoWxGLArea::isGLFeatureAvailable(PRIVATE(this)->gl_attributes,
                                                                 WX_GL_DOUBLEBUFFER);
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxGLWidget::isDoubleBuffer",
-                           ": %d",
-                           double_buffer);
-#endif
     return (double_buffer);
 }
 

@@ -40,8 +40,6 @@
 
 static SoMaterial * material;
 
-#define WANT_INTEGRATED 0
-
 SoSeparator *
 makescene(void)
 {
@@ -55,6 +53,7 @@ int
 main(int argc, char ** argv)
 {
   wxWindow* w = SoWx::init(argc, argv, "SoWxColorEditor");
+  if (w == NULL) return 1;   // no display: SoWx::init() failed
   SoWxExaminerViewer * viewer = new SoWxExaminerViewer(w);
   viewer->setSceneGraph(makescene());
   viewer->show();

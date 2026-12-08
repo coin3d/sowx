@@ -88,6 +88,7 @@ main(int, char *argv[])
 {
    // Initialization
    wxWindow * mainWindow = SoWx::init(argv[0]);
+   if (mainWindow == NULL) return 1;   // no display: SoWx::init() failed
     
    // The data file is searched in the current directory (run the example
    // from test-code/data): without it a few top-level objects made of

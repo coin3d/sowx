@@ -44,6 +44,7 @@ int main(int argc, char ** argv)
   const bool decorate = argc > 1 && std::strcmp(argv[1], "--on") == 0;
 
   wxWindow * window = SoWx::init(argc, argv, argv[0]);
+  if (window == NULL) return 1;   // no display: SoWx::init() failed
 
   SoWxExaminerViewer * viewer = new SoWxExaminerViewer
     (window, "Examiner Viewer", TRUE,

@@ -65,9 +65,6 @@ SoWxFullViewerP::setThumbWheelValue(wxWindow* wheel, float val) {
 
 void
 SoWxFullViewerP::showDecorationWidgets(SbBool onOff) {
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxFullViewerP::showDecorationWidgets", "[invoked]");
-#endif
     // remove old one
     this->viewerwidget->SetSizer(0);
 
@@ -95,13 +92,6 @@ SoWxFullViewerP::showDecorationWidgets(SbBool onOff) {
         sizer->AddGrowableCol( 1 );
         sizer->AddGrowableRow( 0 );
 
-#if SOWX_DEBUG && 0
-        dumpWindowData(PUBLIC(this)->leftDecoration);
-        dumpWindowData(this->canvas);
-        dumpWindowData(PUBLIC(this)->rightDecoration);
-        dumpWindowData(PUBLIC(this)->bottomDecoration);
-#endif
-
     } else {
         sizer->Add(this->canvas, wxGBPosition( 0, 0 ), wxGBSpan( 1, 1 ), wxEXPAND | wxALL, 0 );
         sizer->AddGrowableCol( 0 );
@@ -127,47 +117,28 @@ SoWxFullViewerP::showDecorationWidgets(SbBool onOff) {
 
 void
 SoWxFullViewerP::wheelPressed(wxCommandEvent& event) {
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxFullViewerP::wheelPressed", "event arrived!");
-#endif
     MapEvent::iterator it = objectMap.find( static_cast<wxWindow*>(event.GetEventObject()));
     if( it != objectMap.end() ) {
         VoidFuncNoPar function = it->second.onPress;
         (PUBLIC(this)->*function)();
     }
-#if SOWX_DEBUG && 0
-    else {
-        SoDebugError::postWarning("SoWxFullViewerP::wheelPressed", "not valid event found!");
-    }
-#endif
 
     event.Skip();
 }
 
 void
 SoWxFullViewerP::wheelReleased(wxCommandEvent& event) {
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxFullViewerP::wheelReleased", "event arrived!");
-#endif
     MapEvent::iterator it = objectMap.find( static_cast<wxWindow*>(event.GetEventObject()));
     if( it != objectMap.end() ) {
         VoidFuncNoPar function = it->second.onRelease;
         (PUBLIC(this)->*function)();
     }
-#if SOWX_DEBUG && 0
-    else {
-        SoDebugError::postWarning("SoWxFullViewerP::wheelReleased", "not valid event found!");
-    }
-#endif
 
     event.Skip();
 }
 
 void
 SoWxFullViewerP::wheelMoved(wxCommandEvent & event) {
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxFullViewerP::wheelMoved", "event arrived!");
-#endif
     wxWindow* emitting_thumb_wheel = static_cast<wxWindow*>(event.GetEventObject());
     MapEvent::iterator it = objectMap.find( emitting_thumb_wheel);
     if( it != objectMap.end() ) {
@@ -176,17 +147,12 @@ SoWxFullViewerP::wheelMoved(wxCommandEvent & event) {
         if(v)
             (PUBLIC(this)->*function)(*v);
     }
-#if SOWX_DEBUG && 0
-    else {
-        SoDebugError::postWarning("SoWxFullViewerP::wheelMoved", "not valid event found!");
-    }
-#endif
 
     event.Skip();
 }
 
 #define ADD_DATA_IN_MAP(objectName) \
-assert(PUBLIC(this)->objectName && "Thumbwheel Can no be null"); \
+assert(PUBLIC(this)->objectName && "thumbwheel cannot be null"); \
 objectMap[PUBLIC(this)->objectName] = WheelFunctions(&SoWxFullViewer::objectName ## Start,\
                                                      &SoWxFullViewer::objectName ## Finish, \
                                                      &SoWxFullViewer::objectName ## Motion)

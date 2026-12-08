@@ -49,7 +49,7 @@ public:
     bool init;
     wxWindow* main_frame;
     SoWxP();
-    bool is_a_sowwp_app;
+    bool is_a_sowx_app;
     wxAppConsole*  main_app;
     static wxTimer *timerqueuetimer;
     static wxTimer *delaytimeouttimer;

@@ -110,6 +110,7 @@ int
 main(int, char *argv[])
 {
     wxWindow *mainWindow = SoWx::init(argv[0]);
+    if (mainWindow == NULL) return 1;   // no display: SoWx::init() failed
 
     usage();
 

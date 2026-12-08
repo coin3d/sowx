@@ -41,7 +41,7 @@
 int
 main(int argc, char ** argv)
 {
-  SoWx::init(argv[0]);
+  if (SoWx::init(argv[0]) == NULL) return 1;
 
   SoSeparator * root = get_scene_graph(argc, argv);
   if (!root) return 1;

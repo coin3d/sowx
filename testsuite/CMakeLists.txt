@@ -2,6 +2,13 @@
 # The tests use the header-only variant of Boost.Test
 # (boost/test/included/unit_test.hpp and BOOST_TEST_NO_LIB), so only the
 # Boost headers are required, not the compiled unit_test_framework library.
+# CMP0167 OLD: keep the FindBoost module of CMake. It still uses the
+# BoostConfig.cmake of Boost when there is one, and it also finds the
+# Boost headers without CMake files (the NuGet package of the Windows CI,
+# Boost older than 1.70), which the NEW behavior would not.
+if(POLICY CMP0167)
+  cmake_policy(SET CMP0167 OLD)
+endif()
 find_package(Boost 1.48)
 
 # With AddressSanitizer, LeakSanitizer reports also the memory that the
@@ -43,7 +50,10 @@ if(Boost_FOUND)
     set(TEST_NAME test_sowx)
     add_executable(${TEST_NAME} TestSuiteMain.cpp TestSoWx.cpp TestSoWxComponent.cpp
                               TestSoWxDirectionalLightEditor.cpp TestSoWxOffscreen.cpp
-                              TestSoWxColorEditor.cpp)
+                              TestSoWxColorEditor.cpp TestSoWxMaterialList.cpp
+                              TestSoWxGraphEditor.cpp TestSoWxMaterialEditor.cpp
+                              TestSoWxClipboard.cpp TestSoWxSliderSet.cpp
+                              TestSoWxPrintDialog.cpp)
     target_link_libraries(${TEST_NAME}  SoWx )
 
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})

@@ -10,14 +10,24 @@ Known issues
   examiner viewer). Pass a dedicated wxPanel as parent to keep the
   application layout. (REVIEW_PLAN.txt P1-1)
 
-* Material editor (test-code/components/materialeditor, Mentor 14.2 and
-  16.3): with Coin the preview is drawn through SoWxOffscreen, an FBO in a
-  wxGLContext of SoWx. It needs a SoWxGLArea already shown on screen: before
-  that, and on Windows, Coin's own off-screen context is used, which may
-  give "render buffer is null" and no sphere. With SGI Open Inventor the
-  material editor crashes at start (segmentation fault, after "Inventor
-  read error ... coordIndex" while reading its built-in scene); the color
-  editor works.
+* Off-screen rendering (SoGuiSceneTexture2 of sogui, testsuite
+  TestSoWxOffscreen): with Coin it is drawn through SoWxOffscreen, an FBO
+  in a wxGLContext of SoWx. It needs a SoWxGLArea already shown on screen:
+  before that, and on Windows, Coin's own off-screen context is used, which
+  may give "render buffer is null" and an empty texture. The material
+  editor no longer uses it: since the native rewrite its preview is a
+  render area.
+
+* Material editor with SGI Open Inventor: the editor of sogui crashed at
+  start (it read a built-in scene with Coin-only syntax). The native editor
+  does not read that scene; not verified with SGI Open Inventor yet.
+
+* SoWxMaterialEditor::getEditor() returns a SoGuiMaterialEditor node of
+  sogui, which follows the update frequency and the index of the editor
+  but not the attached material (its own logic would write the first
+  values of the material at the index of the editor). The node leaks its
+  sensors (common/nodes/MaterialEditor.cpp.in, suppressed in
+  testsuite/lsan.supp).
 
 * Overlay planes are not supported: the overlay methods of the viewers
   are no-ops.
@@ -56,9 +66,11 @@ Known issues
   SoWx::init(): without a display (or with GDK_BACKEND=wayland and a
   GLX-only wxWidgets) it returns NULL and the example crashes.
 
-* SoWxMaterialList is declared in the installed header
-  Inventor/Wx/SoWxMaterialList.h but not implemented: using it fails at
-  link time.
+* SoWxMaterialList: the directory given to the constructor is the one
+  containing "materials" (<dir>/materials/<palette>/<file>), as in the
+  other Coin SoGui libraries, not the materials directory itself as in
+  SGI Open Inventor. The palettes on disk are read only where <dirent.h>
+  exists (not with MSVC): elsewhere the built-in materials are used.
 
 * Wayland: the wxWidgets packages of Ubuntu (libwxgtk-gl3.2) build the
   OpenGL canvas with GLX only and restrict GTK to its X11 backend: SoWx
@@ -72,12 +84,20 @@ Known issues
     EGL_DEFAULT_DISPLAY), which Mesa resolves to X11. Harmless: Coin
     takes the GL information from the current context, and the off-screen
     rendering goes through SoWxOffscreen. EGL_PLATFORM=wayland avoids it.
-  - On Wayland the windows cannot be placed by the application and the
-    secondary windows (editors) show an empty title.
+  - On Wayland the windows cannot be placed by the application.
+  - The off-screen context of a Coin built with EGL crashes (Coin 4.0:
+    eglglue_context_create_offscreen() reads its context data before it
+    allocates it): SoWxOffscreen does not use it, so an off-screen
+    rendering made before any SoWx GL area is on screen draws nothing.
+  - On a compositor without seat (headless Weston) GDK crashes when the
+    clipboard is set: SoWxClipboard then copies and pastes inside the
+    program only (SoWxClipboard::hasSystemClipboard()).
 
 * Packaging:
-  - The Debian packages get the build number from `git describe --tags`:
-    the nearest tag is "CI-builds", so the file names end with "-CI"
-    instead of the number of commits since the release tag.
+  - The Debian and RPM packages get the build number from
+    `git describe --tags` in the cpack.d submodule: when the nearest tag
+    is "CI-builds" the file names end with "-CI", with a vX.Y.Z tag with
+    "-v0.5.0", instead of the number of commits since the release tag.
+    To be fixed in cpack.d (SoWx does not change the submodule).
   - When Coin is not installed from a Debian package (built from source,
     as in the Dockerfile) the runtime Debian package has no dependencies.

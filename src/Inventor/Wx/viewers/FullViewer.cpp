@@ -133,39 +133,20 @@ wxWindow*
 SoWxFullViewer::buildWidget(wxWindow* parent) {
     // This will build the main view widgets, along with the decorations
     // widgets and popup menu if they are enabled.
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxFullViewer::buildWidget", "[invoked]");
-    parent->SetName("MainWindow");
-    SoDebugError::postInfo("SoWxFullViewer::buildWidget", "Step-1");
-    dumpWindowData(parent);
-#endif
 
     PRIVATE(this)->viewerwidget = parent;
     PRIVATE(this)->viewerwidget->SetName("viewer_widget");
 
     this->registerWidget(PRIVATE(this)->viewerwidget);
 
-#if SOWX_DEBUG && 0
-    PRIVATE(this)->viewerwidget->SetBackgroundColour(wxColour(125, 150, 190));
-#endif
-
     PRIVATE(this)->canvas = inherited::buildWidget(PRIVATE(this)->viewerwidget);
     PRIVATE(this)->canvas->SetMinSize(wxSize(100,100));
-
-#if SOWX_DEBUG && 0
-    PRIVATE(this)->canvas->SetBackgroundColour(wxColour(250, 0, 255));
-#endif
 
     this->buildDecoration( PRIVATE(this)->viewerwidget );
     PRIVATE(this)->showDecorationWidgets( PRIVATE(this)->decorations );
 
     if (PRIVATE(this)->menuenabled)
         this->buildPopupMenu();
-
-#if SOWX_DEBUG && 0
-        SoDebugError::postInfo("SoWxFullViewer::buildWidget", "Step-2");
-    dumpWindowData(parent);
-#endif
 
     PRIVATE(this)->bindEvents(PRIVATE(this)->viewerwidget);
 
@@ -175,15 +156,6 @@ SoWxFullViewer::buildWidget(wxWindow* parent) {
 
 void
 SoWxFullViewer::setDecoration(const SbBool enable){
-#if SOWX_DEBUG && 0
-    if ((enable  && this->isDecoration()) ||
-        (!enable && !this->isDecoration())) {
-        SoDebugError::postWarning("SoWxFullViewer::setDecoration",
-                                  "decorations already turned %s",
-                                  enable ? "on" : "off");
-        return;
-    }
-#endif
 
     PRIVATE(this)->decorations = enable;
     if (PRIVATE(this)->viewerwidget)
@@ -255,10 +227,6 @@ void
 SoWxFullViewer::setViewing(SbBool enable) {
     if ((enable && this->isViewing()) ||
         (!enable && !this->isViewing())) {
-#if SOWX_DEBUG && 0
-        SoDebugError::postWarning("SoWxFullViewer::setViewing",
-                              "view mode already %s", enable ? "on" : "off");
-#endif
         return;
     }
 
@@ -277,23 +245,8 @@ SoWxFullViewer::setViewing(SbBool enable) {
 void
 SoWxFullViewer::buildDecoration(wxWindow* parent) {
     this->leftDecoration = this->buildLeftTrim(parent);
-#if SOWX_DEBUG && 0
-    this->leftDecoration->SetBackgroundColour(wxColour(255, 0, 0));
-#endif
     this->bottomDecoration = this->buildBottomTrim(parent);
-#if SOWX_DEBUG && 0
-    this->bottomDecoration->SetBackgroundColour(wxColour(0, 255, 0));
-#endif
     this->rightDecoration = this->buildRightTrim(parent);
-#if SOWX_DEBUG && 0
-    this->rightDecoration->SetBackgroundColour(wxColour(0, 0, 255));
-#endif
-
-#if SOWX_DEBUG && 0
-    dumpWindowData(this->leftDecoration);
-    dumpWindowData(this->rightDecoration);
-    dumpWindowData(this->bottomDecoration);
-#endif
 
     PRIVATE(this)->initThumbWheelEventMap();
 }
@@ -303,10 +256,6 @@ SoWxFullViewer::buildLeftTrim(wxWindow* parent){
     wxPanel* p = new wxPanel(parent);
     p->SetName("leftTrim");
     p->SetMinSize(wxSize(24,100));
-
-#if SOWX_DEBUG && 0
-    p->SetBackgroundColour(wxColour(255, 0, 255));
-#endif
 
 
     wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
@@ -319,9 +268,6 @@ SoWxFullViewer::buildLeftTrim(wxWindow* parent){
     sizer->Add(t, 0, wxALL |wxALIGN_CENTER_HORIZONTAL, 0);
     p->SetSizer(sizer);
     p->Fit();
-#if SOWX_DEBUG && 0
-    dumpWindowData(p);
-#endif
     return p;
 }
 
@@ -331,31 +277,19 @@ SoWxFullViewer::buildBottomTrim(wxWindow* parent) {
     w->SetName("bottomTrim");
     w->SetMinSize(wxSize(100,24));
     wxStaticText* label = new wxStaticText( w, wxID_ANY, this->leftWheelStr);
-#if SOWX_DEBUG && 0
-    label->SetBackgroundColour(wxColour(200,200,0));
-#endif
     label->SetName("left wheel label");
     this->leftWheelLabel = label;
 
     label = new wxStaticText( w, wxID_ANY, this->bottomWheelStr ,wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL);
-#if SOWX_DEBUG && 0
-    label->SetBackgroundColour(wxColour(100,100,0));
-#endif
     label->SetName("bottom wheel label");
     this->bottomWheelLabel = label;
 
     label = new wxStaticText( w, wxID_ANY, this->rightWheelStr, wxDefaultPosition, wxDefaultSize, wxALIGN_RIGHT );
-#if SOWX_DEBUG && 0
-    label->SetBackgroundColour(wxColour(100,50,0));
-#endif
     label->SetName("right wheel label");
     this->rightWheelLabel = label;
 
     SoWxThumbWheel * t = new SoWxThumbWheel(SoWxThumbWheel::Horizontal, w);
     t->SetName("bottom thumb wheel");
-#if SOWX_DEBUG && 0
-    t->SetBackgroundColour(wxColour(0,0,0));
-#endif
 
     this->bottomWheel = t;
     t->setRangeBoundaryHandling(SoWxThumbWheel::ACCUMULATE);
@@ -382,17 +316,11 @@ wxWindow*
 SoWxFullViewer::buildRightTrim(wxWindow* parent) {
     wxPanel* p = new wxPanel(parent);
     p->SetName("rightTrim");
-#if SOWX_DEBUG && 0
-    p->SetBackgroundColour(wxColour(255,0,0));
-#endif
     p->SetMinSize(wxSize(XPM_BUTTON_SIZE+12, 100));
     p->SetMaxSize(wxSize(XPM_BUTTON_SIZE+12, -1));
     wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
     SoWxThumbWheel * t = new SoWxThumbWheel(SoWxThumbWheel::Vertical, p);
     t->SetName("right thumb wheel");
-#if SOWX_DEBUG && 0
-    t->SetBackgroundColour(wxColour(100,250,110));
-#endif
     t->setRangeBoundaryHandling(SoWxThumbWheel::ACCUMULATE);
     this->rightWheelVal = t->value();
     this->rightWheel = t;
@@ -415,9 +343,6 @@ wxWindow*
 SoWxFullViewer::buildViewerButtons(wxWindow* parent) {
     wxPanel * w = new wxPanel(parent);
     w->SetName("viewerButtons");
-#if SOWX_DEBUG && 0
-    w->SetBackgroundColour(wxColour(250,100,250));
-#endif
     this->createViewerButtons(w, PRIVATE(this)->viewerbuttons);
 
     const int numViewerButtons = PRIVATE(this)->viewerbuttons->getLength();
@@ -511,6 +436,8 @@ SoWxFullViewer::openPopupMenu(const SbVec2s position) {
     this->prefmenu->popUp(this->getGLWidget(), x, y);
 }
 
+namespace {
+
 void
 initString(char* &destination,
            const char* data) {
@@ -522,6 +449,8 @@ initString(char* &destination,
         memcpy(destination, data, length);
     }
 }
+
+} // namespace
 
 void
 SoWxFullViewer::setLeftWheelString(const char * const name) {
@@ -551,10 +480,6 @@ SoWxFullViewer::setRightWheelString(const char * const name) {
 
 void
 SoWxFullViewer::sizeChanged(const SbVec2s & size) {
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxFullViewer::sizeChanged", "(%d, %d)",
-                         size[0], size[1]);
-#endif
 
     SbVec2s new_size(size);
     // The size passed in is not always the size of the GL area: the

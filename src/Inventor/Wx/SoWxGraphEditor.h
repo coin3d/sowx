@@ -35,12 +35,17 @@
 #define SOWX_GRAPHEDITOR_H
 
 #include <Inventor/Wx/SoWxComponent.h>
+#include <Inventor/SbString.h>
 #include <wx/treebase.h>
-#include <wx/treectrl.h>
-
 
 class SoNode;
 class SoField;
+class SoFieldSensor;
+class SoSensor;
+class wxEvtHandler;
+class wxStaticText;
+class wxTextCtrl;
+class wxTreeCtrl;
 
 // *************************************************************************
 
@@ -79,22 +84,33 @@ protected:
     virtual void clearSceneGraphTree(void);
 
     virtual void saveSceneGraph(void);
+    SbBool writeSceneGraph(const char * filename);
 
     virtual void setStatusMessage(const char * message);
+    const char * getStatusMessage(void) const;
 
     virtual void nodeSelection(SoNode * node);
     virtual void fieldSelection(SoNode * node, SoField * field);
+
+    SoNode * getSelectedNode(void) const;
+    SoField * getSelectedField(void) const;
+    SbBool setSelectedFieldValue(const char * value);
 
     virtual const char * getDefaultWidgetName(void) const;
     virtual const char * getDefaultTitle(void) const;
     virtual const char * getDefaultIconTitle(void) const;
 
+    wxTreeCtrl * treeCtrl;          // the scene graph (GRAPHEDITOR)
+    wxTextCtrl * fieldvalue;        // value of the selected field
+    wxStaticText * statusmessage;   // the status bar (STATUSBAR)
+
 private:
     void constructor(const SbBool build, const int parts);
 
-    void saveCB(wxWindow * obj, void* closure);
-    void closeCB(wxWindow * obj, void* closure);
-    void selectionCB(wxTreeEvent& event);
+    void selectItem(const wxTreeItemId & item);
+    void selectField(SoNode * node, SoField * field);
+    void updateFieldValue(void);
+    static void fieldChangedCB(void * closure, SoSensor * sensor);
 
     wxTreeItemId buildSubGraph(wxTreeItemId parent, SoNode * node);
 
@@ -104,13 +120,17 @@ private:
     wxWindow * editorbase;
     wxWindow * menubar;
     wxWindow * grapheditor;
-    wxTreeItemId graphroot;
-    wxTreeCtrl* treeCtrl;
     wxWindow * statusbar;
-    wxWindow * statusmessage;
+    wxStaticText * fieldlabel;
+    wxEvtHandler * events;          // receives the wx events, see .cpp
+
+    SoNode * selectednode;          // ref'ed
+    SoField * selectedfield;        // a field of selectednode, or NULL
+    SoFieldSensor * fieldsensor;    // keeps fieldvalue up to date
+    SbString statustext;
 
 }; // class SoWxGraphEditor
 
 // *************************************************************************
 
-#endif // ! SOWX_H
+#endif // ! SOWX_GRAPHEDITOR_H

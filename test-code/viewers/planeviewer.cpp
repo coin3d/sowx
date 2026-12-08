@@ -42,6 +42,7 @@ int
 main(int argc, char ** argv)
 {
     wxWindow * window = SoWx::init(argv[0]);
+    if (window == NULL) return 1;   // no display: SoWx::init() failed
 
     SoSeparator * root = get_scene_graph(argc, argv);
     if (!root) return 1;

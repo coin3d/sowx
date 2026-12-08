@@ -79,10 +79,6 @@ const SoEvent * SoWxMouse::translateEvent(wxEvent& event) {
 
     wxMouseEvent* mouse_event = dynamic_cast<wxMouseEvent*>(&event);
     if(!mouse_event) {
-#if SOWX_DEBUG && 0
-        SoDebugError::postWarning("SoWxMouse::translateEvent",
-                                  "is not a mouse event!");
-#endif
         return (conv);
     }
     // Convert wheel mouse events to Coin SoMouseButtonEvents (only the

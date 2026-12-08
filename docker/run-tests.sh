@@ -26,7 +26,7 @@ readonly out_root="${OUT_DIR:-/out}"
 readonly build_dir="$(realpath "${BUILD_DIR:-cmake_build_dir}")"
 readonly bin_dir="${build_dir}/bin"
 readonly data_dir="$(realpath test-code/data 2>/dev/null || pwd)"  # scenes of the examples
-readonly examples="examinerviewer materialeditor coloreditor planeviewer tripleview"
+readonly examples="examinerviewer materialeditor materialeditor_embedded coloreditor planeviewer walkviewer tripleview slidersets printdialog"
 
 export LIBGL_ALWAYS_SOFTWARE=1
 export XDG_RUNTIME_DIR=/tmp/xdg-runtime

@@ -36,6 +36,7 @@
 
 /***********************************************************************/
 
+#include <wx/app.h>
 #include <Inventor/Wx/SoWx.h>
 #include <Inventor/Wx/SoWxRenderArea.h>
 #include <Inventor/nodes/SoCone.h>
@@ -114,6 +115,8 @@ main(int , char ** )
 {
   // Initialize Wx and SoWx.
   SoWx::init((wxWindow*)NULL);
+  // no display: SoWx::init() failed and there is no wxApp
+  if (wxTheApp == NULL) return 1;
 
   // Set up scrollview window.
   MyScrollView * vp = new MyScrollView(NULL);

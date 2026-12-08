@@ -57,6 +57,7 @@ main(int ,
      char ** )
 {
     wxWindow* window = SoWx::init( "examinerviewer_with_callback" );
+    if (window == NULL) return 1;   // no display: SoWx::init() failed
 
     SoWxExaminerViewer * viewer = new SoWxExaminerViewer( window );
     viewer->setSize(SbVec2s(800,800));

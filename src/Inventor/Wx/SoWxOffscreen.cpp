@@ -237,6 +237,15 @@ namespace {
     create_offscreen(unsigned int width, unsigned int height) {
         OffscreenContext * ctx = new OffscreenContext(width, height);
         if (!findArea(NULL)) {
+#if defined(SOWX_COIN_HAS_EGL)
+            // No realized GL area and Coin built with EGL: no context. The
+            // EGL offscreen context of Coin 4.0 crashes
+            // (eglglue_context_create_offscreen() reads the size from its
+            // context data before it allocates it); Coin then reports that
+            // it cannot render, as without a GL area on screen.
+            delete ctx;
+            return NULL;
+#else
             // no realized GL area yet: the native Coin context
             NativeScope native;
             ctx->native = cc_glglue_context_create_offscreen(width, height);
@@ -244,6 +253,7 @@ namespace {
                 delete ctx;
                 return NULL;
             }
+#endif
         }
         return ctx;
     }

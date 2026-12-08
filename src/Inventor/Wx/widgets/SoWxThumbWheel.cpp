@@ -167,11 +167,6 @@ SoWxThumbWheel::paintEvent(wxPaintEvent& WXUNUSED(event)) {
     int pixmap = this->wheel->getBitmapForValue(this->tempWheelValue,
                                                 (this->state == SoWxThumbWheel::Disabled) ?
                                                 SoAnyThumbWheel::DISABLED : SoAnyThumbWheel::ENABLED);
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxThumbWheel::paintEvent",
-                              "pixmap value is: %d and bitmap pointer is %p",
-                              pixmap, this->pixmaps);
-#endif
 
     if(pixmap >= numPixmaps)
         return;
@@ -248,13 +243,6 @@ SoWxThumbWheel::mouseMoveEvent(wxMouseEvent& event) {
     if (!this->updateWheelSize()) return;
 
     int delta = this->mouseLastPos - this->mouseDownPos;
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxThumbWheel::mouseMoveEvent",
-                           "delta: %d wheelValue: %d mouseDownPos: %d",
-                           delta,
-                           this->wheelValue,
-                           this->mouseDownPos);
-#endif
 
     this->tempWheelValue = this->wheel->calculateValue(this->wheelValue,
                                                        this->mouseDownPos,
@@ -338,6 +326,8 @@ SoWxThumbWheel::value() const {
     return this->wheelValue;
 }
 
+namespace {
+
 void
 fillColor(std::vector<uint8_t>& buffer,
      unsigned long n,
@@ -361,6 +351,8 @@ toRGBChannel(const std::vector<unsigned int>& img) {
     memcpy(out, &vout[0], vout.size());
     return (out);
 }
+
+} // namespace
 
 void
 SoWxThumbWheel::initWheel(int diameter, int width) {
@@ -454,13 +446,6 @@ SoWxThumbWheel::getRangeBoundaryHandling() const {
 void
 SoWxThumbWheel::sendEvent(long id,
                           const std::string& event_id) {
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxThumbWheel::sendEvent",
-                           "id: %d event: %s tempWheelValue: %d",
-                           id,
-                           event_id.c_str(),
-                           this->tempWheelValue);
-#endif
 
     wxCommandEvent a_wx_event(id, GetId());
     a_wx_event.SetEventObject(this);

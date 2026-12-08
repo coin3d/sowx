@@ -68,13 +68,13 @@ SoWxP::SoWxP() {
     init = false;
     main_frame = 0;
     main_app = 0;
-    is_a_sowwp_app = false;
+    is_a_sowx_app = false;
 }
 
 void
 SoWxP::buildWxApp() {
     if(!main_app) {
-        is_a_sowwp_app = true;
+        is_a_sowx_app = true;
         setWxApp( new SoWxApp);
     } else if (SOWX_DEBUG){
         SoDebugError::postWarning("SoWxP::buildWxApp",
@@ -92,18 +92,12 @@ SoGuiP::sensorQueueChanged(void *) {
     SoWxP::instance()->sensorQueueChanged();
 }
 
+namespace {
+
 class TimerQueueTimer : public wxTimer {
 public:
     virtual void
     Notify() {
-#if SOWX_DEBUG && 0
-            SoDebugError::postInfo("TimerQueueTimer::Notify",
-                                   "processing timer queue");
-            SoDebugError::postInfo("TimerQueueTimer::Notify",
-                                   "is %s",
-                                   this->IsRunning() ?
-                                   "active" : "inactive");
-#endif
 
         SoDB::getSensorManager()->processTimerQueue();
 
@@ -121,13 +115,6 @@ class DelayTimeoutTimer : public wxTimer {
 public:
     virtual void
     Notify() {
-#if SOWX_DEBUG && 0
-            SoDebugError::postInfo("DelayTimeoutTimer::Notify",
-                                   "processing delay queue");
-            SoDebugError::postInfo("DelayTimeoutTimer::Notify", "is %s",
-                                   this->IsRunning() ?
-                                   "active" : "inactive");
-#endif
 
         SoDB::getSensorManager()->processTimerQueue();
         SoDB::getSensorManager()->processDelayQueue(false);
@@ -139,7 +126,6 @@ public:
     }
 };
 
-namespace {
     // wxTimer takes an int number of milliseconds: clamp to [1, INT_MAX]
     // (a sub-millisecond interval would otherwise become 0).
     int
@@ -186,12 +172,6 @@ SoWxP::sensorQueueChanged(void) {
             // So we clamp it, to a small positive value:
             if (interval.getValue() <= 0.0) { interval.setValue(1.0 / 5000.0); }
 
-#if SOWX_DEBUG && 0
-                SoDebugError::postInfo("SoWxP::sensorQueueChanged",
-                    "timersensor pending, interval %f",
-                    interval.getValue());
-#endif
-
             // Change interval of timerqueuetimer when head node of the
             // timer-sensor queue of SoSensorManager changes.
             SoWxP::timerqueuetimer->Start(toTimerInterval(interval), true);
@@ -206,11 +186,6 @@ SoWxP::sensorQueueChanged(void) {
     // Set up idle notification for delay queue processing if necessary.
     if (SoWxP::delaytimeouttimer) {
         if (sm->isDelaySensorPending()) {
-            if (SOWX_DEBUG && 0) { // debug
-                SoDebugError::postInfo("SoWxP::sensorQueueChanged",
-                    "delaysensor pending");
-            }
-
             if (!SoWxP::delaytimeouttimer->IsRunning()) {
                 const SbTime& delaySensorTimeout = SoDB::getDelaySensorTimeout();
                 if (delaySensorTimeout != SbTime::zero()) {
@@ -297,7 +272,7 @@ SoWxP::finish() {
     stopTimers();
 
     // only if app is built by SoWx perform exit and cleanup
-    if(SoWxP::instance()->is_a_sowwp_app && wxTheApp) {
+    if(SoWxP::instance()->is_a_sowx_app && wxTheApp) {
         wxTheApp->OnExit();
         wxEntryCleanup();
     }
@@ -305,10 +280,6 @@ SoWxP::finish() {
 
 void
 SoWxP::onIdle(wxIdleEvent& WXUNUSED(event)) {
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxP::onIdle",
-                               "idlesensor pending");
-#endif
 
     SoDB::getSensorManager()->processTimerQueue();
     SoDB::getSensorManager()->processDelayQueue(true);

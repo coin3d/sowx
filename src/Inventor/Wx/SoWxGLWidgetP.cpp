@@ -321,10 +321,6 @@ SoWxGLWidgetP::bindGLAreaEvents(SoWxGLArea * area) {
 
 void
 SoWxGLWidgetP::onMouse(wxMouseEvent &event) {
-#if SOWX_DEBUG && 0
-    SoDebugError::postInfo("SoWxGLWidgetP::onMouse",
-                           "mouse event");
-#endif
     wxWindow * area = dynamic_cast<wxWindow *>(event.GetEventObject());
     if (area && (event.ButtonDown() || event.ButtonDClick())) {
         // keyboard events are delivered only to the focused window

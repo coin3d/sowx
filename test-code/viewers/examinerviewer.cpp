@@ -42,6 +42,7 @@ main(int ,
      char ** argv )
 {
     wxWindow* window = SoWx::init( argv[0] );
+    if (window == NULL) return 1;   // no display: SoWx::init() failed
 
     SoWxExaminerViewer * viewer = new SoWxExaminerViewer( window );
     viewer->setSize(SbVec2s(800,800));

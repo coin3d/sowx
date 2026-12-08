@@ -61,6 +61,7 @@ main(int , char **argv)
 {
    // Initialize Inventor and wxWidgets
    wxWindow * myWindow = SoWx::init(argv[0]);
+   if (myWindow == NULL) return 1;   // no display: SoWx::init() failed
    
    // Build the render area in the applications main window
    SoWxRenderArea *myRenderArea = new SoWxRenderArea(myWindow);

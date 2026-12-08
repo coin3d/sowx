@@ -166,6 +166,8 @@ SoWxGLArea::context() {
     return gl_real_context;
 }
 
+namespace {
+
 bool
 isBoolean(int value) {
     bool res = false;
@@ -180,6 +182,8 @@ isBoolean(int value) {
     }
     return (res);
 }
+
+} // namespace
 
 bool
 SoWxGLArea::isGLFeatureAvailable(const SoWxGLArea::GLFormat& format,

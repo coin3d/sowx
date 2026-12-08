@@ -4,16 +4,6 @@
 # -DSOWX_BUILD_TODO_EXAMPLES=ON, as acceptance checks while the classes
 # are implemented. When a class is done, move its example to the right
 # directory and build it always.
-
-# C-7 SoWxWalkViewer (and C-13 SoWxSpacenavDevice).
-# Usage: spballViewer [file.iv] (default: parkbench.iv, run from test-code/data)
-executable(spballViewer SOURCES spballViewer.cpp LIBS SoWx)
-
-# C-8 SoWxTransformSliderSet, SoWxLightSliderSet, SoWxMaterialSliderSet
-executable(slidersets SOURCES slidersets.cpp LIBS SoWx)
-
-# C-11 SoWxPrintDialog
-executable(printdialog SOURCES printdialog.cpp LIBS SoWx)
-
-# C-12 SoWxClipboard
-executable(clipboard SOURCES clipboard.cpp LIBS SoWx)
+#
+# None at the moment: the slider sets, SoWxPrintDialog and SoWxClipboard
+# are in test-code/components.

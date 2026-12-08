@@ -30,42 +30,64 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
+// A viewer in the main window and a SoWxMaterialEditor in a window of its
+// own ("Material Editor"): the editor changes the material of the cube.
+// The changes are printed by a material changed callback.
+
 #include <Inventor/nodes/SoSeparator.h>
 #include <Inventor/nodes/SoMaterial.h>
 #include <Inventor/nodes/SoCube.h>
+#include <Inventor/nodes/SoRotation.h>
 
 #include <Inventor/Wx/SoWx.h>
 #include <Inventor/Wx/SoWxMaterialEditor.h>
 #include <Inventor/Wx/viewers/SoWxExaminerViewer.h>
 
-static SoMaterial * material;
+#include <cstdio>
 
-// define to 0 or 1
-#define WANT_INTERGATED 1
-
-SoSeparator *
-makescene(void)
+static void
+materialChanged(void *, const SoMaterial * material)
 {
-  SoSeparator * root = new SoSeparator;
-  root->addChild(material = new SoMaterial);
-  root->addChild(new SoCube);
-  return root;
+  const SbColor & d = material->diffuseColor[0];
+  printf("diffuse %.3f %.3f %.3f, shininess %.3f, transparency %.3f\n",
+         d[0], d[1], d[2], material->shininess[0], material->transparency[0]);
 }
 
 int
 main(int argc, char ** argv)
 {
-  wxWindow* w = SoWx::init(argc, argv, "SoWxMaterialEditor");
+  wxWindow * w = SoWx::init(argc, argv, "SoWxMaterialEditor");
+  if (w == NULL) return 1;   // no display: SoWx::init() failed
+
+  SoSeparator * root = new SoSeparator;
+  root->ref();
+  SoMaterial * material = new SoMaterial;
+  material->diffuseColor.setValue(0.8f, 0.3f, 0.1f);
+  material->specularColor.setValue(0.3f, 0.3f, 0.3f);
+  material->shininess = 0.3f;
+  // turned: a face in front of the headlight with a strong specular color
+  // looks white, whatever its diffuse color
+  SoRotation * turn = new SoRotation;
+  turn->rotation.setValue(SbRotation(SbVec3f(1, 1, 0), 0.6f));
+  root->addChild(turn);
+  root->addChild(material);
+  root->addChild(new SoCube);
+
   SoWxExaminerViewer * viewer = new SoWxExaminerViewer(w);
-  viewer->setSceneGraph(makescene());
+  viewer->setSceneGraph(root);
   viewer->show();
 
+  // no parent: the editor opens in its own window
   SoWxMaterialEditor * editor = new SoWxMaterialEditor;
   editor->attach(material);
+  editor->addMaterialChangedCallback(materialChanged);
   editor->show();
 
   SoWx::show(w);
   SoWx::mainLoop();
+
+  delete editor;
+  delete viewer;
+  root->unref();
   return 0;
 }
-

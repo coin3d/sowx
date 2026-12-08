@@ -48,6 +48,7 @@ int
 main(int argc, char ** argv)
 {
   wxWindow * window = SoWx::init(argc, argv, "Embedded SoWxColorEditor");
+  if (window == NULL) return 1;   // no display: SoWx::init() failed
 
   SoSeparator * root = new SoSeparator;
   root->ref();

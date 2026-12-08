@@ -1,3 +1,94 @@
+SoWx 0.5.0 (2026-12-08):
+* new:
+  - SoWxMaterialList implemented with wxWidgets (it was declared but not
+    built): palettes in a "Palettes" choice, the materials in a list,
+    the callbacks invoked on selection with the first SoMaterial of the
+    file, as SoXtMaterialList of SGI Open Inventor; palettes read from
+    <dir>/materials, the environment (SO_MATERIAL_DIR, COIN_HOME,
+    OIVHOME) or the built-in materials
+  - test-code/components/materiallist: example ported from SoGtk, the
+    chosen material applied to a sphere in an examiner viewer
+  - SoWxGraphEditor completed and installed: "File" menu (Save..., Close),
+    status bar, editing of the selected field (SoField::set() syntax),
+    whose value follows the changes made elsewhere; example
+    test-code/components/grapheditor_viewer (editor next to a viewer)
+  - SoWxMaterialEditor made of native wxWidgets controls (it was a render
+    area that drew its sliders with Coin): a preview sphere, a row for each
+    color (swatch, intensity slider and numeric field, "Color..." button
+    opening a SoWxColorEditor), shininess and transparency, Continuous and
+    Accept. Same API, but it derives from SoWxComponent instead of
+    SoWxRenderArea. It follows the attached SoMaterial (at the given index)
+    or SoVRMLMaterial and invokes the material changed callbacks (never
+    invoked before). Examples test-code/components/materialeditor (own
+    window) and materialeditor_embedded (in a window of the application)
+  - Tooltips on the buttons, sliders, fields and lists of the editors
+    (color, material, directional light, material list, graph editor)
+  - SoWxWalkViewer, with the API of SoXtWalkViewer: walk with the left
+    button (forward/backward and turn by the distance from where it was
+    pressed), translate with the middle button or Ctrl + left, tilt with
+    Ctrl + middle, pick the up direction with U; Tilt, Rotate, Dolly and
+    Height thumb wheels. Example test-code/viewers/walkviewer;
+    test-code/samples/spballViewer (port of the SGI sample) now built
+  - Slider sets, with the API of SoXt: SoWxLightSliderSet (by type of
+    light), SoWxMaterialSliderSet, SoWxTransformSliderSet (rotation as
+    angles in degrees) on SoWxSliderSet/SoWxSliderSetBase, and the
+    SoWxSlider widget (slider and numeric field). Example
+    test-code/components/slidersets
+  - SoWxPrintDialog, with the API of SoXtPrintDialog: prints the scene on
+    a printer or writes it to a file (PostScript or an image) at the
+    chosen size and resolution; print() and the settings are also
+    available from the program. Example test-code/components/printdialog
+  - SoWxClipboard, with the API of SGI SoXtClipboard (without the X event
+    time): copy and paste of nodes and paths through the clipboard of the
+    system, as Inventor data and as text. Example
+    test-code/components/clipboard
+  - Doxygen documentation in the style of SoXt for the new classes, with
+    self-contained examples, built in test-code/docexamples
+* bugfixes:
+  - The windows made by the components (no parent) had an empty title:
+    they now get the default title (e.g. "Material List")
+  - SoWxDirectionalLightEditor, SoWxMaterialList and SoWxGraphEditor were
+    not registered in the SoWx type system: isOfType() asserted
+  - HAVE_DIRENT_H was never checked, so palettes on disk could not be
+    read
+  - test-code: the examples crashed without a display; they now check
+    the result of SoWx::init() (or wxTheApp, for the examples that make
+    their own wxApp) and exit
+  - test-code/viewers/embeddedexaminer: the viewers were not redrawn while
+    the splitter moved (wxSP_LIVE_UPDATE)
+  - With a Coin built with EGL, an off-screen rendering before any SoWx
+    GL area was realized (e.g. the preview of the material editor while
+    it is deleted) crashed in eglglue_context_create_offscreen() of Coin:
+    SoWxOffscreen no longer falls back to that context
+  - SoWxClipboard crashed in GDK on a Wayland compositor without seat
+    (headless Weston): copy and paste then use a clipboard of the
+    program; SoWxClipboard::hasSystemClipboard() tells which one is used
+  - SoWxMaterialEditor: its window was titled "Wx RenderArea" (now
+    "Material Editor"), getEditor() asserted, the callbacks were never
+    invoked, the class was not registered in the SoWx type system
+* changes:
+  - Internal helpers (sensor timers, GL attribute, thumb wheel and
+    debug dump functions, popup menu records) are no longer exported
+    from the library
+  - Dead code removed: the disabled debug blocks (#if SOWX_DEBUG && 0),
+    the GTK leftovers in SoWxGraphEditor
+  - testsuite: CMake policy CMP0167 set to OLD (FindBoost), no more
+    developer warning with CMake 3.30 and later
+  - testsuite: unit tests for the new and rewritten classes (material
+    editor, material list, graph editor, walk viewer, slider sets, print
+    dialog, clipboard), and a check that every editor has its title and
+    tooltips on its controls
+  - Docker image: the tests and nine examples (also the walk viewer, the
+    embedded material editor, the slider sets and the print dialog) run
+    on Wayland and X11
+  - test-code/todo is empty: its examples (slider sets, print dialog,
+    clipboard, spaceball viewer) compile now and moved to components/ and
+    samples/
+* known issues:
+  - Debian/RPM packages: the build number in the file names comes from
+    the nearest tag in the cpack.d submodule ("-CI" or "-v0.5.0" instead
+    of the number of commits), see BUGS.txt
+
 SoWx 0.4.0 (2026-12-08):
 * new:
   - SoWxDirectionalLightEditor implemented (it was a stub): preview with
@@ -22,8 +113,7 @@ SoWx 0.4.0 (2026-12-08):
     detected
   - Dockerfile: Ubuntu 26.04, latest wxWidgets and Coin built with EGL;
     the tests and some examples run on Wayland (Weston) and X11 (Xvfb)
-  - Dead code removed: the #if 0 blocks and the Qt/GTK leftovers, the
-    empty SoWxMaterialList.cpp (the class is still not implemented)
+  - Dead code removed: the #if 0 blocks and the Qt leftovers
 * bugfixes:
   - Key events crashed in GDK on a Wayland compositor without pointer, and
     had an unreliable position on Wayland: wxKeyEvent::GetX()/GetY() query

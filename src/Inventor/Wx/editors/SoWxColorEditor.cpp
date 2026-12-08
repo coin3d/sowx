@@ -91,6 +91,12 @@ namespace {
     const char * const sliderSetLabels[] = {
         "None", "Intensity", "RGB", "HSV", "RGB + V", "RGB + HSV"
     };
+    const char * const componentTips[COMPONENTS] = {
+        "Red component of the color", "Green component of the color",
+        "Blue component of the color", "Hue of the color",
+        "Saturation of the color: from gray (0) to pure color (1)",
+        "Value (brightness) of the color: from black (0) to full (1)"
+    };
     const int SLIDER_STEPS = 1000;
 
     enum Attachment { DETACHED, SFCOLOR, MFCOLOR, MFUINT32 };
@@ -268,6 +274,7 @@ SoWxColorEditorP::build(wxWindow * parent) {
 
     this->swatch = new wxPanel(this->form, wxID_ANY, wxDefaultPosition,
                                wxSize(-1, 48), wxBORDER_SUNKEN);
+    this->swatch->SetToolTip("The current color");
     sizer->Add(this->swatch, 0, wxEXPAND | wxALL, 4);
 
     wxFlexGridSizer * rows = new wxFlexGridSizer(3, 4, 6);
@@ -275,12 +282,14 @@ SoWxColorEditorP::build(wxWindow * parent) {
     this->rowsSizer = rows;
     for (int i = 0; i < COMPONENTS; i++) {
         this->labels[i] = new wxStaticText(this->form, wxID_ANY, componentLabels[i]);
+        this->labels[i]->SetToolTip(componentTips[i]);
         rows->Add(this->labels[i], 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 4);
 
         // the slider and, under it, a bar with the colors of its range
         wxBoxSizer * column = new wxBoxSizer(wxVERTICAL);
         this->sliders[i] = new wxSlider(this->form, wxID_ANY, 0, 0, SLIDER_STEPS,
                                         wxDefaultPosition, wxSize(160, -1));
+        this->sliders[i]->SetToolTip(componentTips[i]);
         this->sliders[i]->Bind(wxEVT_SLIDER, &SoWxColorEditorP::onSlider, this);
         column->Add(this->sliders[i], 0, wxEXPAND);
         this->bars[i] = new wxPanel(this->form, wxID_ANY, wxDefaultPosition,
@@ -293,6 +302,7 @@ SoWxColorEditorP::build(wxWindow * parent) {
                                               wxDefaultPosition, wxDefaultSize,
                                               wxSP_ARROW_KEYS, 0.0, 1.0, 0.0, 0.01);
         this->spins[i]->SetDigits(3);
+        this->spins[i]->SetToolTip(componentTips[i]);
         this->spins[i]->Bind(wxEVT_SPINCTRLDOUBLE, &SoWxColorEditorP::onSpin, this);
         rows->Add(this->spins[i], 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
     }
@@ -302,21 +312,28 @@ SoWxColorEditorP::build(wxWindow * parent) {
     this->sliderSet = new wxChoice(this->form, wxID_ANY);
     for (size_t i = 0; i < sizeof(sliderSetLabels) / sizeof(sliderSetLabels[0]); i++)
         this->sliderSet->Append(sliderSetLabels[i]);
+    this->sliderSet->SetToolTip("The sliders shown: RGB, HSV or both");
     this->sliderSet->Bind(wxEVT_CHOICE, &SoWxColorEditorP::onSliderSet, this);
     settings->Add(this->sliderSet, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     this->wysiwyg = new wxCheckBox(this->form, wxID_ANY, "WYSIWYG");
+    this->wysiwyg->SetToolTip("On: the bar under each slider shows the colors it gives. "
+                              "Off: the component alone");
     this->wysiwyg->Bind(wxEVT_CHECKBOX, &SoWxColorEditorP::onWysiwyg, this);
     settings->Add(this->wysiwyg, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     this->continuous = new wxCheckBox(this->form, wxID_ANY, "Continuous");
+    this->continuous->SetToolTip("On: the color follows every change. "
+                                 "Off: it changes when you press Accept");
     this->continuous->Bind(wxEVT_CHECKBOX, &SoWxColorEditorP::onContinuous, this);
     settings->Add(this->continuous, 0, wxALIGN_CENTER_VERTICAL);
     sizer->Add(settings, 0, wxALL, 4);
 
     wxBoxSizer * buttons = new wxBoxSizer(wxHORIZONTAL);
     wxButton * pick = new wxButton(this->form, wxID_ANY, "Pick...");
+    pick->SetToolTip("Choose the color with the color dialog of the system");
     pick->Bind(wxEVT_BUTTON, &SoWxColorEditorP::onPick, this);
     buttons->Add(pick, 0, wxRIGHT, 6);
     this->accept = new wxButton(this->form, wxID_ANY, "Accept");
+    this->accept->SetToolTip("Apply the changes to the color");
     this->accept->Bind(wxEVT_BUTTON, &SoWxColorEditorP::onAccept, this);
     buttons->Add(this->accept, 0);
     sizer->Add(buttons, 0, wxALIGN_RIGHT | wxALL, 4);

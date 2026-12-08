@@ -46,12 +46,11 @@
 //   v  paste: the pasted objects are added to the scene, moved by 3 on x
 //
 // The SGI API takes the X event time (copy(..., Time), paste(Time, ...));
-// with wxWidgets it is not needed, so this example uses the API proposed in
-// REVIEW_PLAN.txt C-12: copy(SoPathList *) and paste(callback, userData).
+// with wxWidgets it is not needed: SoWxClipboard has copy(SoPathList *)
+// and paste(callback, userData).
 //
-// TODO EXAMPLE: it does not compile until SoWxClipboard is implemented
-// (REVIEW_PLAN.txt C-12). Acceptance check: copy and paste in the same
-// program, and paste in a second instance of the program.
+// Check: copy and paste in the same program, and paste in a second
+// instance of the program (or in a text editor: the text is Inventor).
 //
 
 #include <cstdio>
@@ -129,6 +128,7 @@ int
 main(int, char *argv[])
 {
     wxWindow *mainWindow = SoWx::init(argv[0]);
+    if (mainWindow == NULL) return 1;   // no display: SoWx::init() failed
 
     SoSeparator *root = new SoSeparator;
     root->ref();

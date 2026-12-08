@@ -245,6 +245,7 @@ SoWxDirectionalLightEditor::buildWidget(wxWindow * parent) {
     wxBoxSizer * sizer = new wxBoxSizer(wxVERTICAL);
 
     wxButton * colorButton = new wxButton(form, wxID_ANY, "Color...");
+    colorButton->SetToolTip("Open the color editor on the color of the light");
     colorButton->Bind(wxEVT_BUTTON, &SoWxDirectionalLightEditor::onColorButton, this);
     sizer->Add(colorButton, 0, wxALL, 2);
 
@@ -257,9 +258,11 @@ SoWxDirectionalLightEditor::buildWidget(wxWindow * parent) {
                             SbViewportRegion(DEFAULT_WIDTH, DEFAULT_WIDTH), 2.0f);
 
     wxBoxSizer * intensitySizer = new wxBoxSizer(wxHORIZONTAL);
-    intensitySizer->Add(new wxStaticText(form, wxID_ANY, "Inten"),
-                        0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 4);
+    wxStaticText * intensityLabel = new wxStaticText(form, wxID_ANY, "Inten");
+    intensityLabel->SetToolTip("Intensity of the light, from 0 (off) to 1");
+    intensitySizer->Add(intensityLabel, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 4);
     this->intensitySlider = new wxSlider(form, wxID_ANY, 0, 0, INTENSITY_STEPS);
+    this->intensitySlider->SetToolTip("Intensity of the light, from 0 (off) to 1");
     this->intensitySlider->Bind(wxEVT_SLIDER, &SoWxDirectionalLightEditor::onIntensity, this);
     intensitySizer->Add(this->intensitySlider, 1, wxEXPAND);
     this->intensityValue = new wxStaticText(form, wxID_ANY, "1.00",

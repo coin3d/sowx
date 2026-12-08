@@ -35,9 +35,6 @@
 
 #include <Inventor/Wx/widgets/SoWxPopupMenu.h>
 
-struct MenuRecord;
-struct ItemRecord;
-
 class WxNativePopupMenu
         : public SoWxPopupMenu
         , public  wxEvtHandler{
@@ -68,6 +65,9 @@ public:
     virtual void popUp(wxWindow* inside, int x, int y) ;
 
 protected:
+    // defined in WxNativePopupMenu.cpp
+    struct MenuRecord;
+    struct ItemRecord;
 
     virtual void _setMenuItemMarked(int itemid, SbBool marked) ;
 

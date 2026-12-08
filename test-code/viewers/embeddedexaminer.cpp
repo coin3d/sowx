@@ -37,6 +37,7 @@
 
 /***********************************************************************/
 
+#include <wx/app.h>
 #include "Inventor/Wx/SoWx.h"
 #include "Inventor/Wx/viewers/SoWxExaminerViewer.h"
 #include <Inventor/nodes/SoCone.h>
@@ -74,7 +75,9 @@ public:
         wxBoxSizer* bSizer12;
         bSizer12 = new wxBoxSizer( wxHORIZONTAL );
 
-        splitter = new wxSplitterWindow( this, wxID_ANY);
+        // live update: the viewer is resized while the sash moves
+        splitter = new wxSplitterWindow( this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                         wxSP_3D | wxSP_LIVE_UPDATE);
         splitter->Connect( wxEVT_IDLE, wxIdleEventHandler( SplitFrame::onIdle ), NULL, this );
         splitter->Bind( wxEVT_SPLITTER_SASH_POS_CHANGING, &SplitFrame::onSplitterMovement, this);
 
@@ -127,6 +130,8 @@ main(int, char **)
 {
     // Initialize SoWx.
     SoWx::init((wxWindow *)NULL);
+    // no display: SoWx::init() failed and there is no wxApp
+    if (wxTheApp == NULL) return 1;
 
     // Set up scrollview window.
     SplitFrame * vp = new SplitFrame(0);
