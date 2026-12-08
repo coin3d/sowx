@@ -12,5 +12,6 @@ var searchData=
   ['afterrealizehook_9',['afterRealizeHook',['../classSoWxComponent.html#a8887d379b9ec5c41639690a4a7fd7d72',1,'SoWxComponent::afterRealizeHook()'],['../classSoWxRenderArea.html#a653436fee4c709ad2c2339ebcb8b262a',1,'SoWxRenderArea::afterRealizeHook()'],['../classSoWxExaminerViewer.html#a2627198f99593d41c4968684b219d629',1,'SoWxExaminerViewer::afterRealizeHook()'],['../classSoWxFlyViewer.html#ac86980a59b881c704537871c9e8df7da',1,'SoWxFlyViewer::afterRealizeHook()'],['../classSoWxPlaneViewer.html#a1ac6a45517f5d6b3966284b8eff792a7',1,'SoWxPlaneViewer::afterRealizeHook()']]],
   ['all_5fevents_10',['ALL_EVENTS',['../classSoWxKeyboard.html#a34d8e1814da79a296c673b0b72952598a1ee5a7c9cb3595450d7e8751f20a2e84',1,'SoWxKeyboard::ALL_EVENTS'],['../classSoWxMouse.html#a75d521cb1c1958e88ae5e4b4304411bda2af1b89e64f4b3b195e76932030b3f6a',1,'SoWxMouse::ALL_EVENTS']]],
   ['anonymous_5fnamespace_7bsowxcomponent_2ecpp_7d_11',['anonymous_namespace{SoWxComponent.cpp}',['../namespaceanonymous__namespace_02SoWxComponent_8cpp_03.html',1,'']]],
-  ['autoclippingstrategy_12',['AutoClippingStrategy',['../classSoWxViewer.html#ad398e916eecf1bdcc6d3161f319fbc31',1,'SoWxViewer']]]
+  ['anonymous_5fnamespace_7bsowxdevice_2ecpp_7d_12',['anonymous_namespace{SoWxDevice.cpp}',['../namespaceanonymous__namespace_02SoWxDevice_8cpp_03.html',1,'']]],
+  ['autoclippingstrategy_13',['AutoClippingStrategy',['../classSoWxViewer.html#ad398e916eecf1bdcc6d3161f319fbc31',1,'SoWxViewer']]]
 ];
