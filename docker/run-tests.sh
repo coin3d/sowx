@@ -25,7 +25,7 @@ esac
 readonly out_root="${OUT_DIR:-/out}"
 readonly build_dir="$(realpath "${BUILD_DIR:-cmake_build_dir}")"
 readonly bin_dir="${build_dir}/bin"
-readonly data_dir="$(realpath data 2>/dev/null || pwd)"
+readonly data_dir="$(realpath test-code/data 2>/dev/null || pwd)"  # scenes of the examples
 readonly examples="examinerviewer materialeditor coloreditor planeviewer tripleview"
 
 export LIBGL_ALWAYS_SOFTWARE=1

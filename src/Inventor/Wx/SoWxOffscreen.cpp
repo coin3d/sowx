@@ -42,7 +42,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#if defined(__COIN__) && !defined(_WIN32)
+/* __COIN__ is also defined by thirdparty/Inventor/C/basic.h in OIV builds */
+#if defined(__COIN__) && !defined(HAVE_OIV) && !defined(_WIN32)
 #define SOWX_HAVE_OFFSCREEN_CALLBACKS 1
 #else
 #define SOWX_HAVE_OFFSCREEN_CALLBACKS 0

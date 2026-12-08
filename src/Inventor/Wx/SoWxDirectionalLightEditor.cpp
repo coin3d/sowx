@@ -53,7 +53,7 @@
 #include <Inventor/actions/SoSearchAction.h>
 #include <Inventor/draggers/SoDragger.h>
 #include <Inventor/errors/SoDebugError.h>
-#include <Inventor/lists/SoCallbackList.h>
+#include <Inventor/misc/SoCallbackList.h>
 #include <Inventor/manips/SoDirectionalLightManip.h>
 #include <Inventor/nodes/SoBaseColor.h>
 #include <Inventor/nodes/SoComplexity.h>

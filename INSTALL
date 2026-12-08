@@ -21,8 +21,8 @@ Cookbook Procedure
 
     $ cmake ..
 
-    SoWx needs wxWidgets (3.1 or later, components gl, core, base,
-    propgrid), Coin and OpenGL. On Unix systems wx-config must be in the
+    SoWx needs CMake 3.10 or later, wxWidgets (3.1 or later, components
+    gl, core, base, propgrid), Coin and OpenGL. On Unix systems wx-config must be in the
     PATH. If wxWidgets or Coin are not in a default path, add their
     install prefixes:
     -DCMAKE_PREFIX_PATH="/path/to/wxWidgets;/path/to/coin"
@@ -39,6 +39,10 @@ Cookbook Procedure
     -DSOWX_BUILD_UNIT_TESTS=ON   build the tests in testsuite (the unit
                                  tests need the Boost headers)
     -DSOWX_SANITIZE_ADDRESS=ON   build with AddressSanitizer
+
+    -DSOWX_BUILD_EGL=AUTO|ON|OFF (default AUTO) use the EGL OpenGL canvas
+                                 of wxWidgets, needed to run natively on
+                                 Wayland: enabled when wxWidgets has it
 
   3) compile and install
 

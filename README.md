@@ -35,8 +35,8 @@ Thanks to wxWidgets' portability, SoWx compiles and runs on:
 
 | Dependency | Version | Notes |
 |------------|---------|-------|
-| CMake      | ≥ 3.0   | The Autotools build system is **not** maintained. |
-| wxWidgets  | ≥ 3.1   | Components used: `gl`, `core`, `base`, `propgrid`. |
+| CMake      | ≥ 3.10  | The Autotools build system is **not** maintained. |
+| wxWidgets  | ≥ 3.1   | Components used: `gl`, `core`, `base`, `propgrid`. Tested with 3.2 and 3.3. |
 | Coin       | ≥ 4.0   | Or SGI Open Inventor, see [below](#using-sgi-open-inventor-instead-of-coin). |
 | OpenGL     | –       | |
 | Boost      | ≥ 1.48  | Only for the unit tests; headers only (header-only Boost.Test). |
@@ -96,7 +96,7 @@ Windows setup using prebuilt wxWidgets and Coin binaries. See also [INSTALL](./I
 
 ### Using SGI Open Inventor instead of Coin
 
-SoWx also supports SGI Open Inventor, which is packaged on Ubuntu (e.g. 22.04):
+SoWx also supports SGI Open Inventor, which is packaged on Ubuntu:
 
 ```sh
 sudo apt-get install inventor-clients inventor-data inventor-demo inventor-dev
@@ -115,7 +115,8 @@ cmake -S . -B build -DSOWX_USE_OIV=ON
 | `SOWX_BUILD_AWESOME_DOCUMENTATION` | `OFF` | Build API documentation in a modern style (requires Doxygen). |
 | `SOWX_USE_CPACK` | `OFF` | Enable package generation (requires the `cpack.d` submodule). |
 | `SOWX_SANITIZE_ADDRESS` | `OFF` | Compile with AddressSanitizer. |
-| `SOWX_BUILD_EGL` | `AUTO` | EGL OpenGL canvas, needed to run natively on Wayland: `AUTO` uses it when wxWidgets is built with it (`wxUSE_GLCANVAS_EGL`), `ON` requires it, `OFF` ignores it. Coin should be built with EGL too (`COIN_BUILD_EGL`). |
+| `SOWX_BUILD_TODO_EXAMPLES` | `OFF` | Build `test-code/todo/`, the examples of the SoXt classes not implemented yet (they do not compile until the classes exist). |
+| `SOWX_BUILD_EGL` | `AUTO` | EGL OpenGL canvas, needed to run natively on Wayland: `AUTO` uses it when wxWidgets is built with it (`wxUSE_GLCANVAS_EGL` in 3.2, `wxHAS_EGL` in 3.3), `ON` requires it, `OFF` ignores it. Coin should be built with EGL too (`COIN_BUILD_EGL`). |
 | `HAVE_SPACENAV_SUPPORT` | `ON` | Enable 3Dconnexion Space Navigator support. |
 | `SOWX_VERBOSE` | `OFF` | Verbose build output. |
 
@@ -190,9 +191,12 @@ Example programs live in [test-code/](test-code/) and are built with `-DSOWX_BUI
 | Directory | Contents |
 |-----------|----------|
 | `Mentor/` | Examples ported from *The Inventor Mentor* |
+| `Toolmaker/` | Examples from *The Inventor Toolmaker* (SceneTumble) |
 | `viewers/` | Examiner, plane, full and embedded viewers, thumbwheel trims |
 | `components/` | Render area, editors, graph editor, decorations, multi-view layouts |
 | `widgets/` | Thumbwheel, GL area |
+| `base/`, `assertdbg/`, `samples/` | Error dialog, crash/assert handling, spaceball sample |
+| `todo/` | Examples of classes not implemented yet (`SOWX_BUILD_TODO_EXAMPLES`, they do not compile) |
 | `wxWidgets/` | Plain wxWidgets experiments (sizers, property grid, tree control, EGL) |
 | `data/` | Scenes read by the examples (run them from this directory) and `xvfb_runner.sh` |
 
@@ -209,8 +213,9 @@ cmake --build build --parallel "$(nproc)"
 ctest --test-dir build --output-on-failure
 ```
 
-The tests open wxWidgets windows and need OpenGL, so on Linux they need an X server; on a
-headless machine run them under `xvfb-run -a ctest ...`.
+The tests open wxWidgets windows and need OpenGL, so on Linux they need a display (X11, or
+Wayland with an EGL build of wxWidgets); on a headless machine run them under
+`xvfb-run -a ctest ...`, or use the [Docker image](#docker).
 
 > On Windows, building the tests currently requires a static library (`-DSOWX_BUILD_SHARED_LIBS=OFF`).
 
@@ -289,15 +294,24 @@ cmake --build build --parallel "$(nproc)"
 cpack --config build/cpack.d/debian.cmake
 ```
 
+On Debian and Ubuntu the runtime package dependencies are computed by `dpkg-shlibdeps`, which
+needs the `dpkg-dev` and `file` packages (`sudo apt install dpkg-dev file`) and a Coin
+installed from a package; without them the packages are built without runtime dependencies
+and CMake prints a warning.
+
 ## Known limitations
 
 - **Viewers** use the parent window given by the application as their own widget: pass them a
   dedicated `wxPanel`.
-- **Off-screen rendering** does not work with Coin, which affects `SoWxMaterialEditor`.
-- **SGI Open Inventor:** `SoWxMaterialEditor` and `SoWxColorEditor` do not work.
+- **Off-screen rendering** (the preview of `SoWxMaterialEditor`) goes through a framebuffer
+  object of SoWx, which needs a GL area already on screen; on Windows Coin's own off-screen
+  context is used, which may draw nothing.
+- **SGI Open Inventor:** `SoWxMaterialEditor` does not work.
+- **Wayland:** native only with an EGL build of wxWidgets (see [Wayland](#wayland)); otherwise
+  SoWx runs through XWayland.
 - **wxWidgets X11 port:** no check buttons are available, which affects the examiner viewer.
-- **Windows:** there is a memory leak at process exit, cursors are not fully working yet,
-  and the test programs require a static build.
+- **Windows:** there is a memory leak at process exit, and the unit tests require a static
+  build.
 - **macOS:** support is in progress; the macOS CI job is experimental and does not block merges.
 
 See [BUGS.txt](./BUGS.txt) for the known issues, [TODO](./TODO) for planned work and

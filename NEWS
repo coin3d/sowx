@@ -1,4 +1,4 @@
-SoWx (unreleased):
+SoWx 0.4.0 (2026-12-08):
 * new:
   - SoWxDirectionalLightEditor implemented (it was a stub): preview with
     a draggable arrow for the direction, intensity slider, color editor;
@@ -22,6 +22,8 @@ SoWx (unreleased):
     detected
   - Dockerfile: Ubuntu 26.04, latest wxWidgets and Coin built with EGL;
     the tests and some examples run on Wayland (Weston) and X11 (Xvfb)
+  - Dead code removed: the #if 0 blocks and the Qt/GTK leftovers, the
+    empty SoWxMaterialList.cpp (the class is still not implemented)
 * bugfixes:
   - Key events crashed in GDK on a Wayland compositor without pointer, and
     had an unreliable position on Wayland: wxKeyEvent::GetX()/GetY() query
@@ -39,6 +41,26 @@ SoWx (unreleased):
     context instead of the Coin GLX pbuffer, so the preview sphere is drawn
     and the "render buffer is null" warning is gone (not on Windows; set
     SOWX_OFFSCREEN=native to use the Coin context)
+  - The installed SoWx.pc required the pkg-config packages Coin,
+    wxWidgets and OpenGL, which do not exist on most systems: it now
+    lists the compiler and linker flags found by CMake
+  - Debian packages (CPack): libsowx depends on the libraries it links
+    to (dpkg-shlibdeps), libsowx-dev on libsowx and on the Coin,
+    wxWidgets and OpenGL development packages; without dpkg-shlibdeps
+    or the file utility CMake warns instead of letting CPack fail
+  - SGI Open Inventor: the build failed on SoWxDirectionalLightEditor
+    (Coin-only header) and SoWxOffscreen (Coin GL glue); the off-screen
+    callbacks are now built only with Coin
+  - Windows (MSVC): the tests did not compile, <winsock.h> and
+    <winsock2.h> in the same translation unit (C2375); the tests and
+    examples are built with WIN32_LEAN_AND_MEAN
+  - SoWx::init() without a display (wxEntryStart() failing) crashed: it
+    now reports an error and returns NULL, and can be called again;
+    getTopLevelWidget() returns NULL when there is no wxApp
+  - SOWX_BUILD_EGL requested an OpenGL ES 2 context (WX_GL_ES2), which
+    Coin cannot use: it now uses the desktop OpenGL of EGL
+  - README: dependencies for Ubuntu 24.04 (libcoin-dev, no freeglut),
+    bounded parallel builds
 
 SoWx 0.3.0 (2026-12-08):
 * new:
@@ -90,22 +112,6 @@ SoWx 0.3.0 (2026-12-08):
   - SOWX_SANITIZE_ADDRESS had no effect (misspelled variable); it now
     enables AddressSanitizer and LeakSanitizer, and the tests run with
     the LeakSanitizer suppressions of testsuite/lsan.supp
-  - The installed SoWx.pc required the pkg-config packages Coin,
-    wxWidgets and OpenGL, which do not exist on most systems: it now
-    lists the compiler and linker flags found by CMake
-  - Debian packages (CPack): libsowx depends on the libraries it links
-    to (dpkg-shlibdeps), libsowx-dev on libsowx and on the Coin,
-    wxWidgets and OpenGL development packages
-  - Windows (MSVC): the tests did not compile, <winsock.h> and
-    <winsock2.h> in the same translation unit (C2375); the tests and
-    examples are built with WIN32_LEAN_AND_MEAN
-  - SoWx::init() without a display (wxEntryStart() failing) crashed: it
-    now reports an error and returns NULL, and can be called again;
-    getTopLevelWidget() returns NULL when there is no wxApp
-  - SOWX_BUILD_EGL requested an OpenGL ES 2 context (WX_GL_ES2), which
-    Coin cannot use: it now uses the desktop OpenGL of EGL
-  - README: dependencies for Ubuntu 24.04 (libcoin-dev, no freeglut),
-    bounded parallel builds
 
 SoWx 0.1.0 (2023-02-06):
 * new:

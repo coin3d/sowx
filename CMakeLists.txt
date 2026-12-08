@@ -36,7 +36,7 @@ function(report_prepare)
 endfunction(report_prepare)
 
 set(SO${GUI}_MAJOR_VERSION 0)
-set(SO${GUI}_MINOR_VERSION 3)
+set(SO${GUI}_MINOR_VERSION 4)
 set(SO${GUI}_MICRO_VERSION 0)
 set(SO${GUI}_BETA_VERSION)
 set(SO${GUI}_VERSION ${SO${GUI}_MAJOR_VERSION}.${SO${GUI}_MINOR_VERSION}.${SO${GUI}_MICRO_VERSION}${SO${GUI}_BETA_VERSION})
@@ -738,12 +738,17 @@ if (SO${GUI}_USE_CPACK)
 
     sowx_deb_package_of("${sowx_inventor_library}" sowx_inventor_package)
     find_program(SOWX_DPKG_SHLIBDEPS dpkg-shlibdeps)
-    if (SOWX_DPKG_SHLIBDEPS AND sowx_inventor_package)
-      set(sowx_shlibdeps ON)
-    else()
-      set(sowx_shlibdeps OFF)
+    # CPackDeb needs the file utility to run dpkg-shlibdeps
+    find_program(SOWX_FILE_UTILITY file)
+    set(sowx_shlibdeps OFF)
+    if (NOT SOWX_DPKG_SHLIBDEPS OR NOT SOWX_FILE_UTILITY)
+      message(WARNING "dpkg-shlibdeps or file not found (packages dpkg-dev and file): "
+                      "the dependencies of the Debian runtime package are not set")
+    elseif (NOT sowx_inventor_package)
       message(WARNING "${sowx_inventor_library} does not belong to a Debian package: "
                       "the dependencies of the Debian runtime package are not set")
+    else()
+      set(sowx_shlibdeps ON)
     endif()
 
     file(APPEND "${CMAKE_CURRENT_BINARY_DIR}/cpack.d/debian.cmake" "
