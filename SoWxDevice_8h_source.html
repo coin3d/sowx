@@ -62,7 +62,7 @@
   <td id="projectlogo"><img alt="Logo" src="Coin_logo.png"/></td>
   <td id="projectalign" style="padding-left: 0.5em;">
    <div id="projectname">SoWx
-   &#160;<span id="projectnumber">0.5.1</span>
+   &#160;<span id="projectnumber">0.6.0</span>
    </div>
    <div id="projectbrief">Coin3D GUI toolkit binding</div>
   </td>
@@ -201,53 +201,57 @@ $(function(){initNavTree('SoWxDevice_8h_source.html',''); initResizable(); });
 <div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span><span class="preprocessor">#include &lt;wx/wx.h&gt;</span></div>
 <div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span><span class="keyword">typedef</span> <span class="keywordtype">void</span> SoWxEventHandler(wxWindow*, <span class="keywordtype">void</span> *, wxEvent&amp;, <span class="keywordtype">bool</span> *);</div>
 <div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span><span class="preprocessor">#endif </span><span class="comment">// __COIN_SOWX__</span></div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span> </div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span><span class="comment">// *************************************************************************</span></div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span> </div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span><span class="preprocessor">#include &lt;Inventor/SbLinear.h&gt;</span></div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span><span class="preprocessor">#include &lt;Inventor/Wx/SoWxObject.h&gt;</span></div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span> </div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span><span class="keyword">class </span>SoEvent;</div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span> </div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span><span class="comment">// *************************************************************************</span></div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span><span class="preprocessor">#ifdef __COIN_SOFL__</span></div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span><span class="preprocessor">#include &lt;FL/Fl.H&gt;</span></div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span><span class="keyword">typedef</span> <span class="keywordtype">void</span> SoWxEventHandler(wxWindow*, <span class="keywordtype">void</span> *, wxEvent&amp;, <span class="keywordtype">bool</span> *);</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span><span class="preprocessor">#endif </span><span class="comment">// __COIN_SOFL__</span></div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span> </div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span><span class="comment">// *************************************************************************</span></div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span> </div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span><span class="preprocessor">#include &lt;Inventor/SbLinear.h&gt;</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span><span class="preprocessor">#include &lt;Inventor/Wx/SoWxObject.h&gt;</span></div>
 <div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span> </div>
-<div class="foldopen" id="foldopen00077" data-start="{" data-end="};">
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno"><a class="line" href="classSoWxDevice.html">   77</a></span><span class="keyword">class </span>SOWX_DLL_API <a class="code hl_class" href="classSoWxDevice.html">SoWxDevice</a> : <span class="keyword">public</span> <a class="code hl_class" href="classSoWxObject.html">SoWxObject</a> {</div>
-<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>  SOWX_OBJECT_ABSTRACT_HEADER(<a class="code hl_class" href="classSoWxDevice.html">SoWxDevice</a>, <a class="code hl_class" href="classSoWxObject.html">SoWxObject</a>);</div>
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span> </div>
-<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span><span class="keyword">public</span>:</div>
-<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>  <span class="keyword">virtual</span> <a class="code hl_class" href="classSoWxDevice.html">~SoWxDevice</a>();</div>
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span> </div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno"><a class="line" href="classSoWxDevice.html#a758fe9ae47f82df0d0545cb510728119">   83</a></span>  <span class="keyword">virtual</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classSoWxDevice.html#a758fe9ae47f82df0d0545cb510728119">enable</a>(wxWindow* w, SoWxEventHandler * handler, <span class="keywordtype">void</span> * closure) = 0;</div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno"><a class="line" href="classSoWxDevice.html#afa84bbf9dbdd06f03e93e8df56dad418">   84</a></span>  <span class="keyword">virtual</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classSoWxDevice.html#afa84bbf9dbdd06f03e93e8df56dad418">disable</a>(wxWindow* w, SoWxEventHandler * handler, <span class="keywordtype">void</span> * closure) = 0;</div>
-<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span> </div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno"><a class="line" href="classSoWxDevice.html#a491352423aa754be547648b2a27ccb9b">   86</a></span>  <span class="keyword">virtual</span> <span class="keyword">const</span> SoEvent * <a class="code hl_function" href="classSoWxDevice.html#a491352423aa754be547648b2a27ccb9b">translateEvent</a>(wxEvent&amp; event) = 0;</div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span> </div>
-<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>  <span class="keywordtype">void</span> setWindowSize(<span class="keyword">const</span> SbVec2s size);</div>
-<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>  SbVec2s getWindowSize(<span class="keywordtype">void</span>) <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span> </div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>  <span class="keyword">static</span> <span class="keywordtype">void</span> initClasses(<span class="keywordtype">void</span>);</div>
-<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span> </div>
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span><span class="keyword">protected</span>:</div>
-<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>  <a class="code hl_class" href="classSoWxDevice.html">SoWxDevice</a>(<span class="keywordtype">void</span>);</div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span> </div>
-<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>  <span class="keywordtype">void</span> setEventPosition(SoEvent * event, <span class="keywordtype">int</span> x, <span class="keywordtype">int</span> y) <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>  <span class="keyword">static</span> SbVec2s getLastEventPosition(<span class="keywordtype">void</span>);</div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span> </div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>  <span class="keywordtype">void</span> addEventHandler(wxWindow*, SoWxEventHandler *, <span class="keywordtype">void</span> *);</div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>  <span class="keywordtype">void</span> removeEventHandler(wxWindow*, SoWxEventHandler *, <span class="keywordtype">void</span> *);</div>
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno"><a class="line" href="classSoWxDevice.html#aa7ce4d9cf0dcc0f192a6534202510ee6">  101</a></span>  <span class="keywordtype">void</span> <a class="code hl_function" href="classSoWxDevice.html#aa7ce4d9cf0dcc0f192a6534202510ee6">invokeHandlers</a>(wxEvent&amp; event);</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span><span class="keyword">class </span>SoEvent;</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span> </div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span><span class="comment">// *************************************************************************</span></div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span> </div>
+<div class="foldopen" id="foldopen00081" data-start="{" data-end="};">
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno"><a class="line" href="classSoWxDevice.html">   81</a></span><span class="keyword">class </span>SOWX_DLL_API <a class="code hl_class" href="classSoWxDevice.html">SoWxDevice</a> : <span class="keyword">public</span> <a class="code hl_class" href="classSoWxObject.html">SoWxObject</a> {</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>  SOWX_OBJECT_ABSTRACT_HEADER(<a class="code hl_class" href="classSoWxDevice.html">SoWxDevice</a>, <a class="code hl_class" href="classSoWxObject.html">SoWxObject</a>);</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span> </div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span><span class="keyword">public</span>:</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>  <span class="keyword">virtual</span> <a class="code hl_class" href="classSoWxDevice.html">~SoWxDevice</a>();</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span> </div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno"><a class="line" href="classSoWxDevice.html#a758fe9ae47f82df0d0545cb510728119">   87</a></span>  <span class="keyword">virtual</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classSoWxDevice.html#a758fe9ae47f82df0d0545cb510728119">enable</a>(wxWindow* w, SoWxEventHandler * handler, <span class="keywordtype">void</span> * closure) = 0;</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno"><a class="line" href="classSoWxDevice.html#afa84bbf9dbdd06f03e93e8df56dad418">   88</a></span>  <span class="keyword">virtual</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classSoWxDevice.html#afa84bbf9dbdd06f03e93e8df56dad418">disable</a>(wxWindow* w, SoWxEventHandler * handler, <span class="keywordtype">void</span> * closure) = 0;</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span> </div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno"><a class="line" href="classSoWxDevice.html#a491352423aa754be547648b2a27ccb9b">   90</a></span>  <span class="keyword">virtual</span> <span class="keyword">const</span> SoEvent * <a class="code hl_function" href="classSoWxDevice.html#a491352423aa754be547648b2a27ccb9b">translateEvent</a>(wxEvent&amp; event) = 0;</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span> </div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>  <span class="keywordtype">void</span> setWindowSize(<span class="keyword">const</span> SbVec2s size);</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>  SbVec2s getWindowSize(<span class="keywordtype">void</span>) <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span> </div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>  <span class="keyword">static</span> <span class="keywordtype">void</span> initClasses(<span class="keywordtype">void</span>);</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span> </div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span><span class="keyword">protected</span>:</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>  <a class="code hl_class" href="classSoWxDevice.html">SoWxDevice</a>(<span class="keywordtype">void</span>);</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span> </div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>  <span class="keywordtype">void</span> setEventPosition(SoEvent * event, <span class="keywordtype">int</span> x, <span class="keywordtype">int</span> y) <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>  <span class="keyword">static</span> SbVec2s getLastEventPosition(<span class="keywordtype">void</span>);</div>
 <div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span> </div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span><span class="keyword">private</span>:</div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>  <span class="keyword">class </span>SoWxDeviceP * pimpl;</div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>  <span class="keyword">friend</span> <span class="keyword">class </span>SoWxDeviceP;</div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>};</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>  <span class="keywordtype">void</span> addEventHandler(wxWindow*, SoWxEventHandler *, <span class="keywordtype">void</span> *);</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>  <span class="keywordtype">void</span> removeEventHandler(wxWindow*, SoWxEventHandler *, <span class="keywordtype">void</span> *);</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno"><a class="line" href="classSoWxDevice.html#aa7ce4d9cf0dcc0f192a6534202510ee6">  105</a></span>  <span class="keywordtype">void</span> <a class="code hl_function" href="classSoWxDevice.html#aa7ce4d9cf0dcc0f192a6534202510ee6">invokeHandlers</a>(wxEvent&amp; event);</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span> </div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span><span class="keyword">private</span>:</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>  <span class="keyword">class </span>SoWxDeviceP * pimpl;</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>  <span class="keyword">friend</span> <span class="keyword">class </span>SoWxDeviceP;</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>};</div>
 </div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span> </div>
-<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span><span class="comment">// *************************************************************************</span></div>
-<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span> </div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span><span class="preprocessor">#endif </span><span class="comment">// !SOWX_DEVICE_H</span></div>
-<div class="ttc" id="aclassSoWxDevice_html"><div class="ttname"><a href="classSoWxDevice.html">SoWxDevice</a></div><div class="ttdoc">The SoWxDevice class is the base class for the translation devices.</div><div class="ttdef"><b>Definition</b> SoWxDevice.h:77</div></div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span> </div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span><span class="comment">// *************************************************************************</span></div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span> </div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span><span class="preprocessor">#endif </span><span class="comment">// !SOWX_DEVICE_H</span></div>
+<div class="ttc" id="aclassSoWxDevice_html"><div class="ttname"><a href="classSoWxDevice.html">SoWxDevice</a></div><div class="ttdoc">The SoWxDevice class is the base class for the translation devices.</div><div class="ttdef"><b>Definition</b> SoWxDevice.h:81</div></div>
 <div class="ttc" id="aclassSoWxDevice_html_a491352423aa754be547648b2a27ccb9b"><div class="ttname"><a href="classSoWxDevice.html#a491352423aa754be547648b2a27ccb9b">SoWxDevice::translateEvent</a></div><div class="ttdeci">virtual const SoEvent * translateEvent(wxEvent &amp;event)=0</div></div>
 <div class="ttc" id="aclassSoWxDevice_html_a758fe9ae47f82df0d0545cb510728119"><div class="ttname"><a href="classSoWxDevice.html#a758fe9ae47f82df0d0545cb510728119">SoWxDevice::enable</a></div><div class="ttdeci">virtual void enable(wxWindow *w, SoWxEventHandler *handler, void *closure)=0</div></div>
 <div class="ttc" id="aclassSoWxDevice_html_aa7ce4d9cf0dcc0f192a6534202510ee6"><div class="ttname"><a href="classSoWxDevice.html#aa7ce4d9cf0dcc0f192a6534202510ee6">SoWxDevice::invokeHandlers</a></div><div class="ttdeci">void invokeHandlers(wxEvent &amp;event)</div></div>
@@ -259,7 +263,7 @@ $(function(){initNavTree('SoWxDevice_8h_source.html',''); initResizable(); });
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="dir_df97dab5d1cc32c7f18f55606f8fca98.html">src</a></li><li class="navelem"><a class="el" href="dir_733a86af3e8e4f6518adbe2d3b6c05d0.html">Inventor</a></li><li class="navelem"><a class="el" href="dir_b4b0c7817e00d9e30585716f76711181.html">Wx</a></li><li class="navelem"><a class="el" href="dir_76c87f6f0550ef2e299edc54d8be13ab.html">devices</a></li><li class="navelem"><b>SoWxDevice.h</b></li>
-    <li class="footer">Generated on Fri Dec 11 2026 22:45:00 for SoWx by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Fri Dec 11 2026 22:49:27 for SoWx by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>
