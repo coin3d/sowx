@@ -93,7 +93,9 @@ jobs:
         run: |
           python3 -m pip wheel --no-build-isolation --no-deps python/ -w wheelhouse
           python3 -m venv --system-site-packages clean-venv
-          clean-venv/bin/python -m pip install --no-deps wheelhouse/*.whl
+          # --no-index: pivy and wxPython, required by the wheel, must be
+          # found installed (the system packages), not downloaded
+          clean-venv/bin/python -m pip install --no-index wheelhouse/*.whl
           cd /tmp && xvfb-run -a "$GITHUB_WORKSPACE/clean-venv/bin/python" "$GITHUB_WORKSPACE/python/tools/wheel_smoke.py"
       - name: Upload wheel
         uses: actions/upload-artifact@v7

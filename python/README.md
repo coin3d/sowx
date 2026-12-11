@@ -81,6 +81,9 @@ A wheel, with libSoWx inside, is built by scikit-build-core:
 pip wheel --no-deps python/
 ```
 
-It installs `pivy/gui/sowx.py` next to pivy's own modules; when pivy lives
+The wheel requires `pivy>=0.6.8` and `wxPython>=4.1`, built on the same
+Coin and wxWidgets libraries as SoWx (e.g. the packages of the
+distribution: `python3 -m venv --system-site-packages` sees them). It
+installs `pivy/gui/sowx.py` next to pivy's own modules; when pivy lives
 in another `site-packages` (a virtual environment on the system pivy), an
 import hook (`pivy_gui_sowx.pth`) makes `pivy.gui.sowx` importable anyway.

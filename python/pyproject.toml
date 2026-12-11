@@ -1,8 +1,10 @@
 # Wheel of pivy.gui.sowx (milestone M3), built by scikit-build-core from the
 # whole SoWx tree: libSoWx is bundled next to the extension module.
 #
-#   pip wheel --no-deps python/        (pivy, wxPython and their C++
-#                                       libraries come from the system)
+#   pip wheel --no-deps python/     (--no-deps: no wheels of pivy and
+#                                    wxPython, they come from the system)
+#
+# The wheel requires pivy and wxPython (see dependencies).
 [build-system]
 requires = ["scikit-build-core>=0.10"]
 build-backend = "scikit_build_core.build"
@@ -14,7 +16,10 @@ description = "Python binding of SoWx (pivy.gui.sowx): Coin3D viewers and compon
 readme = "README.md"
 license = { text = "BSD-3-Clause" }
 requires-python = ">=3.9"
-dependencies = ["pivy", "wxPython"]
+# pivy: the Coin types (pivy.coin) and the pivy.gui package;
+# wxPython 4.1+: Phoenix with its C API (wxpy_api.h). Both must be built on
+# the same Coin and wxWidgets libraries as SoWx (one runtime of each).
+dependencies = ["pivy>=0.6.8", "wxPython>=4.1"]
 
 [project.urls]
 Homepage = "https://github.com/coin3d/sowx"
