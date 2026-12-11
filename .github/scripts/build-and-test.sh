@@ -18,6 +18,11 @@
 #                        use internal classes that the DLL does not export.
 #   SOWX_CI_RUN_TESTS    run the unit tests after building them (default: ON).
 #                        The CI workflow sets it to OFF: tests are built only.
+#   SOWX_CI_PYTHON       build the Python binding pivy.gui.sowx and its
+#                        python_* tests (default: OFF). Needs SWIG, pivy,
+#                        wxPython and pytest built on the same Coin and
+#                        wxWidgets as SoWx. The module is installed in
+#                        <install dir>/lib/python3/dist-packages/pivy/gui.
 
 set -euo pipefail
 
@@ -49,6 +54,11 @@ case "${run_tests}" in
   ON|OFF) ;;
   *) echo "SOWX_CI_RUN_TESTS must be ON or OFF, got: ${run_tests}" >&2; exit 2 ;;
 esac
+readonly python_binding="${SOWX_CI_PYTHON:-OFF}"
+case "${python_binding}" in
+  ON|OFF) ;;
+  *) echo "SOWX_CI_PYTHON must be ON or OFF, got: ${python_binding}" >&2; exit 2 ;;
+esac
 
 generator=()
 if command -v ninja > /dev/null; then
@@ -63,7 +73,9 @@ cmake -S "${repository_dir}" -B "${build_dir}" ${generator[@]+"${generator[@]}"}
   -DSOWX_USE_OIV="${use_oiv}" \
   -DSOWX_BUILD_SHARED_LIBS="${shared_libs}" \
   -DSOWX_BUILD_TESTS=ON \
-  -DSOWX_BUILD_UNIT_TESTS="${unit_tests}"
+  -DSOWX_BUILD_UNIT_TESTS="${unit_tests}" \
+  -DSOWX_BUILD_PYTHON="${python_binding}" \
+  -DSOWX_PYTHON_INSTALL_DIR=lib/python3/dist-packages
 echo "::endgroup::"
 
 echo "::group::Build and install"

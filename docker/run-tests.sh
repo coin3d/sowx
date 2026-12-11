@@ -11,8 +11,11 @@
 # zero if a test fails or an example stops early.
 #
 # Environment:
-#   OUT_DIR    output directory (default: /out)
-#   BUILD_DIR  SoWx build directory (default: cmake_build_dir)
+#   OUT_DIR            output directory (default: /out)
+#   BUILD_DIR          SoWx build directory (default: cmake_build_dir)
+#   SOWX_WHEEL_PYTHON  Python of a virtual environment with the pivy-sowx
+#                      wheel installed (python image): the wheel smoke test
+#                      runs with it (X11)
 
 set -uo pipefail
 
@@ -75,6 +78,18 @@ run_suite() {
             status=1
         fi
     done
+
+    # The installed wheel (python image), outside the source tree so that
+    # the module comes from the virtual environment
+    if [ -n "${SOWX_WHEEL_PYTHON:-}" ] && [ "${label}" = x11 ]; then
+        echo "== Wheel smoke test (${label})"
+        local smoke
+        smoke="$(realpath python/tools/wheel_smoke.py)"
+        (cd /tmp && "${SOWX_WHEEL_PYTHON}" "${smoke}") > "${out}/wheel_smoke.log" 2>&1
+        rc=$?
+        grep -E "^(pivy.gui.sowx from|SoWx )" "${out}/wheel_smoke.log"
+        [ "${rc}" -eq 0 ] || { echo "wheel smoke test failed (see ${label}/wheel_smoke.log)"; status=1; }
+    fi
 }
 
 # Wayland: headless Weston, software rendering; --debug enables the
