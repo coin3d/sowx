@@ -66,7 +66,9 @@ SoWxExaminerViewerP::constructor(const SbBool build) {
     if (build) {
         wxWindow *widget = PUBLIC(this)->buildWidget(PUBLIC(this)->getParentWidget());
         PUBLIC(this)->setBaseWidget(widget);
-        widget->SetMinSize(wxSize(500,300));
+        // an embedded viewer lives in the container of the application:
+        // do not force a minimum size on it nor resize it on show (VW-06);
+        // the shelled case keeps the SoXt-like 500x300 default
         PUBLIC(this)->setSize(SbVec2s(500, 300));
     }
 }

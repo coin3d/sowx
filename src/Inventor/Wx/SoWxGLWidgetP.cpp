@@ -156,10 +156,10 @@ SoWxGLWidgetP::buildGLWidget(void) {
                                this->hasOverlay() ? "overlay" : "no overlay");
 #endif
 
-        wxWindow *wascurrent = this->currentglwidget;
-        wxWindow *wasprevious = this->previousglwidget;
-        SoWxGLArea *wascurrentarea = this->currentglarea;
-        SoWxGLArea *waspreviousarea = this->previousglarea;
+        wxWindow *wascurrent = this->currentglwidget.get();
+        wxWindow *wasprevious = this->previousglwidget.get();
+        SoWxGLArea *wascurrentarea = this->currentglarea.get();
+        SoWxGLArea *waspreviousarea = this->previousglarea.get();
 
         // Coin shares the GL caches (display lists, VBOs, textures) among
         // the contexts registered with the same display and screen. Every
@@ -176,7 +176,7 @@ SoWxGLWidgetP::buildGLWidget(void) {
 
         if (wasprevious) {
             // Re-enable the previous widget.
-            if (this->currentglwidget) SoAny::si()->unregisterGLContext((void *) PUBLIC(this));
+            if (this->currentglwidget.get()) SoAny::si()->unregisterGLContext((void *) PUBLIC(this));
             this->currentglwidget = wasprevious;
             this->currentglarea = waspreviousarea;
             display = (void *) this->currentglarea->context();
@@ -186,7 +186,7 @@ SoWxGLWidgetP::buildGLWidget(void) {
                                        "reused previously used GL widget");
 #endif
         } else {
-            if (this->currentglwidget)
+            if (this->currentglwidget.get())
                 SoAny::si()->unregisterGLContext((void *) PUBLIC(this));
 
             this->currentglarea = new SoWxGLArea(
@@ -199,7 +199,7 @@ SoWxGLWidgetP::buildGLWidget(void) {
                 addSizer();
             }
 
-            this->currentglwidget = this->currentglarea;
+            this->currentglwidget = (wxWindow *) (SoWxGLArea *) this->currentglarea;
             display = (void *) this->currentglarea->context();
             SoAny::si()->registerGLContext((void *) PUBLIC(this), display, screen);
             this->bindGLAreaEvents(this->currentglarea);
@@ -211,7 +211,7 @@ SoWxGLWidgetP::buildGLWidget(void) {
         }
 
         // only the current GL widget has to be visible
-        if (wascurrent && wascurrent != this->currentglwidget) {
+        if (wascurrent && wascurrent != this->currentglwidget.get()) {
             wascurrent->Hide();
             this->currentglwidget->Show();
         }
@@ -221,7 +221,7 @@ SoWxGLWidgetP::buildGLWidget(void) {
 
         // We've changed to a new widget, so notify subclasses through this
         // virtual method.
-        PUBLIC(this)->widgetChanged(this->currentglwidget);
+        PUBLIC(this)->widgetChanged(this->currentglwidget.get());
     }
     catch (std::exception& e) {
         SoDebugError::postWarning("SoWxGLWidgetP::buildGLWidget",

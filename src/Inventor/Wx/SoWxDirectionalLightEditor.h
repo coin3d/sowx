@@ -131,6 +131,12 @@ protected:
     wxWindow* buildWidget(wxWindow* parent);
 
 private:
+    friend class SoWxEditorEvents;
+
+    // The form with the controls was destroyed by wx (see buildWidget):
+    // drop the pointers into it.
+    void widgetDestroyed(void);
+
     void constructor(SbBool build);
     void activate(void);
     void deactivate(void);
@@ -144,10 +150,14 @@ private:
     static void cameraSensorCB(void * user, SoSensor * sensor);
     static void dirLightManipCB(void * user, SoDragger * dragger);
     static void colorEditorCB(void * user, const SbColor * color);
+    static void colorEditorClosedCB(void * user, SoWxComponent * component);
+
+    wxWindow * form; // the built form (base widget), owned by its parent
+    class SoWxEditorEvents * events; // owned; routes the control events
 
     wxStaticText * intensityValue;
     SbBool colorEditorVisible;
-
+    SbBool colorEditorClosed;
 }; // class SoWxDirectionalLightEditor
 
 #endif //SOWX_SOWXDIRECTIONALLIGHTEDITOR_H

@@ -39,9 +39,10 @@
 
 #include "Inventor/Wx/devices/SoGuiKeyboardP.h"
 #include <Inventor/events/SoKeyboardEvent.h>
+#include <Inventor/Wx/SoWxBasic.h>
 #include <wx/event.h>
 
-class SoWxKeyboardP : public SoGuiKeyboardP {
+class SOWX_DLL_API SoWxKeyboardP : public SoGuiKeyboardP {
 public:
     struct key1map {
         wxKeyCode from;                // Wx val

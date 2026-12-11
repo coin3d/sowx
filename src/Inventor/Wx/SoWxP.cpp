@@ -47,8 +47,10 @@ public:
 
     virtual bool
     OnInit()  {
-        if ( !wxApp::OnInit() )
-            return false;
+        // Do not call wxApp::OnInit(): it parses argv with the wx command
+        // line parser, which only knows --help/--verbose, so any positional
+        // argument of the host program (e.g. "walkviewer scene.iv") aborts
+        // the initialization. The argv belongs to the host program (C-04).
         return true;
     }
 
@@ -58,6 +60,9 @@ public:
         SoDebugError::postInfo("SoWxApp::CleanUp",
                                "done!");
 #endif
+        // the base deletes the pending objects and the remaining top level
+        // windows, and unregisters the window classes (C-06)
+        wxApp::CleanUp();
     }
 };
 

@@ -48,12 +48,22 @@ if(Boost_FOUND)
     # To look at the windows of one test, keep them on screen (TestHold.h):
     #   SOWX_TEST_HOLD_MS=20000 bin/test_sowx --run_test=Suite/test
     set(TEST_NAME test_sowx)
-    add_executable(${TEST_NAME} TestSuiteMain.cpp TestSoWx.cpp TestSoWxComponent.cpp
-                              TestSoWxDirectionalLightEditor.cpp TestSoWxOffscreen.cpp
-                              TestSoWxColorEditor.cpp TestSoWxMaterialList.cpp
-                              TestSoWxGraphEditor.cpp TestSoWxMaterialEditor.cpp
-                              TestSoWxClipboard.cpp TestSoWxSliderSet.cpp
-                              TestSoWxPrintDialog.cpp)
+    # TestSoWxOffscreen uses SoGuiSceneTexture2, a node whose generated
+    # header (the sogui templates) carries no DLL export macro: on a
+    # Windows shared build its symbols are not exported from SoWx.dll.
+    # The offscreen code itself is non-Windows (SoWxOffscreen.cpp), so
+    # this test cannot pass there anyway (ARCH-08).
+    set(SOWX_TEST_SOURCES
+        TestSuiteMain.cpp TestSoWx.cpp TestSoWxComponent.cpp
+        TestSoWxDirectionalLightEditor.cpp
+        TestSoWxColorEditor.cpp TestSoWxMaterialList.cpp
+        TestSoWxGraphEditor.cpp TestSoWxMaterialEditor.cpp
+        TestSoWxClipboard.cpp TestSoWxSliderSet.cpp
+        TestSoWxPrintDialog.cpp)
+    if(NOT WIN32)
+        list(APPEND SOWX_TEST_SOURCES TestSoWxOffscreen.cpp)
+    endif()
+    add_executable(${TEST_NAME} ${SOWX_TEST_SOURCES})
     target_link_libraries(${TEST_NAME}  SoWx )
 
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})

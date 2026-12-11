@@ -41,7 +41,7 @@
 
 class SoWxGLWidgetP;
 
-class SoWxGLArea : public wxGLCanvas
+class SOWX_DLL_API SoWxGLArea : public wxGLCanvas
 {
 public:
 
