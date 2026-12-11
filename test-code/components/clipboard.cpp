@@ -55,7 +55,7 @@
 
 #include <cstdio>
 #include <Inventor/SoPath.h>
-#include <Inventor/lists/SoPathList.h>
+#include <Inventor/SoLists.h>
 #include <Inventor/actions/SoBoxHighlightRenderAction.h>
 #include <Inventor/events/SoKeyboardEvent.h>
 #include <Inventor/nodes/SoCone.h>

@@ -692,7 +692,9 @@ SoWxMaterialEditorP::openColorEditor(int row) {
     this->colorEditorRow = row;
     // the color editor writes the color of the editor's material
     this->colorEditor->attach(fields[row], 0, m);
-    this->colorEditor->setTitle((SbString(rowLabels[row]) + " Color").getString());
+    SbString title(rowLabels[row]);
+    title += " Color";
+    this->colorEditor->setTitle(title.getString());
     this->colorEditor->show();
 }
 
