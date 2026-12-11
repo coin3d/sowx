@@ -1,0 +1,38 @@
+# Wheel of pivy.gui.sowx (milestone M3), built by scikit-build-core from the
+# whole SoWx tree: libSoWx is bundled next to the extension module.
+#
+#   pip wheel --no-deps python/        (pivy, wxPython and their C++
+#                                       libraries come from the system)
+[build-system]
+requires = ["scikit-build-core>=0.10"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "pivy-sowx"
+dynamic = ["version"]
+description = "Python binding of SoWx (pivy.gui.sowx): Coin3D viewers and components for wxPython"
+readme = "README.md"
+license = { text = "BSD-3-Clause" }
+requires-python = ">=3.9"
+dependencies = ["pivy", "wxPython"]
+
+[project.urls]
+Homepage = "https://github.com/coin3d/sowx"
+
+[tool.scikit-build]
+cmake.source-dir = ".."
+cmake.build-type = "Release"
+build.verbose = false
+install.components = ["python"]
+wheel.packages = []
+wheel.license-files = ["../LICENSE"]
+sdist.include = ["../src", "../data", "../cpack.d", "../python"]
+
+[tool.scikit-build.cmake.define]
+SOWX_BUILD_PYTHON = "ON"
+
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "../CMakeLists.txt"
+regex = 'set\(SO\$\{GUI\}_MAJOR_VERSION (?P<major>\d+)\)\s*set\(SO\$\{GUI\}_MINOR_VERSION (?P<minor>\d+)\)\s*set\(SO\$\{GUI\}_MICRO_VERSION (?P<patch>\d+)\)'
+result = "{major}.{minor}.{patch}"

@@ -161,11 +161,12 @@ void  SoWxComponent::initClasses(void) {
     SoWxLightSliderSet::initClass();
     SoWxMaterialSliderSet::initClass();
     SoWxTransformSliderSet::initClass();
+    // a class after its parent: initClass() reads the parent type
     SoWxViewer::initClass();
+    SoWxFullViewer::initClass();
     SoWxExaminerViewer::initClass();
     SoWxPlaneViewer::initClass();
     SoWxConstrainedViewer::initClass();
-    SoWxFullViewer::initClass();
     SoWxFlyViewer::initClass();
     SoWxWalkViewer::initClass();
 }
