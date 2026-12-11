@@ -72,6 +72,7 @@ public:
         sizer->Add( addButton(aFrame, view_all_xpm), 0, wxALL, 1);
         sizer->Add( addButton(aFrame, seek_xpm), 0, wxALL, 1);
         aFrame->SetSizer(sizer);
+        aFrame->Layout();
         return true;
     }
 };

@@ -1,4 +1,11 @@
 
+# Tests of internals link SoWxInternal (static, src/CMakeLists.txt) when SoWx
+# is a shared library; a static SoWx already provides the internals.
+if(SO${GUI}_BUILD_SHARED_LIBS)
+    set(SOWX_INTERNAL_LIBRARY SoWxInternal)
+else()
+    set(SOWX_INTERNAL_LIBRARY SoWx)
+endif()
 # The tests use the header-only variant of Boost.Test
 # (boost/test/included/unit_test.hpp and BOOST_TEST_NO_LIB), so only the
 # Boost headers are required, not the compiled unit_test_framework library.
@@ -48,13 +55,23 @@ if(Boost_FOUND)
     # To look at the windows of one test, keep them on screen (TestHold.h):
     #   SOWX_TEST_HOLD_MS=20000 bin/test_sowx --run_test=Suite/test
     set(TEST_NAME test_sowx)
-    add_executable(${TEST_NAME} TestSuiteMain.cpp TestSoWx.cpp TestSoWxComponent.cpp
-                              TestSoWxDirectionalLightEditor.cpp TestSoWxOffscreen.cpp
-                              TestSoWxColorEditor.cpp TestSoWxMaterialList.cpp
-                              TestSoWxGraphEditor.cpp TestSoWxMaterialEditor.cpp
-                              TestSoWxClipboard.cpp TestSoWxSliderSet.cpp
-                              TestSoWxPrintDialog.cpp)
-    target_link_libraries(${TEST_NAME}  SoWx )
+    # TestSoWxOffscreen uses SoGuiSceneTexture2, a node whose generated
+    # header (the sogui templates) carries no DLL export macro: on a
+    # Windows shared build its symbols are not exported from SoWx.dll.
+    # The offscreen code itself is non-Windows (SoWxOffscreen.cpp), so
+    # this test cannot pass there anyway (ARCH-08).
+    set(SOWX_TEST_SOURCES
+        TestSuiteMain.cpp TestSoWx.cpp TestSoWxComponent.cpp
+        TestSoWxDirectionalLightEditor.cpp
+        TestSoWxColorEditor.cpp TestSoWxMaterialList.cpp
+        TestSoWxGraphEditor.cpp TestSoWxMaterialEditor.cpp
+        TestSoWxClipboard.cpp TestSoWxSliderSet.cpp
+        TestSoWxPrintDialog.cpp)
+    if(NOT WIN32)
+        list(APPEND SOWX_TEST_SOURCES TestSoWxOffscreen.cpp)
+    endif()
+    add_executable(${TEST_NAME} ${SOWX_TEST_SOURCES})
+    target_link_libraries(${TEST_NAME}  ${SOWX_INTERNAL_LIBRARY} )
 
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
     if(SOWX_TEST_ENVIRONMENT)

@@ -158,9 +158,13 @@ namespace {
     // the thumb wheels: fraction of the size of the scene per unit
     const float WHEEL_SPEED = 0.25f;
 
+// The pimpl handlers below call the API through this macro, which is
+// redefined after the class, next to PRIVATE (VW-03).
+#define PUBLIC(obj) ((obj)->api)
+
 } // namespace
 
-class SoWxWalkViewerP {
+class SoWxWalkViewerP : public wxEvtHandler {
 public:
     explicit SoWxWalkViewerP(SoWxWalkViewer * api);
 
@@ -191,6 +195,24 @@ public:
     void moveUp(float delta);
     void dolly(float delta);
     void stop(void);
+
+    // The events of the extra "Height" wheel are received by this pimpl
+    // (a wxEvtHandler owned by the viewer): wx unbinds them automatically
+    // when the viewer is deleted, even if the wheel stays in a parent of
+    // the application (embedded viewer, VW-03).
+    void heightWheelPressed(wxCommandEvent & event) {
+        PUBLIC(this)->heightWheelStart();
+        event.Skip();
+    }
+    void heightWheelReleased(wxCommandEvent & event) {
+        PUBLIC(this)->heightWheelFinish();
+        event.Skip();
+    }
+    void heightWheelMoved(wxCommandEvent & event) {
+        const float * value = static_cast<float *>(event.GetClientData());
+        if (value) PUBLIC(this)->heightWheelMotion(*value);
+        event.Skip();
+    }
 };
 
 #define PRIVATE(obj) ((obj)->pimpl)
@@ -556,11 +578,20 @@ SoWxWalkViewer::actualRedraw(void) {
 
 // "Dolly": forward and backward on the walk plane.
 /*!
+  The "Dolly" wheel is pressed: the scene size (the speeds) is computed
+  once per drag, not on every motion event (VW-15).
+*/
+void
+SoWxWalkViewer::rightWheelStart(void) {
+    PRIVATE(this)->updateSceneSize();
+    inherited::rightWheelStart();
+}
+
+/*!
   The "Dolly" wheel walks forward and backward on the walking plane.
 */
 void
 SoWxWalkViewer::rightWheelMotion(float value) {
-    PRIVATE(this)->updateSceneSize();
     PRIVATE(this)->dolly(value - this->getRightWheelValue());
     inherited::rightWheelMotion(value);
 }
@@ -586,20 +617,13 @@ SoWxWalkViewer::buildLeftTrim(wxWindow * parent) {
     sizer->Insert(0, label, 0, wxTOP | wxALIGN_CENTER_HORIZONTAL, 4);
     sizer->Insert(1, wheel, 0, wxALL | wxALIGN_CENTER_HORIZONTAL, 0);
 
-    // the wheel belongs to the trim: the bindings go with it
-    wheel->Bind(SO_WX_MOUSE_WHEEL_PRESSED, [this](wxCommandEvent & e) {
-        this->heightWheelStart();
-        e.Skip();
-    });
-    wheel->Bind(SO_WX_MOUSE_WHEEL_RELEASED, [this](wxCommandEvent & e) {
-        this->heightWheelFinish();
-        e.Skip();
-    });
-    wheel->Bind(SO_WX_MOUSE_WHEEL_MOVED, [this](wxCommandEvent & e) {
-        const float * value = static_cast<float *>(e.GetClientData());
-        if (value) this->heightWheelMotion(*value);
-        e.Skip();
-    });
+    // The events are routed through the pimpl above (a wxEvtHandler owned
+    // by the viewer): wx unbinds them when the viewer is deleted, even if
+    // the trim and the wheel stay in a parent of the application
+    // (embedded viewer, VW-03). The lambdas capturing `this` did not.
+    wheel->Bind(SO_WX_MOUSE_WHEEL_PRESSED, &SoWxWalkViewerP::heightWheelPressed, PRIVATE(this));
+    wheel->Bind(SO_WX_MOUSE_WHEEL_RELEASED, &SoWxWalkViewerP::heightWheelReleased, PRIVATE(this));
+    wheel->Bind(SO_WX_MOUSE_WHEEL_MOVED, &SoWxWalkViewerP::heightWheelMoved, PRIVATE(this));
     trim->Fit();
     return trim;
 }

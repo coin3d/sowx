@@ -43,3 +43,15 @@ build*
 # Other
 REVIEW_PLAN.txt
 docker-out/
+
+00_master_review.md
+01_architecture_review.md
+02_memory_lifecycle_review.md
+03_framework_integration_review.md
+04_consolidated_review.md
+PYTHON_PLAN.md
+Screenshot 2026-12-11 122005.png
+docs/
+linkerr.txt
+omp.resume
+testsuite/PHASE1_TESTS_TODO.md

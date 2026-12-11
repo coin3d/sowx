@@ -288,6 +288,7 @@ BOOST_AUTO_TEST_CASE(shouldWriteSceneGraph) {
     BOOST_CHECK(read->getName() == SbName("root"));
     BOOST_CHECK_EQUAL(read->getNumChildren(), 2);
     read->unref();
+    in.closeFile();  // Windows cannot remove an open file
     wxRemoveFile(file);
 
     BOOST_CHECK(!editor->writeSceneGraph("/nonexistent-dir/scene.iv"));

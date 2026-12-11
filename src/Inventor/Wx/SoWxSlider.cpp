@@ -156,7 +156,9 @@ int
 SoWxSliderP::position(float v) const {
     if (this->maximum <= this->minimum) return 0;
     float t = (v - this->minimum) / (this->maximum - this->minimum);
-    if (t < 0.0f) t = 0.0f;
+    // !(t >= 0) clamps out-of-range values and rejects NaN, whose cast to
+    // int would be UB (VW-13)
+    if (!(t >= 0.0f)) t = 0.0f;
     if (t > 1.0f) t = 1.0f;
     return (int) std::floor(t * STEPS + 0.5f);
 }

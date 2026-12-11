@@ -154,9 +154,12 @@ SoWxDirectionalLightEditor::constructor(SbBool build) {
     this->cameraToWatch = NULL;
     this->clipboard = NULL;
     this->colorEditor = NULL;
+    this->colorEditorClosed = FALSE;
     this->intensitySlider = NULL;
     this->intensityValue = NULL;
     this->renderArea = NULL;
+    this->form = NULL;
+    this->events = NULL;
     this->ignoreCallback = FALSE;
     this->colorEditorVisible = FALSE;
     this->callbackList = new SoCallbackList;
@@ -223,8 +226,67 @@ SoWxDirectionalLightEditor::constructor(SbBool build) {
     }
 }
 
+// The events of the controls are received by this handler, owned by the
+// component: deleting it unbinds everything from the controls, which may
+// outlive the component (embedded in a window of the application, or the
+// component deleted while its widgets are still in their parent). This is
+// the pattern of SoWxGraphEditor/SoWxMaterialList. The class is a friend
+// and the type of a member of the editor: at file scope, not anonymous.
+//
+// The definition must stay ABOVE the destructor: `delete this->events`
+// needs the complete type, or the wxEvtHandler destructor (the one that
+// unbinds the controls) is never run and the bindings dangle (C-01).
+class SoWxEditorEvents : public wxEvtHandler {
+public:
+    SoWxEditorEvents(SoWxDirectionalLightEditor * api, wxWindow * form)
+            : api(api), form(form) {}
+
+    template <class Tag>
+    void bind(wxWindow * control, const Tag & tag,
+              void (SoWxEditorEvents::*method)(wxCommandEvent &)) {
+        control->Bind(tag, method, this);
+    }
+
+    void bind(wxWindow * control, const wxEventTypeTag<wxWindowDestroyEvent> & tag,
+              void (SoWxEditorEvents::*method)(wxWindowDestroyEvent &)) {
+        control->Bind(tag, method, this);
+    }
+
+    void forward(wxCommandEvent & event,
+                 void (SoWxDirectionalLightEditor::*method)(wxCommandEvent &)) {
+        // The form is being deleted: its controls (and this handler) go
+        // with it, and the widget pointers of the component were or will
+        // be nulled by onFormDestroy.
+        if (form->IsBeingDeleted() || this->gone) { event.Skip(); return; }
+        (api->*method)(event);
+    }
+
+    void onColorButton(wxCommandEvent & event) {
+        this->forward(event, &SoWxDirectionalLightEditor::onColorButton);
+    }
+    void onIntensity(wxCommandEvent & event) {
+        this->forward(event, &SoWxDirectionalLightEditor::onIntensity);
+    }
+
+    // The widget pointers of the component dangle once the form is gone.
+    void onFormDestroy(wxWindowDestroyEvent & event) {
+        event.Skip();
+        if (event.GetEventObject() != this->form) return;
+        this->gone = true;
+        api->widgetDestroyed();
+    }
+
+private:
+    SoWxDirectionalLightEditor * api;
+    wxWindow * form;
+    bool gone = false;
+};
+
 SoWxDirectionalLightEditor::~SoWxDirectionalLightEditor() {
-    this->detach();
+    // the owned handler routes the events of the controls and is bound to
+    // them: deleting it unbinds everything (the widgets may outlive the
+    // component, C-01)
+    delete this->events;
     delete this->colorEditor;
     delete this->renderArea;
     delete this->lightSensor;
@@ -241,12 +303,19 @@ SoWxDirectionalLightEditor::~SoWxDirectionalLightEditor() {
 wxWindow *
 SoWxDirectionalLightEditor::buildWidget(wxWindow * parent) {
     wxPanel * form = new wxPanel(parent, wxID_ANY);
+    this->form = form;
     form->SetName(this->getWidgetName());
     wxBoxSizer * sizer = new wxBoxSizer(wxVERTICAL);
 
+    // The component is not a wxEvtHandler: the events go through the owned
+    // handler above, which also watches the destruction of the form
+    // (C-01, C-02-DLE).
+    SoWxEditorEvents * events = new SoWxEditorEvents(this, form);
+    this->events = events;
+
     wxButton * colorButton = new wxButton(form, wxID_ANY, "Color...");
     colorButton->SetToolTip("Open the color editor on the color of the light");
-    colorButton->Bind(wxEVT_BUTTON, &SoWxDirectionalLightEditor::onColorButton, this);
+    events->bind(colorButton, wxEVT_BUTTON, &SoWxEditorEvents::onColorButton);
     sizer->Add(colorButton, 0, wxALL, 2);
 
     // The render area replaces the sizer of its parent: give it a panel.
@@ -263,7 +332,7 @@ SoWxDirectionalLightEditor::buildWidget(wxWindow * parent) {
     intensitySizer->Add(intensityLabel, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 4);
     this->intensitySlider = new wxSlider(form, wxID_ANY, 0, 0, INTENSITY_STEPS);
     this->intensitySlider->SetToolTip("Intensity of the light, from 0 (off) to 1");
-    this->intensitySlider->Bind(wxEVT_SLIDER, &SoWxDirectionalLightEditor::onIntensity, this);
+    events->bind(this->intensitySlider, wxEVT_SLIDER, &SoWxEditorEvents::onIntensity);
     intensitySizer->Add(this->intensitySlider, 1, wxEXPAND);
     this->intensityValue = new wxStaticText(form, wxID_ANY, "1.00",
                                             wxDefaultPosition, wxDefaultSize,
@@ -273,9 +342,24 @@ SoWxDirectionalLightEditor::buildWidget(wxWindow * parent) {
 
     form->SetSizer(sizer);
 
+    events->bind(form, wxEVT_DESTROY, &SoWxEditorEvents::onFormDestroy);
+
     this->renderArea->show();
     this->updateLocalComponents();
     return form;
+}
+
+/*!
+  The form with the controls was destroyed by wxWidgets (see buildWidget):
+  the pointers into it dangle from now on.
+*/
+void
+SoWxDirectionalLightEditor::widgetDestroyed(void) {
+    this->form = NULL;
+    this->events = NULL; // the handler is going away with the form
+    this->renderArea = NULL;
+    this->intensitySlider = NULL;
+    this->intensityValue = NULL;
 }
 
 /*!
@@ -453,7 +537,7 @@ SoWxDirectionalLightEditor::deactivate(void) {
 
 void
 SoWxDirectionalLightEditor::onIntensity(wxCommandEvent & event) {
-    if (this->ignoreCallback) return;
+    if (this->ignoreCallback || this->intensitySlider == NULL) return;
     const float intensity = float(event.GetInt()) / INTENSITY_STEPS;
     if (this->dirLight != NULL) {
         this->lightSensor->detach();
@@ -469,19 +553,34 @@ SoWxDirectionalLightEditor::onIntensity(wxCommandEvent & event) {
 
 void
 SoWxDirectionalLightEditor::onColorButton(wxCommandEvent & /*event*/) {
+    // the color editor lives in its own window: once the user has closed
+    // the window, the component is stale and is rebuilt (C-19)
+    if (this->colorEditor != NULL && this->colorEditorClosed) {
+        delete this->colorEditor;
+        this->colorEditor = NULL;
+    }
     if (this->colorEditor == NULL) {
-        // in its own window
         this->colorEditor = new SoWxColorEditor(NULL, NULL, FALSE);
         this->colorEditor->setTitle("Directional Light Color");
         this->colorEditor->setCurrentSliders(SoWxColorEditor::RGB_V);
+        this->colorEditor->setWindowCloseCallback(
+                SoWxDirectionalLightEditor::colorEditorClosedCB, this);
         this->ignoreCallback = TRUE;
         this->colorEditor->setColor(this->dirLightManip->color.getValue());
         this->ignoreCallback = FALSE;
         this->colorEditor->addColorChangedCallback(
                 SoWxDirectionalLightEditor::colorEditorCB, this);
+        this->colorEditorClosed = FALSE;
     }
     this->colorEditorVisible = TRUE;
     this->colorEditor->show();
+}
+
+// The user closed the window of the color editor: wxWidgets destroyed it,
+// the component is stale and is rebuilt at the next "Color..." (C-19).
+void
+SoWxDirectionalLightEditor::colorEditorClosedCB(void * user, SoWxComponent *) {
+    static_cast<SoWxDirectionalLightEditor *>(user)->colorEditorClosed = TRUE;
 }
 
 void

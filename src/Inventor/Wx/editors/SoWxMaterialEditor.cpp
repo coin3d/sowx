@@ -208,10 +208,17 @@ namespace {
     template <class Field, class Value>
     void
     setIfChanged(Field & field, int index, const Value & value) {
-        if (index < field.getNum() && field[index] == value) return;
+        const int num = field.getNum();
+        if (index < num && field[index] == value) return;
+        // an index past the end fills [num, index) with the value: Coin
+        // would otherwise expand the array with uninitialized elements
+        // (C-16, the "last value repeats" rule of the multi-value fields)
+        if (index >= num) {
+            const Value last = num > 0 ? field[num - 1] : value;
+            for (int i = num; i < index; i++) field.set1Value(i, last);
+        }
         field.set1Value(index, value);
     }
-
     // stripes behind the sphere: they show the transparency
     SoSeparator *
     makeBackdrop(void) {
