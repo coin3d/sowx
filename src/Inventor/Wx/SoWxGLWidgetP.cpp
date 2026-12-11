@@ -33,6 +33,8 @@
 #include "Inventor/Wx/SoWxGLWidgetP.h"
 #include "Inventor/Wx/SoWxGLWidget.h"
 #include "Inventor/Wx/widgets/SoWxGLArea.h"
+#include <wx/weakref.h>
+#include <wx/app.h>
 #include "Inventor/Wx/SoAny.h"
 
 #include <Inventor/SbTime.h>
@@ -78,6 +80,17 @@ SoWxGLWidgetP::gl_reshape(wxSizeEvent& event) {
     this->glSize = SbVec2s((short) (event.GetSize().GetWidth() * scale),
                            (short) (event.GetSize().GetHeight() * scale));
     this->wasresized = true;
+    if (PUBLIC(this)->waitForExpose && this->currentglarea) {
+        // Until the first expose the window system may not repaint the GL
+        // area: repaint it once the pending events (show) are processed.
+        wxWeakRef<SoWxGLArea> area(this->currentglarea);
+        wxTheApp->CallAfter([area]() {
+            if (area && area->IsShownOnScreen()) {
+                area->Refresh();
+                area->Update();
+            }
+        });
+    }
 
     // The new size is propagated (sizeChanged()) on the next expose, as
     // SoQt does; the shell is not resized to the GL area. A repaint is

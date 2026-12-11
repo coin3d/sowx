@@ -1,4 +1,11 @@
 
+# Tests of internals link SoWxInternal (static, src/CMakeLists.txt) when SoWx
+# is a shared library; a static SoWx already provides the internals.
+if(SO${GUI}_BUILD_SHARED_LIBS)
+    set(SOWX_INTERNAL_LIBRARY SoWxInternal)
+else()
+    set(SOWX_INTERNAL_LIBRARY SoWx)
+endif()
 # The tests use the header-only variant of Boost.Test
 # (boost/test/included/unit_test.hpp and BOOST_TEST_NO_LIB), so only the
 # Boost headers are required, not the compiled unit_test_framework library.
@@ -64,7 +71,7 @@ if(Boost_FOUND)
         list(APPEND SOWX_TEST_SOURCES TestSoWxOffscreen.cpp)
     endif()
     add_executable(${TEST_NAME} ${SOWX_TEST_SOURCES})
-    target_link_libraries(${TEST_NAME}  SoWx )
+    target_link_libraries(${TEST_NAME}  ${SOWX_INTERNAL_LIBRARY} )
 
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
     if(SOWX_TEST_ENVIRONMENT)
