@@ -355,6 +355,23 @@ SoWxOffscreen::uninstall(void) {
 #endif
 }
 
+// Coin 4.0 asks the maximum off-screen size (cc_glglue_context_max_dimensions(),
+// through CoinOffscreenGLCanvas::getMaxTileSize()) once per process and
+// caches the answer, also a failed one. Asked with no GL area on screen,
+// create_offscreen() has no context (or only the native one of Coin), the
+// size stays zero and every later SoOffscreenRenderer::render() fails,
+// also once GL areas are shown. Ask it at the first expose of a GL area.
+void
+SoWxOffscreen::areaShown(void) {
+#if SOWX_HAVE_OFFSCREEN_CALLBACKS
+    static bool asked = false;
+    if (asked || !installed || !findArea(NULL)) return;
+    asked = true;
+    unsigned int width = 0, height = 0;
+    cc_glglue_context_max_dimensions(&width, &height);
+#endif
+}
+
 bool
 SoWxOffscreen::isInstalled(void) {
 #if SOWX_HAVE_OFFSCREEN_CALLBACKS
