@@ -56,6 +56,10 @@
 
 BOOST_AUTO_TEST_SUITE(TestSoWxOffscreen)
 
+// Not with SGI Open Inventor: SoWxOffscreen is Coin-only, and the GLX
+// pixmap renderer of SGI fails on Xvfb/Mesa (see BUGS.txt).
+#ifndef HAVE_OIV
+
 namespace {
 
     void
@@ -196,5 +200,6 @@ BOOST_AUTO_TEST_CASE(shouldRenderSceneTexture) {
     processEvents(5);
     root->unref();
 }
+#endif // !HAVE_OIV
 
 BOOST_AUTO_TEST_SUITE_END()

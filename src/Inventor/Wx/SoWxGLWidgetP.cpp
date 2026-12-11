@@ -36,6 +36,7 @@
 #include <wx/weakref.h>
 #include <wx/app.h>
 #include "Inventor/Wx/SoAny.h"
+#include "Inventor/Wx/SoWxOffscreen.h"
 
 #include <Inventor/SbTime.h>
 
@@ -139,6 +140,7 @@ SoWxGLWidgetP::gl_exposed(wxCommandEvent&) {
     if (!PUBLIC(this)->glScheduleRedraw()) {
         PUBLIC(this)->redraw();
     }
+    SoWxOffscreen::areaShown();
 }
 
 // The GL widget rebuilding has been written to remember the previous

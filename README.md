@@ -264,6 +264,14 @@ with build arguments:
 docker build -t sowx --build-arg WX_VERSION=3.2.9 --build-arg COIN_VERSION=4.0.9 .
 ```
 
+The `oiv` target builds SoWx against SGI Open Inventor and the wxWidgets packages of Ubuntu
+(GLX only, so the tests run on X11 only), as the SGI Open Inventor CI job:
+
+```sh
+docker build -t sowx-oiv --target oiv .
+docker run --rm -v "$PWD/docker-out:/out" sowx-oiv
+```
+
 #### Wayland
 
 On Wayland SoWx runs through XWayland unless wxWidgets is built with its EGL OpenGL canvas
@@ -308,7 +316,10 @@ and CMake prints a warning.
 - **Off-screen rendering** (`SoGuiSceneTexture2`) goes through a framebuffer object of SoWx,
   which needs a GL area already on screen; on Windows Coin's own off-screen context is used,
   which may draw nothing.
-- **SGI Open Inventor:** the native `SoWxMaterialEditor` has not been verified yet.
+- **SGI Open Inventor:** the native `SoWxMaterialEditor` has not been verified yet;
+  `getEditor()` of the color and material editors returns `NULL`, the mouse wheel does
+  not zoom in the viewers, and off-screen rendering (print dialog files, `SoGuiSceneTexture2`)
+  fails on Xvfb/Mesa (see [BUGS.txt](./BUGS.txt)).
 - **Wayland:** native only with an EGL build of wxWidgets (see [Wayland](#wayland)); otherwise
   SoWx runs through XWayland.
 - **wxWidgets X11 port:** no check buttons are available, which affects the examiner viewer.
@@ -324,7 +335,8 @@ See [BUGS.txt](./BUGS.txt) for the known issues, [TODO](./TODO) for planned work
 Bug reports and feature requests are welcome on the
 [issue tracker](https://github.com/coin3d/sowx/issues). Pull requests are built (unit tests included, but not
 run) by GitHub Actions on Linux (Coin and SGI Open Inventor, shared and static), Windows with Visual Studio and MSYS2 UCRT64
-(shared and static) and, experimentally, macOS.
+(shared and static) and, experimentally, macOS (Intel, and Apple Silicon with Coin and wxWidgets
+of Homebrew).
 
 ## License
 

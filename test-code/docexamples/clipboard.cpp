@@ -37,7 +37,7 @@
 #include <Inventor/Wx/SoWx.h>
 #include <Inventor/Wx/SoWxClipboard.h>
 #include <Inventor/SoPath.h>
-#include <Inventor/lists/SoPathList.h>
+#include <Inventor/SoLists.h>
 #include <Inventor/nodes/SoCube.h>
 #include <cstdio>
 

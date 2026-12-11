@@ -36,7 +36,7 @@ status=0
 
 echo "== Versions"
 wx-config --version-full 2>/dev/null | sed 's/^/wxWidgets /'
-grep -E "^SOWX_(WX_GLCANVAS_EGL|COIN_EGLGLUE):" "${build_dir}/CMakeCache.txt"
+grep -E "^SOWX_(USE_OIV|WX_GLCANVAS_EGL|COIN_EGLGLUE):" "${build_dir}/CMakeCache.txt"
 
 # Unit and interactive tests, then each example for a few seconds (crash
 # check, screenshot with the given command if any).

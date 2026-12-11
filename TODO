@@ -76,5 +76,8 @@ TODO
       16.1, 16.4 (Xt only upstream) to ivexamples
 * [ ] Report upstream: Coin eglglue_context_create_offscreen() reads its
       context data before allocating it (crash, worked around in
-      SoWxOffscreen); the sogui SoGuiMaterialEditor node leaks its sensors
-      (suppressed in testsuite/lsan.supp)
+      SoWxOffscreen); Coin 4.0 keeps a failed answer of
+      cc_glglue_context_max_dimensions() for the whole process (worked
+      around in SoWxOffscreen::areaShown()); the sogui SoGuiMaterialEditor
+      node deletes one sensor only and never references its texture scene
+      (suppressed in testsuite/lsan.supp, see BUGS.txt)

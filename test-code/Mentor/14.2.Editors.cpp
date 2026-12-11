@@ -111,7 +111,9 @@ main(int , char **argv)
    myScene->setPart("childList[0]", myDesk);
 
    // Give the desk a good starting color
-   myDesk->set("material { diffuseColor .8 .3 .1 }");
+   // (a char array: SGI Open Inventor's SoBaseKit::set() takes a char *)
+   char deskMaterial[] = "material { diffuseColor .8 .3 .1 }";
+   myDesk->set(deskMaterial);
 
    // MATERIAL EDITOR!!  Attach it to myDesk's material node.
    // Use the SO_GET_PART macro to get this part from myDesk.

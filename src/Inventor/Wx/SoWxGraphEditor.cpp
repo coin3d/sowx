@@ -364,17 +364,15 @@ SoWxGraphEditor::writeSceneGraph(const char * filename) {
     }
     SoOutput output;
     if (!output.openFile(filename)) {
-        SbString msg;
-        msg.sprintf("Cannot open \"%s\" for writing.", filename);
-        this->setStatusMessage(msg.getString());
+        const std::string msg = std::string("Cannot open \"") + filename + "\" for writing.";
+        this->setStatusMessage(msg.c_str());
         return FALSE;
     }
     SoWriteAction writer(&output);
     writer.apply(this->scenegraph);
     output.closeFile();
-    SbString msg;
-    msg.sprintf("Scene saved to \"%s\".", filename);
-    this->setStatusMessage(msg.getString());
+    const std::string msg = std::string("Scene saved to \"") + filename + "\".";
+    this->setStatusMessage(msg.c_str());
     return TRUE;
 }
 
@@ -575,15 +573,15 @@ SbBool
 SoWxGraphEditor::setSelectedFieldValue(const char * value) {
     if (!this->selectedfield) return FALSE;
     const std::string name = fieldName(this->selectednode, this->selectedfield);
-    SbString msg;
+    std::string msg;
     const SbBool ok = this->selectedfield->set(value);
     if (ok) {
-        msg.sprintf("%s set.", name.c_str());
+        msg = name + " set.";
     } else {
-        msg.sprintf("Invalid value for %s (%s).", name.c_str(),
-                    this->selectedfield->getTypeId().getName().getString());
+        msg = "Invalid value for " + name + " (" +
+              this->selectedfield->getTypeId().getName().getString() + ").";
     }
-    this->setStatusMessage(msg.getString());
+    this->setStatusMessage(msg.c_str());
     this->updateFieldValue();
     return ok;
 }

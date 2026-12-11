@@ -5,6 +5,9 @@ name: Release
 #   - sowx-<version>-src.tar.gz / .zip   full sources, submodules included
 #   - sowx-<version>-Ubuntu2404-gcc14-x64.tar.gz
 #   - sowx-<version>-msvc17-x64.zip
+#   - sowx-<version>-macOS15-arm64.tar.gz (Apple Silicon, Coin and
+#     wxWidgets of Homebrew; experimental: the release is made without it
+#     if it fails)
 #   - a .md5 and a .sha256 file for each of them
 # The release notes come from the section of NEWS for that version.
 # The release is left as a draft: check it and publish it from GitHub.
@@ -15,7 +18,7 @@ on:
   workflow_dispatch:  # for a tag pushed before this workflow existed
     inputs:
       tag:
-        description: 'Tag to release (e.g. v0.5.0)'
+        description: 'Tag to release (e.g. v0.5.1)'
         required: true
 
 permissions:
@@ -142,9 +145,42 @@ jobs:
           name: release-windows
           path: dist/
 
+  macos-arm64:
+    name: macOS 15 · Apple Silicon (experimental)
+    needs: source
+    runs-on: macos-15
+    continue-on-error: true
+    env:
+      PACKAGE: sowx-${{ needs.source.outputs.version }}-macOS15-arm64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+          submodules: recursive
+      - name: Install dependencies
+        # no arm64 Coin in the CI-builds release: Coin of Homebrew (coin3d)
+        run: |
+          brew install wxwidgets coin3d boost ninja
+          echo "SOWX_CI_PREFIX_PATH=$(brew --prefix)" >> "$GITHUB_ENV"
+      - name: Build
+        env:
+          SOWX_CI_INSTALL_DIR: ${{ github.workspace }}/package/SoWx
+        run: .github/scripts/build-and-test.sh coin ON
+      - name: Create the archive
+        run: |
+          mkdir dist
+          tar czf "dist/$PACKAGE.tar.gz" -C package SoWx
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-macos-arm64
+          path: dist/
+
   release:
     name: Draft release
-    needs: [ source, ubuntu, windows ]
+    needs: [ source, ubuntu, windows, macos-arm64 ]
+    # macos-arm64 is experimental: release without it if it failed
+    if: ${{ !cancelled() && needs.source.result == 'success' && needs.ubuntu.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write  # needed to create the release
