@@ -379,7 +379,7 @@ SoWxThumbWheel::initWheel(int diameter, int width) {
     this->pixmaps = new wxBitmap * [this->numPixmaps];
 
     for (int i = 0; i < this->numPixmaps; i++) {
-        std::vector<unsigned int> buffer(pwidth*pheight);
+        std::vector<unsigned int> buffer(size_t(pwidth) * size_t(pheight));
         this->wheel->drawBitmap(i, &buffer[0],
                                 (this->orient == Vertical) ? SoAnyThumbWheel::VERTICAL :
                                 SoAnyThumbWheel::HORIZONTAL);

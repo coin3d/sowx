@@ -84,7 +84,7 @@ public:
   SbBool isAttachedVRML(void);
 
   // A node that follows the editor (attached material, index and update
-  // frequency), created at the first call.
+  // frequency), created at the first call. NULL with SGI Open Inventor.
   SoGuiMaterialEditor * getEditor(void) const;
 
 protected:

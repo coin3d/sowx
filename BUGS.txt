@@ -27,6 +27,19 @@ Known issues
   start (it read a built-in scene with Coin-only syntax). The native editor
   does not read that scene; not verified with SGI Open Inventor yet.
 
+* SGI Open Inventor: SoWxColorEditor::getEditor() and
+  SoWxMaterialEditor::getEditor() return NULL. The SoGuiColorEditor and
+  SoGuiMaterialEditor nodes of sogui read built-in scenes with Coin-only
+  syntax and their SoGuiClickCounter parts are NULL there (crash in the
+  constructor). The mouse wheel does not zoom in the viewers:
+  SoMouseButtonEvent has no BUTTON4/BUTTON5 in SGI Open Inventor.
+  Off-screen rendering uses the SoOffscreenRenderer of SGI (GLX pixmap;
+  SoWxOffscreen is Coin-only): on Xvfb with Mesa it fails, so
+  SoWxPrintDialog writes no image or PostScript file, and the
+  SoGuiSceneTexture2 node of sogui crashes in its render callback. The
+  tests of off-screen rendering and of the print dialog files are not
+  built with SGI Open Inventor.
+
 * SoWxMaterialEditor::getEditor() returns a SoGuiMaterialEditor node of
   sogui, which follows the update frequency and the index of the editor
   but not the attached material (its own logic would write the first

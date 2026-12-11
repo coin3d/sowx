@@ -62,6 +62,7 @@
 
 #include <Inventor/SbColor.h>
 #include <Inventor/SbPList.h>
+#include <Inventor/errors/SoDebugError.h>
 #include <Inventor/fields/SoMFColor.h>
 #include <Inventor/fields/SoMFUInt32.h>
 #include <Inventor/fields/SoSFColor.h>
@@ -857,9 +858,17 @@ SoWxColorEditor::getUpdateFrequency(void) const {
   Returns a SoGuiColorEditor node that follows the editor: its color and
   settings are the ones of the editor, and a change of its color field is
   a change of the user. Created at the first call.
+
+  With SGI Open Inventor it returns NULL: the node of sogui does not work
+  with it (its built-in scene and parts are Coin-only).
 */
 SoGuiColorEditor *
 SoWxColorEditor::getEditor(void) const {
+#ifdef HAVE_OIV
+    SoDebugError::postWarning("SoWxColorEditor::getEditor",
+                              "not available with SGI Open Inventor");
+    return NULL;
+#else
     SoWxColorEditorP * p = PRIVATE(this);
     if (p->node == NULL) {
         p->node = new SoGuiColorEditor;
@@ -870,6 +879,7 @@ SoWxColorEditor::getEditor(void) const {
         p->nodeSensor->attach(&p->node->color);
     }
     return p->node;
+#endif
 }
 
 const char *

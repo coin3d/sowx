@@ -172,8 +172,8 @@ namespace {
             wxSize dcSize = dc->GetSize();
             // the printer pixels of the DC (preview DCs are smaller)
             const double toDC = pageW > 0 ? double(dcSize.GetWidth()) / pageW : 1.0;
-            double w = this->inches[0] * ppiX * toDC;
-            double h = this->inches[1] * ppiY * toDC;
+            double w = double(this->inches[0]) * ppiX * toDC;
+            double h = double(this->inches[1]) * ppiY * toDC;
             const double fit = std::min(1.0, std::min(dcSize.GetWidth() * 0.9 / w,
                                                       dcSize.GetHeight() * 0.9 / h));
             w *= fit;

@@ -127,6 +127,7 @@
 #include <Inventor/SbPList.h>
 #include <Inventor/SbViewportRegion.h>
 #include <Inventor/actions/SoGLRenderAction.h>
+#include <Inventor/errors/SoDebugError.h>
 #include <Inventor/nodes/SoBaseColor.h>
 #include <Inventor/nodes/SoComplexity.h>
 #include <Inventor/nodes/SoCube.h>
@@ -1033,9 +1034,17 @@ SoWxMaterialEditor::getMaterial(void) const {
   the index of the editor. Created at the first call. The attached
   material is not given to the node: its own logic would write the first
   values of the material at the index of the editor.
+
+  With SGI Open Inventor it returns NULL: the node of sogui does not work
+  with it (its built-in scene and parts are Coin-only).
 */
 SoGuiMaterialEditor *
 SoWxMaterialEditor::getEditor(void) const {
+#ifdef HAVE_OIV
+    SoDebugError::postWarning("SoWxMaterialEditor::getEditor",
+                              "not available with SGI Open Inventor");
+    return NULL;
+#else
     SoWxMaterialEditorP * p = PRIVATE(this);
     if (p->node == NULL) {
         p->node = new SoGuiMaterialEditor;
@@ -1043,6 +1052,7 @@ SoWxMaterialEditor::getEditor(void) const {
         p->syncNode();
     }
     return p->node;
+#endif
 }
 
 // Documented in superclass.

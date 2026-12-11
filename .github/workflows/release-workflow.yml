@@ -15,7 +15,7 @@ on:
   workflow_dispatch:  # for a tag pushed before this workflow existed
     inputs:
       tag:
-        description: 'Tag to release (e.g. v0.5.0)'
+        description: 'Tag to release (e.g. v0.5.1)'
         required: true
 
 permissions:

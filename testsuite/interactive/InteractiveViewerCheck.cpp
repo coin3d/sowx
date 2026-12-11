@@ -262,13 +262,16 @@ void run() {
         check(!samePos(p0, cam->position.getValue()), "left-button drag translates");
     }
 
-    // Mouse wheel = dolly/zoom.
+    // Mouse wheel = dolly/zoom. SGI Open Inventor has no wheel buttons
+    // (SoMouseButtonEvent::BUTTON4/5): the viewers do not see the wheel.
+#ifndef HAVE_OIV
     {
         const SbVec3f p0 = cam->position.getValue();
         const float h0 = height(cam);
         wheel(gl, cx, cy, -3);
         check(!samePos(p0, cam->position.getValue()) || h0 != height(cam), "wheel zooms/dollies");
     }
+#endif
 
     // Thumbwheels.
     {
