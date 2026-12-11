@@ -2,9 +2,11 @@ SoWx 0.5.1 (2026-12-11):
 * new:
   - SGI Open Inventor: Docker image "oiv" (docker build --target oiv),
     with SGI Open Inventor and the wxWidgets packages of Ubuntu (X11)
-  - Release workflow: source archives with the submodules, Ubuntu and
-    MSVC binaries and checksums attached to a draft GitHub release for
-    each version tag
+  - Release workflow: source archives with the submodules, Ubuntu, MSVC
+    and macOS Apple Silicon (experimental) binaries and checksums
+    attached to a draft GitHub release for each version tag
+  - CI: experimental macOS Apple Silicon (arm64) job, with Coin and
+    wxWidgets of Homebrew
 * bugfixes:
   - SGI Open Inventor: the build with the tests failed (the static copy
     of the library for the unit tests linked Coin); SoWxClipboard used
