@@ -192,18 +192,41 @@ jobs:
     continue-on-error: true
     env:
       DOWNLOAD_FILE_COIN: coin-latest-macos-sonoma-clang15-x64.tar.gz
+      # Homebrew has no x86_64 bottle of wxWidgets (it would build it at
+      # every run): build it once and keep it in the Actions cache.
+      WX_VERSION: 3.3.4
+      WX_PREFIX: ${{ github.workspace }}/../wx-install
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      - name: Restore wxWidgets
+        id: wx-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.WX_PREFIX }}
+          key: wx-${{ env.WX_VERSION }}-macos-15-intel-v1
       - name: Install dependencies and download Coin
         run: |
-          brew install wxwidgets boost ninja
+          brew install boost ninja
           mkdir -p cmake_download_dir
           curl -fsSL -o "$DOWNLOAD_FILE_COIN" "$COIN_RELEASE_URL/$DOWNLOAD_FILE_COIN"
           tar xzf "$DOWNLOAD_FILE_COIN" -C cmake_download_dir
-          echo "SOWX_CI_PREFIX_PATH=${{ github.workspace }}/cmake_download_dir/Coin3D;$(brew --prefix)" >> "$GITHUB_ENV"
+          echo "SOWX_CI_PREFIX_PATH=${{ github.workspace }}/cmake_download_dir/Coin3D;${WX_PREFIX};$(brew --prefix)" >> "$GITHUB_ENV"
+          # CMake finds wxWidgets through wx-config
+          echo "${WX_PREFIX}/bin" >> "$GITHUB_PATH"
+      - name: Build wxWidgets (not cached yet)
+        if: steps.wx-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "v${WX_VERSION}" --recurse-submodules --shallow-submodules \
+            https://github.com/wxWidgets/wxWidgets.git "${RUNNER_TEMP}/wx"
+          cmake -S "${RUNNER_TEMP}/wx" -B "${RUNNER_TEMP}/wx/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="${WX_PREFIX}" \
+            -DwxUSE_OPENGL=ON \
+            -DwxBUILD_SAMPLES=OFF -DwxBUILD_TESTS=OFF -DwxBUILD_DEMOS=OFF
+          cmake --build "${RUNNER_TEMP}/wx/build" --target install
       - name: Build and test
         run: .github/scripts/build-and-test.sh coin ON
       - name: Create Artifacts
