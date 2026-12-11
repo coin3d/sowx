@@ -1,3 +1,16 @@
+SoWx 0.6.0 (unreleased):
+* new:
+  - Python binding pivy.gui.sowx (option SOWX_BUILD_PYTHON): the SoWx
+    components for pivy users, with wxPython (Phoenix) objects for the
+    wx windows and events and Python callables for the callbacks; tests
+    (ctest python_*), examples in python/examples, optional type stubs
+    (SOWX_PYTHON_GENERATE_PYI) and a wheel (python/pyproject.toml)
+  - CI: Ubuntu job building and testing the Python binding and its wheel
+* bugfixes:
+  - SoWxExaminerViewer, SoWxPlaneViewer, SoWxConstrainedViewer: their
+    types had no parent (registered before SoWxFullViewer), so
+    isOfType(SoWxFullViewer::getClassTypeId()) was FALSE
+
 SoWx 0.5.1 (2026-12-11):
 * new:
   - SGI Open Inventor: Docker image "oiv" (docker build --target oiv),

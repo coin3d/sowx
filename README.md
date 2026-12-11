@@ -272,6 +272,19 @@ docker build -t sowx-oiv --target oiv .
 docker run --rm -v "$PWD/docker-out:/out" sowx-oiv
 ```
 
+The `python` target builds SoWx with its Python binding `pivy.gui.sowx`
+([python/README.md](python/README.md)) on the Coin, wxWidgets, pivy and wxPython packages of
+Ubuntu, nothing compiled but SoWx: pivy and wxPython must use the same Coin and wxWidgets
+libraries as SoWx, which the default image (its own wxWidgets 3.3 and Coin) cannot offer, and
+pip has no Linux binaries of them. The tests run on X11 (with the `python_*` ones), then the
+wheel built in the image, installed in a virtual environment, is smoke tested
+(`docker-out/x11/wheel_smoke.log`):
+
+```sh
+docker build -t sowx-python --target python .
+docker run --rm -v "$PWD/docker-out:/out" sowx-python
+```
+
 #### Wayland
 
 On Wayland SoWx runs through XWayland unless wxWidgets is built with its EGL OpenGL canvas

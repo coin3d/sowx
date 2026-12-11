@@ -7,3 +7,6 @@ CMakeFiles/
 .vscode/
 installed-package-smoke/
 docker-out/
+**/__pycache__/
+wheelhouse/
+python/build/

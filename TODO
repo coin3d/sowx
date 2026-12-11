@@ -1,7 +1,7 @@
 TODO
 ====
 
-* [ ] wxPython integration
+* [~] wxPython integration: pivy.gui.sowx (python/, SOWX_BUILD_PYTHON), see PYTHON_PLAN.md
 * [X] window title is not the one expected (e.g. look at 05.2.IndexedFaceSet)
 * [X] window title shows the full path of the program
 * [ ] Make a Star Wars like text demo

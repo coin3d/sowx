@@ -66,6 +66,43 @@ jobs:
           path: cmake_install_dir/
         if: always()
 
+  # pivy.gui.sowx: the system Coin, pivy and wxPython (one Coin and one
+  # wxWidgets runtime in the process), the python_* tests under Xvfb, then
+  # the wheel installed in a clean virtual environment (milestone M3).
+  ubuntu-python:
+    name: Ubuntu · Python binding
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install dependencies
+        run: |
+          sudo apt-get -y update
+          sudo apt-get -y install ninja-build libwxgtk3.2-dev libcoin-dev swig \
+            python3-dev python3-pivy python3-wxgtk4.0 python3-pytest python3-pip \
+            python3-venv python3-scikit-build-core xvfb
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSOWX_BUILD_PYTHON=ON
+          cmake --build build -j3
+      - name: Test
+        run: xvfb-run -a ctest --test-dir build -R python_ --output-on-failure
+      - name: Wheel
+        run: |
+          python3 -m pip wheel --no-build-isolation --no-deps python/ -w wheelhouse
+          python3 -m venv --system-site-packages clean-venv
+          # --no-index: pivy and wxPython, required by the wheel, must be
+          # found installed (the system packages), not downloaded
+          clean-venv/bin/python -m pip install --no-index wheelhouse/*.whl
+          cd /tmp && xvfb-run -a "$GITHUB_WORKSPACE/clean-venv/bin/python" "$GITHUB_WORKSPACE/python/tools/wheel_smoke.py"
+      - name: Upload wheel
+        uses: actions/upload-artifact@v7
+        with:
+          name: pivy-sowx-wheel
+          path: wheelhouse/
+
   windows-build:
     name: Windows · ${{ matrix.label }}
     runs-on: windows-latest

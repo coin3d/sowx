@@ -36,8 +36,8 @@ function(report_prepare)
 endfunction(report_prepare)
 
 set(SO${GUI}_MAJOR_VERSION 0)
-set(SO${GUI}_MINOR_VERSION 5)
-set(SO${GUI}_MICRO_VERSION 1)
+set(SO${GUI}_MINOR_VERSION 6)
+set(SO${GUI}_MICRO_VERSION 0)
 set(SO${GUI}_BETA_VERSION)
 set(SO${GUI}_VERSION ${SO${GUI}_MAJOR_VERSION}.${SO${GUI}_MINOR_VERSION}.${SO${GUI}_MICRO_VERSION}${SO${GUI}_BETA_VERSION})
 
@@ -108,6 +108,7 @@ option(SO${GUI}_BUILD_DOCUMENTATION "Build and install API documentation (requir
 option(SO${GUI}_BUILD_AWESOME_DOCUMENTATION "Build and install API documentation in new modern style (requires Doxygen)." OFF)
 option(SO${GUI}_BUILD_TESTS "Build small test programs." OFF)
 option(SO${GUI}_BUILD_UNIT_TESTS "Build unit test." OFF)
+option(SO${GUI}_BUILD_PYTHON "Build the Python binding pivy.gui.sowx (requires SWIG, pivy and wxPython)." OFF)
 option(SO${GUI}_BUILD_TODO_EXAMPLES "Build the test-code examples of the SoXt classes not implemented yet (test-code/todo: they do not compile until the classes exist)." OFF)
 option(SO${GUI}_SANITIZE_ADDRESS "Add sanitize address options." OFF)
 option(SO${GUI}_USE_OIV "Use Open Inventor implementation." OFF)
@@ -673,7 +674,7 @@ add_subdirectory(src)
 
 # enable_testing() before test-code: some of its programs are also
 # registered as tests.
-if (SO${GUI}_BUILD_UNIT_TESTS)
+if (SO${GUI}_BUILD_UNIT_TESTS OR SO${GUI}_BUILD_PYTHON)
   enable_testing()
 endif()
 
@@ -685,6 +686,11 @@ endif()
 ##### unit test (to be run automatically)
 if (SO${GUI}_BUILD_UNIT_TESTS)
   add_subdirectory(testsuite)
+endif()
+
+##### Python binding pivy.gui.sowx, with its tests (python/CMakeLists.txt)
+if (SO${GUI}_BUILD_PYTHON)
+  add_subdirectory(python)
 endif()
 
 ############################################################################
