@@ -65,6 +65,7 @@ namespace {
     class LightEditor : public SoWxDirectionalLightEditor {
     public:
         LightEditor() : SoWxDirectionalLightEditor() {}
+        LightEditor(wxWindow * parent) : SoWxDirectionalLightEditor(parent) {}
         wxSlider * slider() const { return this->intensitySlider; }
         SoDirectionalLightManip * manip() const { return this->dirLightManip; }
         SoWxRenderArea * preview() const { return this->renderArea; }
@@ -124,7 +125,6 @@ namespace {
     }
 
 } // namespace
-
 // The editor was a stub: getLight() must give the default light and the
 // widget must exist.
 BOOST_AUTO_TEST_CASE(shouldBuildWithDefaultLight) {
@@ -335,6 +335,93 @@ BOOST_AUTO_TEST_CASE(shouldFollowExternalChangesWhenVisible) {
 
     editor->hide();
     delete editor;
+}
+
+// Embedded in a window of the application: the component owns the event
+// handler that routes the controls' events, not the controls themselves.
+// Deleting the component (C-01) must leave the form and its children
+// alive, and a slider event delivered to them afterwards must not touch
+// the freed component.
+BOOST_AUTO_TEST_CASE(shouldSurviveEmbeddedDelete) {
+    Scene scene;
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "DLE embedded");
+    wxPanel * panel = new wxPanel(frame);
+    LightEditor * editor = new LightEditor(panel);
+    BOOST_CHECK(editor->getWidget()->GetParent() == panel);
+    editor->attach(scene.path);
+    frame->Show();
+    processSensors();
+
+    wxSlider * slider = editor->slider();
+    BOOST_REQUIRE(slider != NULL);
+    wxWeakRef<wxSlider> sliderAlive(slider);
+
+    delete editor;
+    processSensors();
+
+    // the form and its children belong to the panel: they survive
+    BOOST_REQUIRE(sliderAlive);
+    const int value = sliderAlive->GetValue();
+    sliderAlive->SetValue(value);
+    wxCommandEvent event(wxEVT_SLIDER, sliderAlive->GetId());
+    event.SetEventObject(sliderAlive.get());
+    event.SetInt(value);
+    sliderAlive->HandleWindowEvent(event);
+    processSensors();
+    // the handler is gone: the event is skipped, the light is unchanged
+    BOOST_CHECK_CLOSE(scene.light->intensity.getValue(), 0.75f, 1e-4);
+
+    frame->Destroy();
+    processSensors();
+}
+
+// Regression (C-19): the user closes the window of the color editor; the
+// next "Color..." must rebuild a working color editor in a visible window
+// (it used to keep using the stale component).
+BOOST_AUTO_TEST_CASE(shouldReopenColorEditorAfterWindowClosed) {
+    Scene scene;
+    LightEditor * editor = new LightEditor;
+    editor->attach(scene.path);
+    editor->show();
+    processSensors();
+
+    wxButton * colorButton = NULL;
+    for (wxWindow * child : editor->getWidget()->GetChildren()) {
+        wxButton * b = dynamic_cast<wxButton *>(child);
+        if (b && b->GetLabel() == "Color...") colorButton = b;
+    }
+    BOOST_REQUIRE(colorButton != NULL);
+    wxCommandEvent click(wxEVT_BUTTON, colorButton->GetId());
+    click.SetEventObject(colorButton);
+
+    colorButton->HandleWindowEvent(click);
+    processSensors();
+    wxWeakRef<wxWindow> firstShell;
+    for (wxWindow * top : wxTopLevelWindows) {
+        wxTopLevelWindow * tlw = dynamic_cast<wxTopLevelWindow *>(top);
+        if (tlw && tlw->GetTitle() == "Directional Light Color")
+            firstShell = tlw;
+    }
+    BOOST_REQUIRE(firstShell);
+
+    // the user closes the window of the color editor
+    firstShell->Close(true);
+    processSensors();
+    BOOST_REQUIRE(!firstShell);
+
+    // the next click rebuilds the editor: a new visible window
+    colorButton->HandleWindowEvent(click);
+    processSensors();
+    wxWindow * secondShell = NULL;
+    for (wxWindow * top : wxTopLevelWindows) {
+        wxTopLevelWindow * tlw = dynamic_cast<wxTopLevelWindow *>(top);
+        if (tlw && tlw->GetTitle() == "Directional Light Color") secondShell = tlw;
+    }
+    BOOST_REQUIRE(secondShell != NULL);
+    BOOST_CHECK(secondShell->IsShown());
+
+    delete editor;
+    processSensors();
 }
 
 BOOST_AUTO_TEST_SUITE_END()

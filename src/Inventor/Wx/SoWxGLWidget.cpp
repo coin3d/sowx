@@ -75,7 +75,7 @@ SoWxGLWidget::SoWxGLWidget(wxWindow* const parent ,
 
 SoWxGLWidget::~SoWxGLWidget() {
 
-    if (PRIVATE(this)->currentglwidget) {
+    if (PRIVATE(this)->currentglwidget.get()) {
         // SoContextHandler::destructingContext() is not called: the GL
         // objects go away with the wxGLContext, and Coin 4.0 does not free
         // its per-context data (cc_glglue) after that call, leaking more
@@ -125,7 +125,7 @@ SoWxGLWidget::getGLSize(void) const{
 
 float
 SoWxGLWidget::getGLAspectRatio(void) const{
-    if (!PRIVATE(this)->currentglwidget) return (1.0f);
+    if (!PRIVATE(this)->currentglwidget.get()) return (1.0f);
     SbVec2f v2(toSbVec2<SbVec2f>(PRIVATE(this)->currentglwidget->GetSize()));
     if (v2[1] <= 0.0f) return (1.0f);
     return ( v2[0] /v2[1] );
@@ -140,7 +140,9 @@ SoWxGLWidget::isRGBMode(void){
 
 void
 SoWxGLWidget::glLockNormal(void){
-    assert(PRIVATE(this)->currentglarea != NULL);
+    // after the user closed the window the weak reference is NULL: do
+    // nothing instead of crashing (MEM-01)
+    if (!PRIVATE(this)->currentglarea.get()) return;
     PRIVATE(this)->currentglarea->makeCurrent();
 }
 
@@ -172,8 +174,10 @@ SoWxGLWidget::glFlushBuffer(void){
 
 SbBool
 SoWxGLWidget::glScheduleRedraw(void){
-    SOWX_STUB();
-    return (TRUE);
+    // the contract (SoGuiGLWidgetCommon.cpp.in) is: returning FALSE makes
+    // the caller call redraw() immediately; TRUE without scheduling leaves
+    // a direct subclass without redraws (C-10)
+    return (FALSE);
 }
 
 SbBool
@@ -263,7 +267,7 @@ SoWxGLWidget::getSampleBuffers(void) const{
 
 wxWindow*
 SoWxGLWidget::getGLWidget(void) const{
-    return (PRIVATE(this)->currentglwidget);
+    return (PRIVATE(this)->currentglwidget.get());
 }
 
 wxWindow*

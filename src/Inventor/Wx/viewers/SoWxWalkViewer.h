@@ -76,6 +76,7 @@ protected:
   virtual SbBool processSoEvent(const SoEvent * const event);
   virtual void setSeekMode(SbBool enable);
   virtual void actualRedraw(void);
+  virtual void rightWheelStart(void);
   virtual void rightWheelMotion(float value);
   virtual wxWindow * buildLeftTrim(wxWindow * parent);
   virtual void afterRealizeHook(void);

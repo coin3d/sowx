@@ -192,23 +192,84 @@ jobs:
     continue-on-error: true
     env:
       DOWNLOAD_FILE_COIN: coin-latest-macos-sonoma-clang15-x64.tar.gz
+      # Homebrew has no x86_64 macOS bottles any more: it would build
+      # wxWidgets and Boost from source at every run. wxWidgets is built
+      # once and the Boost headers downloaded once, both kept in the
+      # Actions cache; ninja is the binary of its release.
+      WX_VERSION: 3.3.4
+      BOOST_VERSION: 1.90.0
+      NINJA_VERSION: 1.13.2
+      DEPS_DIR: ${{ github.workspace }}/../deps
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           submodules: recursive
-      - name: Install dependencies and download Coin
+      - name: Restore wxWidgets and Boost
+        id: deps-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.DEPS_DIR }}
+          key: deps-wx-${{ env.WX_VERSION }}-boost-${{ env.BOOST_VERSION }}-macos-15-intel-v1
+      - name: Download ninja and Coin
         run: |
-          brew install wxwidgets boost ninja
-          mkdir -p cmake_download_dir
+          mkdir -p "${RUNNER_TEMP}/ninja" cmake_download_dir
+          curl -fsSL -o ninja-mac.zip \
+            "https://github.com/ninja-build/ninja/releases/download/v${NINJA_VERSION}/ninja-mac.zip"
+          unzip -q ninja-mac.zip -d "${RUNNER_TEMP}/ninja"
+          echo "${RUNNER_TEMP}/ninja" >> "$GITHUB_PATH"
           curl -fsSL -o "$DOWNLOAD_FILE_COIN" "$COIN_RELEASE_URL/$DOWNLOAD_FILE_COIN"
           tar xzf "$DOWNLOAD_FILE_COIN" -C cmake_download_dir
-          echo "SOWX_CI_PREFIX_PATH=${{ github.workspace }}/cmake_download_dir/Coin3D;$(brew --prefix)" >> "$GITHUB_ENV"
+          echo "SOWX_CI_PREFIX_PATH=${{ github.workspace }}/cmake_download_dir/Coin3D;${DEPS_DIR}/wx" >> "$GITHUB_ENV"
+          # CMake finds wxWidgets through wx-config, Boost through BOOST_ROOT
+          echo "${DEPS_DIR}/wx/bin" >> "$GITHUB_PATH"
+          echo "BOOST_ROOT=${DEPS_DIR}/boost" >> "$GITHUB_ENV"
+      - name: Download the Boost headers (not cached yet)
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "${DEPS_DIR}/boost"
+          curl -fsSL "https://archives.boost.io/release/${BOOST_VERSION}/source/boost_${BOOST_VERSION//./_}.tar.gz" \
+            | tar xz -C "${DEPS_DIR}/boost" --strip-components 1 "boost_${BOOST_VERSION//./_}/boost"
+      - name: Build wxWidgets (not cached yet)
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "v${WX_VERSION}" --recurse-submodules --shallow-submodules \
+            https://github.com/wxWidgets/wxWidgets.git "${RUNNER_TEMP}/wx"
+          cmake -S "${RUNNER_TEMP}/wx" -B "${RUNNER_TEMP}/wx/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="${DEPS_DIR}/wx" \
+            -DwxUSE_OPENGL=ON \
+            -DwxBUILD_SAMPLES=OFF -DwxBUILD_TESTS=OFF -DwxBUILD_DEMOS=OFF
+          cmake --build "${RUNNER_TEMP}/wx/build" --target install
       - name: Build and test
         run: .github/scripts/build-and-test.sh coin ON
       - name: Create Artifacts
         uses: actions/upload-artifact@v7
         with:
           name: MacOS-Artifacts
+          path: cmake_install_dir/
+        if: always()
+
+  # Apple Silicon: the CI-builds release of Coin has no arm64 build, so Coin
+  # comes from Homebrew (formula coin3d). Experimental, as the job above.
+  macos-arm64-build:
+    name: macOS arm64 · Coin, shared (experimental)
+    runs-on: macos-15  # Apple Silicon
+    continue-on-error: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install dependencies
+        run: |
+          brew install wxwidgets coin3d boost ninja
+          echo "SOWX_CI_PREFIX_PATH=$(brew --prefix)" >> "$GITHUB_ENV"
+      - name: Build and test
+        run: .github/scripts/build-and-test.sh coin ON
+      - name: Create Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: MacOS-arm64-Artifacts
           path: cmake_install_dir/
         if: always()

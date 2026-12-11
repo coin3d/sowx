@@ -36,7 +36,7 @@
 
 #include <Inventor/SoDB.h>
 #include <Inventor/SoPath.h>
-#include <Inventor/lists/SoPathList.h>
+#include <Inventor/SoLists.h>
 #include <Inventor/nodes/SoCone.h>
 #include <Inventor/nodes/SoCube.h>
 #include <Inventor/nodes/SoMaterial.h>

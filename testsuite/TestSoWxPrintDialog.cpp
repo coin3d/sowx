@@ -101,6 +101,7 @@ namespace {
         return root;
     }
 
+#ifndef HAVE_OIV  // used by the tests that write files (see below)
     std::string
     tempFile(const char * name) {
         wxString dir = wxFileName::GetTempDir();
@@ -118,6 +119,7 @@ namespace {
         std::fclose(f);
         return std::string(buf, got);
     }
+#endif
 
     // SoOffscreenRenderer needs a SoWx GL area on screen (SoWxOffscreen)
     struct GLArea {
@@ -257,6 +259,9 @@ BOOST_AUTO_TEST_CASE(shouldNotPrintWithoutScene) {
     processEvents();
 }
 
+// The files are rendered off screen: not with SGI Open Inventor, whose
+// GLX pixmap renderer fails on Xvfb/Mesa (see BUGS.txt).
+#ifndef HAVE_OIV
 BOOST_AUTO_TEST_CASE(shouldWriteAnImage) {
     GLArea gl;
     SoWxPrintDialog * dialog = new SoWxPrintDialog;
@@ -344,6 +349,7 @@ BOOST_AUTO_TEST_CASE(shouldUseTheGivenRenderAction) {
     delete action;   // the dialog does not own it
     processEvents();
 }
+#endif // !HAVE_OIV
 
 BOOST_AUTO_TEST_CASE(shouldWorkEmbedded) {
     wxFrame * frame = new wxFrame(NULL, wxID_ANY, "Print dialog embedded");
@@ -361,6 +367,30 @@ BOOST_AUTO_TEST_CASE(shouldWorkEmbedded) {
     BOOST_CHECK(!form);
     BOOST_CHECK(frame->IsShown());
     frame->Destroy();
+    processEvents();
+}
+// Regression (C-03): the UI allows sizes whose pixel count overflows the
+// int arithmetic and the allocations of a render. pixelSize() caps the
+// total at 16384: 30in at 1200 dpi would be 36000 x 36000 (overflowing),
+// but the dialog must show a bounded size. The cap is deterministic, so it
+// is asserted on the "Image: W x H pixels" label rather than on a render
+// that may or may not succeed on the given driver.
+BOOST_AUTO_TEST_CASE(shouldCapAnOversizePrint) {
+    SoWxPrintDialog * dialog = new SoWxPrintDialog;
+    dialog->setPrintSize(SbVec2f(30.0f, 30.0f));
+    dialog->setResolution(1200);
+    const std::string label =
+        find<wxStaticText>(dialog, "pixels")->GetLabel().ToStdString();
+    int w = 0, h = 0;
+    std::sscanf(label.c_str(), "Image: %d x %d pixels", &w, &h);
+    // 36000 would overflow the int arithmetic; the cap bounds each side
+    BOOST_CHECK(w > 0);
+    BOOST_CHECK(h > 0);
+    BOOST_CHECK(w < 36000);
+    BOOST_CHECK(h < 36000);
+    BOOST_CHECK(w <= 16384);
+    BOOST_CHECK(h <= 16384);
+    delete dialog;
     processEvents();
 }
 

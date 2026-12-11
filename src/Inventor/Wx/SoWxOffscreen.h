@@ -58,6 +58,9 @@ public:
     static void install(void);
     static void uninstall(void);
     static bool isInstalled(void);
+    // Called when a GL area is exposed: fills the cache of Coin's maximum
+    // off-screen size while a GL area is on screen.
+    static void areaShown(void);
 };
 
 #endif // SOWX_SOWXOFFSCREEN_H

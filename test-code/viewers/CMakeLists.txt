@@ -1,5 +1,5 @@
 # Usage: trims [left|right|bottom|all]
-executable(trims SOURCES trims.cpp LIBS SoWx OPTIONAL WINDOWS)
+executable(trims SOURCES trims.cpp LIBS SoWx OPTIONAL)
 
 if(NOT MSVC)
 	executable(fullviewer SOURCES fullviewer.cpp LIBS SoWx)

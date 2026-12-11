@@ -98,7 +98,8 @@ public:
   UpdateFrequency getUpdateFrequency(void) const;
 
   // A node that follows the editor, created at the first call (the
-  // material editor of sogui watches its color field).
+  // material editor of sogui watches its color field). NULL with SGI Open
+  // Inventor.
   SoGuiColorEditor * getEditor(void) const;
 
 protected:

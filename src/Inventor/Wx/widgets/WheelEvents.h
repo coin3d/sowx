@@ -37,10 +37,11 @@
 #error this is a private header file
 #endif
 
+#include <Inventor/Wx/SoWxBasic.h>
 #include "wx/event.h"
 
-wxDECLARE_EVENT(SO_WX_MOUSE_WHEEL_PRESSED, wxCommandEvent);
-wxDECLARE_EVENT(SO_WX_MOUSE_WHEEL_RELEASED, wxCommandEvent);
-wxDECLARE_EVENT(SO_WX_MOUSE_WHEEL_MOVED, wxCommandEvent);
+wxDECLARE_EXPORTED_EVENT(SOWX_DLL_API, SO_WX_MOUSE_WHEEL_PRESSED, wxCommandEvent);
+wxDECLARE_EXPORTED_EVENT(SOWX_DLL_API, SO_WX_MOUSE_WHEEL_RELEASED, wxCommandEvent);
+wxDECLARE_EXPORTED_EVENT(SOWX_DLL_API, SO_WX_MOUSE_WHEEL_MOVED, wxCommandEvent);
 
 #endif //SOWX_WHEELEVENTS_H

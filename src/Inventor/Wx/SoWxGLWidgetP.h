@@ -68,10 +68,11 @@ public:
     SbVec2s glSizeUnscaled;
     SbBool wasresized;
 
-    wxWindow * currentglwidget;
-    wxWindow * previousglwidget;
-    // Weak references: wxWidgets can destroy the GL areas (with their
-    // parent window) before the component is deleted.
+    // One weak reference per role: wxWidgets can destroy the GL areas
+    // (with their parent window) before the component is deleted, and a
+    // wxWeakRef turns NULL when that happens (MEM-01).
+    wxWeakRef<wxWindow> currentglwidget;
+    wxWeakRef<wxWindow> previousglwidget;
     wxWeakRef<SoWxGLArea> currentglarea;
     wxWeakRef<SoWxGLArea> previousglarea;
     wxWindow * glparent;

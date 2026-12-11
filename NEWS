@@ -1,3 +1,48 @@
+SoWx 0.5.1 (2026-12-11):
+* new:
+  - SGI Open Inventor: Docker image "oiv" (docker build --target oiv),
+    with SGI Open Inventor and the wxWidgets packages of Ubuntu (X11)
+  - Release workflow: source archives with the submodules, Ubuntu, MSVC
+    and macOS Apple Silicon (experimental) binaries and checksums
+    attached to a draft GitHub release for each version tag
+  - CI: experimental macOS Apple Silicon (arm64) job, with Coin and
+    wxWidgets of Homebrew
+* bugfixes:
+  - SGI Open Inventor: the build with the tests failed (the static copy
+    of the library for the unit tests linked Coin); SoWxClipboard used
+    the Coin-only SoInput::isValidBuffer()
+  - SGI Open Inventor: SoWxColorEditor::getEditor() and
+    SoWxMaterialEditor::getEditor() crashed (the nodes of sogui are
+    Coin-only): they now return NULL
+  - SoWxDirectionalLightEditor: the controls kept their event bindings
+    after the editor was deleted (embedded editor); the color editor
+    could not be opened again after its window was closed
+  - SoWxWalkViewer: the events of the Height wheel and of the trims were
+    not unbound when the viewer was deleted (embedded viewer)
+  - SoWxComponent: an embedded component no longer resizes the container
+    of the application on show(); show() raises and de-iconifies the
+    shell, hide() hides it (no empty frame after "Close")
+  - SoWx::init(): the arguments of the host program (e.g. a file name)
+    aborted the initialization (wx command line parser)
+  - Off-screen rendering with Coin 4.0: a failed first query of the
+    maximum size was kept for the whole process; it is now made at the
+    first expose of a GL area
+  - SoWxPrintDialog: overflow of the image size for the large sizes the
+    dialog allows (the pixel count is capped); SoWxThumbWheel: size of
+    the bitmap buffer computed in size_t (code scanning)
+  - Color and material editors: out-of-range field values and negative
+    indices no longer wrap or read out of bounds
+  - SoWxExaminerViewer: an unknown camera type crashed in Release builds
+  - MSVC: material palettes on disk are read (a minimal <dirent.h>)
+* changes:
+  - SoWxDirectionalLightEditor and SoWxWalkViewer: new private members
+    and a new virtual method (rightWheelStart()): the binary interface
+    differs from 0.5.0, rebuild the programs that use these classes
+* known issues:
+  - SGI Open Inventor: the mouse wheel does not zoom, and off-screen
+    rendering (print dialog files, SoGuiSceneTexture2) fails on
+    Xvfb/Mesa; see BUGS.txt
+
 SoWx 0.5.0 (2026-12-08):
 * new:
   - SoWxMaterialList implemented with wxWidgets (it was declared but not

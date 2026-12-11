@@ -127,6 +127,7 @@
 #include <Inventor/SbPList.h>
 #include <Inventor/SbViewportRegion.h>
 #include <Inventor/actions/SoGLRenderAction.h>
+#include <Inventor/errors/SoDebugError.h>
 #include <Inventor/nodes/SoBaseColor.h>
 #include <Inventor/nodes/SoComplexity.h>
 #include <Inventor/nodes/SoCube.h>
@@ -208,10 +209,17 @@ namespace {
     template <class Field, class Value>
     void
     setIfChanged(Field & field, int index, const Value & value) {
-        if (index < field.getNum() && field[index] == value) return;
+        const int num = field.getNum();
+        if (index < num && field[index] == value) return;
+        // an index past the end fills [num, index) with the value: Coin
+        // would otherwise expand the array with uninitialized elements
+        // (C-16, the "last value repeats" rule of the multi-value fields)
+        if (index >= num) {
+            const Value last = num > 0 ? field[num - 1] : value;
+            for (int i = num; i < index; i++) field.set1Value(i, last);
+        }
         field.set1Value(index, value);
     }
-
     // stripes behind the sphere: they show the transparency
     SoSeparator *
     makeBackdrop(void) {
@@ -692,7 +700,9 @@ SoWxMaterialEditorP::openColorEditor(int row) {
     this->colorEditorRow = row;
     // the color editor writes the color of the editor's material
     this->colorEditor->attach(fields[row], 0, m);
-    this->colorEditor->setTitle((SbString(rowLabels[row]) + " Color").getString());
+    SbString title(rowLabels[row]);
+    title += " Color";
+    this->colorEditor->setTitle(title.getString());
     this->colorEditor->show();
 }
 
@@ -1024,9 +1034,17 @@ SoWxMaterialEditor::getMaterial(void) const {
   the index of the editor. Created at the first call. The attached
   material is not given to the node: its own logic would write the first
   values of the material at the index of the editor.
+
+  With SGI Open Inventor it returns NULL: the node of sogui does not work
+  with it (its built-in scene and parts are Coin-only).
 */
 SoGuiMaterialEditor *
 SoWxMaterialEditor::getEditor(void) const {
+#ifdef HAVE_OIV
+    SoDebugError::postWarning("SoWxMaterialEditor::getEditor",
+                              "not available with SGI Open Inventor");
+    return NULL;
+#else
     SoWxMaterialEditorP * p = PRIVATE(this);
     if (p->node == NULL) {
         p->node = new SoGuiMaterialEditor;
@@ -1034,6 +1052,7 @@ SoWxMaterialEditor::getEditor(void) const {
         p->syncNode();
     }
     return p->node;
+#endif
 }
 
 // Documented in superclass.

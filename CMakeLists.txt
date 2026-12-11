@@ -37,7 +37,7 @@ endfunction(report_prepare)
 
 set(SO${GUI}_MAJOR_VERSION 0)
 set(SO${GUI}_MINOR_VERSION 5)
-set(SO${GUI}_MICRO_VERSION 0)
+set(SO${GUI}_MICRO_VERSION 1)
 set(SO${GUI}_BETA_VERSION)
 set(SO${GUI}_VERSION ${SO${GUI}_MAJOR_VERSION}.${SO${GUI}_MINOR_VERSION}.${SO${GUI}_MICRO_VERSION}${SO${GUI}_BETA_VERSION})
 
@@ -532,6 +532,11 @@ else()
 endif()
 
 check_include_files(dirent.h HAVE_DIRENT_H)  # SoWxMaterialList: palettes on disk
+# MSVC ships no <dirent.h>: the palette scan uses the minimal one in src/win32
+if(MSVC AND NOT HAVE_DIRENT_H)
+  set(HAVE_DIRENT_H 1)
+  set(SOWX_DIRENT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/win32)
+endif()
 check_include_files(dlfcn.h HAVE_DLFCN_H)
 check_include_files(inttypes.h HAVE_INTTYPES_H)
 check_include_files(memory.h HAVE_MEMORY_H)

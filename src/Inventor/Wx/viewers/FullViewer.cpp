@@ -121,6 +121,10 @@ SoWxFullViewer::SoWxFullViewer(wxWindow* parent,
 }
 
 SoWxFullViewer::~SoWxFullViewer() {
+    // the popup menu is created by buildPopupMenu/setupStandardPopupMenu
+    // and owned here: the sogui contract leaves freeing it to the native
+    // viewer component (C-15)
+    delete this->prefmenu;
     delete PRIVATE(this)->viewerbuttons;
     delete PRIVATE(this)->appbuttonlist;
     delete [] this->rightWheelStr;

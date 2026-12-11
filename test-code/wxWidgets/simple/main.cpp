@@ -58,10 +58,9 @@ protected:
         // must always be here
         wxPaintDC dc(this);
 
-        glClear(GL_COLOR_BUFFER_BIT);
-        glClearColor(0.3,0.3,0.3,1.0);
-
         InitGL();
+        glClearColor(0.3,0.3,0.3,1.0);
+        glClear(GL_COLOR_BUFFER_BIT);
         event.Skip();
         std::cout<<"OnPaint"<<std::endl;
         SwapBuffers();

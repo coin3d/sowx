@@ -172,8 +172,8 @@ namespace {
             wxSize dcSize = dc->GetSize();
             // the printer pixels of the DC (preview DCs are smaller)
             const double toDC = pageW > 0 ? double(dcSize.GetWidth()) / pageW : 1.0;
-            double w = this->inches[0] * ppiX * toDC;
-            double h = this->inches[1] * ppiY * toDC;
+            double w = double(this->inches[0]) * ppiX * toDC;
+            double h = double(this->inches[1]) * ppiY * toDC;
             const double fit = std::min(1.0, std::min(dcSize.GetWidth() * 0.9 / w,
                                                       dcSize.GetHeight() * 0.9 / h));
             w *= fit;
@@ -416,6 +416,13 @@ SoWxPrintDialogP::pixelSize(void) const {
         w *= fit;
         h *= fit;
     }
+    // the sizes the UI allows would overflow the int arithmetic of toImage
+    // and the allocations of wxImage: cap the total pixel count too (C-03).
+    // 16384 x 16384 x 3 bytes = 805 MB, still huge but representable.
+    const float maxside = 16384.0f;
+    const float fit = std::min(1.0f, std::min(maxside / w, maxside / h));
+    w *= fit;
+    h *= fit;
     return SbVec2s((short) std::max(1.0f, std::floor(w + 0.5f)),
                    (short) std::max(1.0f, std::floor(h + 0.5f)));
 }
@@ -476,11 +483,13 @@ SoWxPrintDialogP::toImage(SoOffscreenRenderer & renderer, const SbVec2s & size) 
     const int w = size[0], h = size[1];
     wxImage image(w, h, false);
     const unsigned char * src = renderer.getBuffer();
-    if (src == NULL) return wxImage();
+    if (src == NULL || !image.IsOk() || image.GetData() == NULL) return wxImage();
     unsigned char * dst = image.GetData();
-    // GL rows go up from the bottom
+    // GL rows go up from the bottom; offsets in size_t: w * h * 3 does not
+    // fit in an int for the large sizes the UI allows
+    const size_t stride = size_t(w) * 3;
     for (int y = 0; y < h; y++)
-        memcpy(dst + y * w * 3, src + (h - 1 - y) * w * 3, size_t(w) * 3);
+        memcpy(dst + y * stride, src + (h - 1 - y) * stride, stride);
     return image;
 }
 
@@ -493,6 +502,10 @@ SoWxPrintDialogP::writeFile(const wxImage & image) {
     }
     const wxString ext = wxFileName(name).GetExt().Lower();
     if (ext == "ps" || ext == "eps") {
+        if (!image.IsOk()) {
+            this->setStatus("Cannot read back the rendered image");
+            return FALSE;
+        }
         if (!writePostScript(this->fileName.getString(), image, this->inches, ext == "eps")) {
             this->setStatus("Cannot write the PostScript file");
             return FALSE;

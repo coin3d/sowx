@@ -57,7 +57,7 @@
   #include <Inventor/Wx/SoWx.h>
   #include <Inventor/Wx/SoWxClipboard.h>
   #include <Inventor/SoPath.h>
-  #include <Inventor/lists/SoPathList.h>
+  #include <Inventor/SoLists.h>
   #include <Inventor/nodes/SoCube.h>
   #include <cstdio>
 
@@ -113,7 +113,7 @@
 #include <Inventor/SoOutput.h>
 #include <Inventor/SoPath.h>
 #include <Inventor/actions/SoWriteAction.h>
-#include <Inventor/lists/SoPathList.h>
+#include <Inventor/SoLists.h>
 #include <Inventor/nodes/SoNode.h>
 
 #include <wx/clipbrd.h>
@@ -422,7 +422,12 @@ SoWxClipboard::convertData(const void * data, size_t numBytes) {
     if (data == NULL || numBytes == 0) return NULL;
     SoInput in;
     in.setBuffer(const_cast<void *>(data), numBytes);
-    if (!in.isValidBuffer()) return NULL;
+#ifndef HAVE_OIV
+    // Coin extension; with SGI Open Inventor SoDB::read() checks the header.
+    // isValidBuffer() is a Coin extension: check the header as SGI Open
+    // Inventor does in isValidFile().
+    if (!SoDB::isValidHeader(in.getHeader().getString())) return NULL;
+#endif
     SoPathList * paths = new SoPathList;
     for (;;) {
         SoNode * node = NULL;

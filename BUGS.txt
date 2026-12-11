@@ -17,17 +17,49 @@ Known issues
   may give "render buffer is null" and an empty texture. The material
   editor no longer uses it: since the native rewrite its preview is a
   render area.
+  Coin 4.0 asks the maximum off-screen size once per process and keeps
+  the answer, also a failed one: SoWx asks it at the first expose of a GL
+  area (SoWxOffscreen::areaShown()). An off-screen rendering made before
+  any GL area has been on screen still fails, and with a Coin built with
+  EGL every later off-screen rendering of the process fails too.
 
 * Material editor with SGI Open Inventor: the editor of sogui crashed at
   start (it read a built-in scene with Coin-only syntax). The native editor
   does not read that scene; not verified with SGI Open Inventor yet.
 
+* SGI Open Inventor: SoWxColorEditor::getEditor() and
+  SoWxMaterialEditor::getEditor() return NULL. The SoGuiColorEditor and
+  SoGuiMaterialEditor nodes of sogui read built-in scenes with Coin-only
+  syntax and their SoGuiClickCounter parts are NULL there (crash in the
+  constructor). The mouse wheel does not zoom in the viewers:
+  SoMouseButtonEvent has no BUTTON4/BUTTON5 in SGI Open Inventor.
+  Off-screen rendering uses the SoOffscreenRenderer of SGI (GLX pixmap;
+  SoWxOffscreen is Coin-only): on Xvfb with Mesa it fails, so
+  SoWxPrintDialog writes no image or PostScript file, and the
+  SoGuiSceneTexture2 node of sogui crashes in its render callback. The
+  tests of off-screen rendering and of the print dialog files are not
+  built with SGI Open Inventor.
+
 * SoWxMaterialEditor::getEditor() returns a SoGuiMaterialEditor node of
   sogui, which follows the update frequency and the index of the editor
   but not the attached material (its own logic would write the first
-  values of the material at the index of the editor). The node leaks its
-  sensors (common/nodes/MaterialEditor.cpp.in, suppressed in
-  testsuite/lsan.supp).
+  values of the material at the index of the editor).
+
+* sogui (common/nodes/MaterialEditor.cpp.in, not changed by SoWx): the
+  private part of SoGuiMaterialEditor deletes only its color editor
+  sensor; the twelve other sensors (sliders, buttons, material) stay
+  allocated, and the texture scene loaded in the constructor is never
+  referenced, so the material of the node outlives it with a sensor
+  attached (leak, suppressed in testsuite/lsan.supp). A scheduled sensor
+  would run on the deleted node: SoWxMaterialEditor processes the delay
+  queue before it unrefs the node. This also renders the
+  SoGuiSceneTexture2 of the node while the editor is destroyed, with no
+  GL area on screen: Coin prints "render buffer is null" (harmless).
+  Before SoWxOffscreen::areaShown() that rendering made Coin keep a zero
+  maximum off-screen size, and the later tests failed
+  (TestSoWxOffscreen, TestSoWxPrintDialog: the image was not written and
+  the "Sowx Error" dialog of the failed load kept test_sowx from
+  exiting). To be fixed upstream in coin3d/sogui.
 
 * Overlay planes are not supported: the overlay methods of the viewers
   are no-ops.

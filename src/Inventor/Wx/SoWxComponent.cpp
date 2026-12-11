@@ -54,6 +54,7 @@
 #include "Inventor/Wx/SoWxMaterialSliderSet.h"
 #include "Inventor/Wx/SoWxTransformSliderSet.h"
 
+#include <wx/toplevel.h>
 #include "Inventor/Wx/SoWxInternal.h"
 
 #include "sowxdefs.h"
@@ -243,8 +244,11 @@ SoWxComponent::show(void) {
     }
 
     // only parent has power for setting the correct size; no size set
-    // (an embedded component): leave the parent as it is
-    if (PRIVATE(this)->storesize[0] > 0 && PRIVATE(this)->storesize[1] > 0) {
+    // (an embedded component): leave the parent as it is. An embedded
+    // component must not resize the container of the application either
+    // (VW-06, ED-10): only a shell is sized on show.
+    if (!PRIVATE(this)->embedded && PRIVATE(this)->shelled &&
+        PRIVATE(this)->storesize[0] > 0 && PRIVATE(this)->storesize[1] > 0) {
         PRIVATE(this)->parent->SetClientSize(PRIVATE(this)->storesize[0],
                                              PRIVATE(this)->storesize[1]);
     }
@@ -263,6 +267,13 @@ SoWxComponent::show(void) {
                                "perform show if is not embedded and is shelled");
 #endif
         PRIVATE(this)->parent->Show();
+        // the sogui contract is "de-iconifying and raising it if
+        // necessary" (C-17); the shell of a component is a wxTopLevelWindow
+        wxTopLevelWindow * tlw = dynamic_cast<wxTopLevelWindow *>(PRIVATE(this)->parent);
+        if (tlw) {
+            tlw->Iconize(false);
+            tlw->Raise();
+        }
     }
     PRIVATE(this)->widget->Show();
 
@@ -274,6 +285,11 @@ void
 SoWxComponent::hide(void) {
     if (PRIVATE(this)->widget) {
         PRIVATE(this)->widget->Hide();
+        // hide the shell too: otherwise a "Close" of the graph editor or
+        // of the print dialog leaves an empty frame on screen (C-17)
+        if (!PRIVATE(this)->embedded && PRIVATE(this)->shelled && PRIVATE(this)->parent) {
+            PRIVATE(this)->parent->Hide();
+        }
         invokeVisibilityChangeCallbacks(PRIVATE(this)->visibilitychangeCBs, FALSE);
     }
 }

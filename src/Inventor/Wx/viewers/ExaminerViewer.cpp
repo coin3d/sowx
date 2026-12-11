@@ -63,7 +63,7 @@ SoWxExaminerViewer::SoWxExaminerViewer(wxWindow *parent,
                                        SoWxFullViewer::BuildFlag flag,
                                        SoWxViewer::Type type,
                                        SbBool build)
-    : inherited(parent, name, embed, flag, type, build) {
+    : inherited(parent, name, embed, flag, type, FALSE) {
     PRIVATE(this) = new SoWxExaminerViewerP(this);
     PRIVATE(this)->constructor(build);
 }
@@ -116,13 +116,15 @@ SoWxExaminerViewer::createViewerButtons(wxWindow* parent,
     PRIVATE(this)->cameratogglebutton->SetName("CAMERA");
     PRIVATE(this)->cameratogglebutton->SetToolTip("Camera type");
 
-    wxImage * p = NULL;
+    // default to the perspective pixmap: in Release the assert is compiled
+    // out and an unknown camera type must not crash (VW-07), as in
+    // PlaneViewer.cpp
+    wxImage * p = &PRIVATE(this)->perspectivepixmap;
     SoType t = this->getCameraType();
     if (t.isDerivedFrom(SoOrthographicCamera::getClassTypeId()))
         p = &PRIVATE(this)->orthopixmap;
-    else if (t.isDerivedFrom(SoPerspectiveCamera::getClassTypeId()))
-        p = &PRIVATE(this)->perspectivepixmap;
-    else assert(0 && "unsupported cameratype");
+    else if (!t.isDerivedFrom(SoPerspectiveCamera::getClassTypeId()))
+        assert(0 && "unsupported cameratype");
 
     PRIVATE(this)->cameratogglebutton->SetBitmap(*p);
 

@@ -138,7 +138,6 @@ BOOST_AUTO_TEST_CASE(shouldBuildInOwnWindow) {
     BOOST_CHECK(editor->isTopLevelShell());
     BOOST_CHECK(editor->isOfType(SoWxComponent::getClassTypeId()));
     BOOST_CHECK_EQUAL(sliders(editor->getWidget()).size(), 6u);
-    BOOST_CHECK(editor->getEditor() != NULL);
     BOOST_CHECK(!editor->isAttached());
     editor->show();
     processEvents();
@@ -475,6 +474,13 @@ BOOST_AUTO_TEST_CASE(shouldKeepEditorNodeInStep) {
     editor->setColor(SbColor(0.1f, 0.2f, 0.3f));
     editor->setCurrentSliders(SoWxColorEditor::HSV);
 
+#ifdef HAVE_OIV
+    // the node of sogui does not work with SGI Open Inventor
+    BOOST_CHECK(editor->getEditor() == NULL);
+    delete editor;
+    material->unref();
+    return;
+#endif
     SoGuiColorEditor * node = editor->getEditor();
     BOOST_REQUIRE(node != NULL);
     BOOST_CHECK(node == editor->getEditor());

@@ -62,6 +62,7 @@
 
 #include <Inventor/SbColor.h>
 #include <Inventor/SbPList.h>
+#include <Inventor/errors/SoDebugError.h>
 #include <Inventor/fields/SoMFColor.h>
 #include <Inventor/fields/SoMFUInt32.h>
 #include <Inventor/fields/SoSFColor.h>
@@ -117,9 +118,17 @@ namespace {
 
     wxColour
     toWx(const SbColor & color) {
-        return wxColour((unsigned char) (color[0] * 255.0f + 0.5f),
-                        (unsigned char) (color[1] * 255.0f + 0.5f),
-                        (unsigned char) (color[2] * 255.0f + 0.5f));
+        // a field can hold any float (e.g. "diffuseColor 2 0 0"): the cast
+        // to unsigned char would be UB / wrapped colors (ED-09)
+        const float c[3] = { color[0], color[1], color[2] };
+        unsigned char out[3];
+        for (int i = 0; i < 3; i++) {
+            float v = c[i];
+            if (!(v > 0.0f)) v = 0.0f;      // clamps 0 and rejects NaN
+            if (v > 1.0f) v = 1.0f;
+            out[i] = (unsigned char) (v * 255.0f + 0.5f);
+        }
+        return wxColour(out[0], out[1], out[2]);
     }
 
     SbColor
@@ -704,6 +713,9 @@ void
 SoWxColorEditor::attach(SoMFColor * color, int idx, SoBase * /* node */) {
     this->detach();
     if (color == NULL) return;
+    // a negative index would read values[-1] and write set1Value(-1, ...):
+    // clamp it like the material editor does (ED-09 / C-16)
+    if (idx < 0) idx = 0;
     SoFieldContainer * container = color->getContainer();
     if (container) container->ref();
     PRIVATE(this)->attachment = MFCOLOR;
@@ -721,6 +733,7 @@ void
 SoWxColorEditor::attach(SoMFUInt32 * color, int idx, SoBase * /* node */) {
     this->detach();
     if (color == NULL) return;
+    if (idx < 0) idx = 0; // as the SoMFColor overload (C-16)
     SoFieldContainer * container = color->getContainer();
     if (container) container->ref();
     PRIVATE(this)->attachment = MFUINT32;
@@ -845,9 +858,17 @@ SoWxColorEditor::getUpdateFrequency(void) const {
   Returns a SoGuiColorEditor node that follows the editor: its color and
   settings are the ones of the editor, and a change of its color field is
   a change of the user. Created at the first call.
+
+  With SGI Open Inventor it returns NULL: the node of sogui does not work
+  with it (its built-in scene and parts are Coin-only).
 */
 SoGuiColorEditor *
 SoWxColorEditor::getEditor(void) const {
+#ifdef HAVE_OIV
+    SoDebugError::postWarning("SoWxColorEditor::getEditor",
+                              "not available with SGI Open Inventor");
+    return NULL;
+#else
     SoWxColorEditorP * p = PRIVATE(this);
     if (p->node == NULL) {
         p->node = new SoGuiColorEditor;
@@ -858,6 +879,7 @@ SoWxColorEditor::getEditor(void) const {
         p->nodeSensor->attach(&p->node->color);
     }
     return p->node;
+#endif
 }
 
 const char *

@@ -173,6 +173,7 @@ target_include_directories(${PROJECT_NAME}
     # materials/materials.h, the built-in materials (WITH_STATIC_DEFAULTS)
     $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/data>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+    $<$<BOOL:${SOWX_DIRENT_DIR}>:${SOWX_DIRENT_DIR}>
   PUBLIC
     ${wxWidgets_INCLUDE_DIRS}
 )
@@ -181,14 +182,40 @@ if(NOT SO${GUI}_BUILD_MAC_FRAMEWORK)
 endif()
 
 if(NOT SO${GUI}_USE_OIV)
-	target_link_libraries(${PROJECT_NAME} Coin::Coin ${wxWidgets_LIBRARIES} OpenGL::GL)
+	set(SO${GUI}_INVENTOR_LIBRARY Coin::Coin)
 else()
-	target_link_libraries(${PROJECT_NAME} ${OIV_LIBRARY} ${wxWidgets_LIBRARIES} OpenGL::GL)
+	set(SO${GUI}_INVENTOR_LIBRARY ${OIV_LIBRARY})
 endif()
+target_link_libraries(${PROJECT_NAME} ${SO${GUI}_INVENTOR_LIBRARY} ${wxWidgets_LIBRARIES} OpenGL::GL)
 # dlsym(): SoWxClipboard looks up GDK functions at run time
 if(HAVE_DLFCN_H AND CMAKE_DL_LIBS)
 	target_link_libraries(${PROJECT_NAME} ${CMAKE_DL_LIBS})
 endif()
+
+# The unit tests use SoWx internals (SOWX_INTERNAL). A shared SoWx does not
+# export them, and the tests compile without dllimport, so the tests that
+# need internals link this static copy of the same sources instead.
+if(SO${GUI}_BUILD_SHARED_LIBS AND (SO${GUI}_BUILD_TESTS OR SO${GUI}_BUILD_UNIT_TESTS))
+  add_library(SoWxInternal STATIC ${HDRS} ${COMMON_HDRS} ${SRCS} ${COMMON_SRCS} ${COMMON_RESOURCES})
+  target_compile_definitions(SoWxInternal PRIVATE HAVE_CONFIG_H SO${GUI}_INTERNAL SO${GUI}_DEBUG=$<CONFIG:Debug>)
+  target_include_directories(SoWxInternal
+    PRIVATE
+      $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+      $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/data>
+      $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+      $<$<BOOL:${SOWX_DIRENT_DIR}>:${SOWX_DIRENT_DIR}>
+    PUBLIC
+      ${wxWidgets_INCLUDE_DIRS}
+  )
+  if(MSVC)
+    target_compile_definitions(SoWxInternal PRIVATE _CRT_NONSTDC_NO_DEPRECATE _CRT_SECURE_NO_DEPRECATE _CRT_SECURE_NO_WARNINGS _USE_MATH_DEFINES)
+  endif()
+  target_link_libraries(SoWxInternal ${SO${GUI}_INVENTOR_LIBRARY} ${wxWidgets_LIBRARIES} OpenGL::GL)
+  if(HAVE_DLFCN_H AND CMAKE_DL_LIBS)
+    target_link_libraries(SoWxInternal ${CMAKE_DL_LIBS})
+  endif()
+endif()
+
 
 
 # Add a target to generate API documentation with Doxygen

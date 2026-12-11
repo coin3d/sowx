@@ -521,6 +521,12 @@ BOOST_AUTO_TEST_CASE(shouldEditVRMLMaterial) {
 // getEditor(): the node of sogui, following the update frequency.
 BOOST_AUTO_TEST_CASE(shouldKeepEditorNodeInStep) {
     SoWxMaterialEditor * editor = new SoWxMaterialEditor;
+#ifdef HAVE_OIV
+    // the node of sogui does not work with SGI Open Inventor
+    BOOST_CHECK(editor->getEditor() == NULL);
+    delete editor;
+    return;
+#endif
     SoGuiMaterialEditor * node = editor->getEditor();
     BOOST_REQUIRE(node != NULL);
     BOOST_CHECK(editor->getEditor() == node);
