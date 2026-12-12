@@ -51,18 +51,12 @@
  *      render area is built in its own child panel, because the SoWx GL
  *      widget replaces the sizer of its parent (REVIEW_PLAN.txt P1-1,
  *      P2-9);
- *    - the speed resource is read with SoWxResource only when the
- *      todo examples are enabled (-DSOWX_BUILD_TODO_EXAMPLES=ON):
- *      SoWxResource is not implemented yet (REVIEW_PLAN.txt C-9).
  *------------------------------------------------------------*/
 
 #include <cmath>
 #include <wx/panel.h>
 #include <wx/sizer.h>
 #include <wx/slider.h>
-#ifdef SOWX_TODO_EXAMPLES
-#include <Inventor/Wx/SoWxResource.h>
-#endif
 #include <Inventor/nodes/SoDirectionalLight.h>
 #include <Inventor/nodes/SoPerspectiveCamera.h>
 #include <Inventor/nodes/SoRotation.h>
@@ -210,21 +204,6 @@ SceneTumble::buildWidget(wxWindow *parent)
    // Register the widget, so we can get resources
    registerWidget(form);
 
-#ifdef SOWX_TODO_EXAMPLES
-   // Get our starting speed from the resource.
-   // Resource file should say:
-   //    *SceneTumble*speed: <int between 0 and 100>
-   short s;
-   SoWxResource xr(form);
-   if (xr.getResource("speed", "Speed", s)) {
-      if (s > MAX_SPEED)
-         speed = MAX_SPEED;
-      else if (s < MIN_SPEED)
-         speed = MIN_SPEED;
-      else
-         speed = s;
-   }
-#endif
 
    // Create render area
    wxPanel *raPanel = new wxPanel(form, wxID_ANY);
