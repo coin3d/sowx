@@ -66,3 +66,25 @@ SoWxDevice::~SoWxDevice() {
     delete PRIVATE(this);
 }
 
+namespace {
+    // Invokes one handler registered with addEventHandler(); the handler
+    // can set its last argument to stop the dispatching, which wxWidgets
+    // does not need (the return value is ignored, as in SoXt).
+    SbBool
+    invokeHandlerCB(SoWxEventHandler * handler, wxWindow * widget,
+                    wxEvent & event, void * closure)
+    {
+        bool dispatch = true;
+        handler(widget, closure, event, &dispatch);
+        return dispatch ? TRUE : FALSE;
+    }
+}
+
+// Declared by SoWxDevice, it was not defined: a device made by the
+// application did not link.
+void
+SoWxDevice::invokeHandlers(wxEvent & event)
+{
+    PRIVATE(this)->invokeHandlers(invokeHandlerCB, event);
+}
+
