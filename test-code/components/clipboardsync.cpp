@@ -59,7 +59,7 @@
 #include <Inventor/Wx/viewers/SoWxExaminerViewer.h>
 
 #include <Inventor/SoPath.h>
-#include <Inventor/lists/SoPathList.h>
+#include <Inventor/SoLists.h>
 #include <Inventor/nodes/SoMaterial.h>
 #include <Inventor/nodes/SoSeparator.h>
 #include <Inventor/nodes/SoSphere.h>
