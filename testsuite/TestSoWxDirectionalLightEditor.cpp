@@ -231,6 +231,20 @@ BOOST_AUTO_TEST_CASE(shouldCopyAttachedLight) {
     delete editor;
 }
 
+// An editor deleted while it is attached lets go of the light: no
+// reference left, and the light does not notify a deleted sensor.
+BOOST_AUTO_TEST_CASE(shouldReleaseTheAttachedLightWhenDeleted) {
+    Scene scene;
+    const int refs = scene.light->getRefCount();
+    LightEditor * editor = new LightEditor;
+    editor->attach(scene.path);
+    BOOST_CHECK_GT(scene.light->getRefCount(), refs);
+    delete editor;
+    BOOST_CHECK_EQUAL(scene.light->getRefCount(), refs);
+    scene.light->intensity = 0.1f;   // nobody listens anymore
+    processEvents();
+}
+
 BOOST_AUTO_TEST_CASE(shouldSetLightAndInvokeCallbacks) {
     Scene scene;
     LightEditor * editor = new LightEditor;

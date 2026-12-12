@@ -283,6 +283,8 @@ private:
 };
 
 SoWxDirectionalLightEditor::~SoWxDirectionalLightEditor() {
+    // an attached light keeps a reference, and the sensors watch it
+    this->detach();
     // the owned handler routes the events of the controls and is bound to
     // them: deleting it unbinds everything (the widgets may outlive the
     // component, C-01)
