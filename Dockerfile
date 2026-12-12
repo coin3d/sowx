@@ -1,4 +1,5 @@
-# Build and test SoWx in a clean Ubuntu 26.04 image. Three images:
+# Build and test SoWx in a clean Ubuntu image: 26.04 (default) or 24.04
+# (--build-arg UBUNTU_VERSION=24.04). Three images:
 #   coin (default)  the latest wxWidgets and Coin built from source with EGL,
 #                   so that SoWx runs both on X11 and natively on Wayland
 #   oiv             SGI Open Inventor and wxWidgets from the Ubuntu packages
@@ -23,13 +24,21 @@
 #   docker build -t sowx-python --target python .
 #   docker run --rm -v "$PWD/docker-out:/out" sowx-python    # X11 only
 #
+# Ubuntu 24.04 instead of 26.04 (any target):
+#   docker build -t sowx:24.04 --build-arg UBUNTU_VERSION=24.04 .
+#
 # The tests run on a headless Weston compositor (Wayland) and on Xvfb (X11),
 # with Mesa software rendering; the screenshots of the examples (Wayland)
 # and the logs are written to /out. See README.md, section Docker.
 
-# Common to both images: build tools, Boost headers for the unit tests,
+# Version of the Ubuntu image: 26.04 or 24.04 (the packages used below exist
+# in both; the wxWidgets and Coin of the coin image are built from source,
+# and the Python wheel is built with scikit-build-core from pip).
+ARG UBUNTU_VERSION=26.04
+
+# Common to all images: build tools, Boost headers for the unit tests,
 # Xvfb and Mesa software rendering to run the tests.
-FROM ubuntu:26.04 AS base
+FROM ubuntu:${UBUNTU_VERSION} AS base
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -80,19 +89,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-pytest \
     python3-pip \
     python3-venv \
-    python3-scikit-build-core \
-    python3-pyproject-metadata \
-    python3-pathspec \
-    python3-packaging \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . .
 
 # SoWx with the python_* tests (run when the container starts), then the
-# wheel, installed in a virtual environment that uses the system pivy and
-# wxPython: --no-index, the dependencies of the wheel must be found there.
+# wheel, built in a virtual environment that sees the system pivy with
+# scikit-build-core from pip (the package of Ubuntu 24.04, 0.7, is older than
+# python/pyproject.toml requires), installed in a virtual environment that
+# uses the system pivy and wxPython: --no-index, the dependencies of the
+# wheel must be found there.
 RUN SOWX_CI_RUN_TESTS=OFF SOWX_CI_PYTHON=ON .github/scripts/build-and-test.sh coin ON \
-    && python3 -m pip wheel --no-build-isolation --no-deps python/ -w wheelhouse \
+    && python3 -m venv --system-site-packages /opt/build-venv \
+    && /opt/build-venv/bin/python -m pip install "scikit-build-core>=0.10" \
+    && /opt/build-venv/bin/python -m pip wheel --no-build-isolation --no-deps python/ -w wheelhouse \
     && rm -rf python/build \
     && python3 -m venv --system-site-packages /opt/sowx-venv \
     && /opt/sowx-venv/bin/python -m pip install --no-index wheelhouse/*.whl

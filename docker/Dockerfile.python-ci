@@ -2,7 +2,8 @@
 # job ubuntu-python) in a clean Ubuntu 24.04 image, the runner of that job:
 # the same packages and the same build, test and wheel steps, so that a
 # failure of the job can be reproduced locally. The main Dockerfile (python
-# target) uses Ubuntu 26.04, whose packages differ.
+# target) uses Ubuntu 26.04 by default (UBUNTU_VERSION=24.04 selects this
+# release there too).
 #
 #   git submodule update --init --recursive
 #   docker build -t sowx-python-ci -f docker/Dockerfile.python-ci .

@@ -16,7 +16,8 @@ concurrency:
 
 env:
   COIN_RELEASE_URL: https://github.com/coin3d/coin/releases/download/CI-builds
-  # The unit tests are built (to catch compile errors) but not run.
+  # The unit tests are built (to catch compile errors) but not run, except
+  # on Linux (Xvfb): ubuntu-build overrides it.
   SOWX_CI_RUN_TESTS: 'OFF'
 
 jobs:
@@ -38,6 +39,7 @@ jobs:
             shared: 'ON'
     env:
       DOWNLOAD_FILE_COIN: coin-latest-Ubuntu2404-gcc14-x64.tar.gz
+      SOWX_CI_RUN_TESTS: 'ON'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -46,7 +48,8 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get -y update
-          sudo apt-get -y install ninja-build freeglut3-dev libwxgtk3.2-dev libboost-dev
+          sudo apt-get -y install ninja-build freeglut3-dev libwxgtk3.2-dev libboost-dev \
+            xvfb xauth libgl1-mesa-dri
           if [ "${{ matrix.backend }}" = "oiv" ]; then
             sudo apt-get -y install inventor-dev libnotify-dev
           fi
