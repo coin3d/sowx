@@ -115,7 +115,6 @@ cmake -S . -B build -DSOWX_USE_OIV=ON
 | `SOWX_BUILD_AWESOME_DOCUMENTATION` | `OFF` | Build API documentation in a modern style (requires Doxygen). |
 | `SOWX_USE_CPACK` | `OFF` | Enable package generation (requires the `cpack.d` submodule). |
 | `SOWX_SANITIZE_ADDRESS` | `OFF` | Compile with AddressSanitizer. |
-| `SOWX_BUILD_TODO_EXAMPLES` | `OFF` | Build `test-code/todo/`, the examples of the SoXt classes not implemented yet (they do not compile until the classes exist; none at the moment). |
 | `SOWX_BUILD_EGL` | `AUTO` | EGL OpenGL canvas, needed to run natively on Wayland: `AUTO` uses it when wxWidgets is built with it (`wxUSE_GLCANVAS_EGL` in 3.2, `wxHAS_EGL` in 3.3), `ON` requires it, `OFF` ignores it. Coin should be built with EGL too (`COIN_BUILD_EGL`). |
 | `HAVE_SPACENAV_SUPPORT` | `ON` | Enable 3Dconnexion Space Navigator support. |
 | `SOWX_VERBOSE` | `OFF` | Verbose build output. |
@@ -196,8 +195,7 @@ Example programs live in [test-code/](test-code/) and are built with `-DSOWX_BUI
 | `components/` | Render area, editors (color, material, material list, graph editor; own window and embedded), slider sets, print dialog, clipboard, decorations, multi-view layouts |
 | `docexamples/` | The self-contained examples of the API documentation |
 | `widgets/` | Thumbwheel, GL area |
-| `base/`, `assertdbg/`, `samples/` | Error dialog, crash/assert handling, spaceball samples |
-| `todo/` | Examples of classes not implemented yet (`SOWX_BUILD_TODO_EXAMPLES`; empty at the moment) |
+| `base/`, `assertdbg/`, `samples/` | Error dialog, crash/assert handling, `glshot` and `teardown-asan` checks, spaceball samples |
 | `wxWidgets/` | Plain wxWidgets experiments (sizers, property grid, tree control, EGL) |
 | `data/` | Scenes read by the examples (run them from this directory) and `xvfb_runner.sh` |
 
@@ -264,6 +262,14 @@ with build arguments:
 docker build -t sowx --build-arg WX_VERSION=3.2.9 --build-arg COIN_VERSION=4.0.9 .
 ```
 
+The image is Ubuntu 26.04 by default; `UBUNTU_VERSION` selects another release, to build and test
+on Ubuntu 24.04 too (all the targets):
+
+```sh
+docker build -t sowx:24.04 --build-arg UBUNTU_VERSION=24.04 .
+docker build -t sowx-oiv:24.04 --build-arg UBUNTU_VERSION=24.04 --target oiv .
+```
+
 The `oiv` target builds SoWx against SGI Open Inventor and the wxWidgets packages of Ubuntu
 (GLX only, so the tests run on X11 only), as the SGI Open Inventor CI job:
 
@@ -285,8 +291,8 @@ docker build -t sowx-python --target python .
 docker run --rm -v "$PWD/docker-out:/out" sowx-python
 ```
 
-The images above use Ubuntu 26.04; the "Ubuntu · Python binding" CI job runs on Ubuntu 24.04,
-whose packages differ. [docker/Dockerfile.python-ci](docker/Dockerfile.python-ci) reproduces
+The images above use Ubuntu 26.04 unless `UBUNTU_VERSION` says otherwise; the "Ubuntu · Python
+binding" CI job runs on Ubuntu 24.04, whose packages differ. [docker/Dockerfile.python-ci](docker/Dockerfile.python-ci) reproduces
 that job: Ubuntu 24.04, the same packages, and the same build, `python_*` tests (under Xvfb),
 wheel and smoke test steps, all at build time, so the image builds only where the job passes.
 The wheel is built in a virtual environment with scikit-build-core from pip: the Ubuntu 24.04
