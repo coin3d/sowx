@@ -67,60 +67,21 @@
 #include <vector>
 
 #include "TestHold.h"
+#include "TestWidgets.h"
 
 // SoWx is initialized once, in TestSuiteMain.cpp.
 
 namespace {
 
-    void
-    processEvents() {
-        for (int i = 0; i < 5; i++) {
-            if (wxTheApp) wxTheApp->Yield(true);
-            SoDB::getSensorManager()->processDelayQueue(TRUE);
-        }
-    }
-
-    template <class T>
-    T *
-    find(SoWxComponent * editor, const char * name) {
-        wxWindow * w = wxWindow::FindWindowByName(name, editor->getWidget());
-        return dynamic_cast<T *>(w);
-    }
+    using testwidgets::processEvents;
+    using testwidgets::sameColor;
+    using testwidgets::find;
+    using testwidgets::moveSlider;
+    using testwidgets::typeValue;
+    using testwidgets::click;
+    using testwidgets::toggle;
 
     // what the user does: move the slider
-    void
-    moveSlider(wxSlider * slider, int value) {
-        slider->SetValue(value);
-        wxCommandEvent event(wxEVT_SLIDER, slider->GetId());
-        event.SetEventObject(slider);
-        event.SetInt(value);
-        slider->HandleWindowEvent(event);
-    }
-
-    void
-    typeValue(wxSpinCtrlDouble * spin, double value) {
-        spin->SetValue(value);
-        wxSpinDoubleEvent event(wxEVT_SPINCTRLDOUBLE, spin->GetId(), value);
-        event.SetEventObject(spin);
-        spin->HandleWindowEvent(event);
-    }
-
-    void
-    click(wxButton * b) {
-        wxCommandEvent event(wxEVT_BUTTON, b->GetId());
-        event.SetEventObject(b);
-        b->HandleWindowEvent(event);
-    }
-
-    void
-    toggle(wxCheckBox * check, bool value) {
-        check->SetValue(value);
-        wxCommandEvent event(wxEVT_CHECKBOX, check->GetId());
-        event.SetEventObject(check);
-        event.SetInt(value);
-        check->HandleWindowEvent(event);
-    }
-
     struct CallbackCount {
         int calls;
         SbColor diffuse;
@@ -134,11 +95,6 @@ namespace {
         ++count->calls;
         count->diffuse = material->diffuseColor[0];
         count->transparency = material->transparency[0];
-    }
-
-    bool
-    sameColor(const SbColor & a, const SbColor & b) {
-        return a.equals(b, 2e-3f);
     }
 
     // the controls of a form that the user acts on, without tooltip

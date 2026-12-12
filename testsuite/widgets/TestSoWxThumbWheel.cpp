@@ -33,17 +33,30 @@
 #define BOOST_TEST_NO_LIB 1
 #include <boost/test/unit_test.hpp>
 
-#include "Inventor/Wx/widgets/SoWxThumbWheel.h"
-#include "Inventor/Wx/widgets/WheelEvents.h"
-
+#include <wx/bitmap.h>
+#include <wx/event.h>
 #include <wx/frame.h>
+#include <wx/image.h>
+#include <wx/panel.h>
 
 #include <string>
+
+#include "Inventor/Wx/SoWxBasic.h"
+#include "Inventor/Wx/widgets/SoAnyThumbWheel.h"
+
+// The pixmaps of the wheel are private: the tests look at them.
+#define private public
+#include "Inventor/Wx/widgets/SoWxThumbWheel.h"
+#undef private
+#include "Inventor/Wx/widgets/WheelEvents.h"
 
 namespace {
 
 const wxSize HORIZONTAL_SIZE(122, 24);
 const wxSize VERTICAL_SIZE(24, 122);
+// The size of the wheel (diameter x width) used to build the pixmaps
+const int PIXMAP_LENGTH = 116;
+const int PIXMAP_THICKNESS = 12;
 
 // Records the wheel events sent by a thumbwheel.
 struct EventRecorder {
@@ -52,6 +65,25 @@ struct EventRecorder {
     void moved(wxCommandEvent &) { events += "M"; }
     void released(wxCommandEvent &) { events += "R"; }
 };
+
+
+// The value of a wheel after a step of the mouse wheel over it, on the
+// given axis (rotation > 0: up, or right).
+float
+valueAfterScroll(SoWxThumbWheel::Orientation orientation, int axis, int rotation) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "thumbwheel");
+    SoWxThumbWheel * wheel = new SoWxThumbWheel(orientation, frame);
+    wheel->SetSize(orientation == SoWxThumbWheel::Horizontal ? HORIZONTAL_SIZE : VERTICAL_SIZE);
+    wxMouseEvent event(wxEVT_MOUSEWHEEL);
+    event.SetEventObject(wheel);
+    event.m_wheelDelta = 120;
+    event.m_wheelRotation = rotation * 120;
+    event.m_wheelAxis = static_cast<wxMouseWheelAxis>(axis);
+    wheel->GetEventHandler()->ProcessEvent(event);
+    const float value = wheel->value();
+    frame->Destroy();
+    return value;
+}
 
 }
 
@@ -132,6 +164,65 @@ BOOST_AUTO_TEST_CASE(shouldTurnWithTheMouseWheel) {
     event.m_wheelRotation = 120;
     wheel->GetEventHandler()->ProcessEvent(event);
     BOOST_CHECK_EQUAL(recorder.events, "");
+    frame->Destroy();
+}
+
+// A common mouse has only the vertical scroll: it turns the horizontal
+// wheels too (RotY of the examiner viewer), up increasing the value.
+BOOST_AUTO_TEST_CASE(shouldTurnEveryWheelWithTheVerticalScroll) {
+    BOOST_CHECK_GT(valueAfterScroll(SoWxThumbWheel::Vertical, wxMOUSE_WHEEL_VERTICAL, 1), 0.0f);
+    BOOST_CHECK_LT(valueAfterScroll(SoWxThumbWheel::Vertical, wxMOUSE_WHEEL_VERTICAL, -1), 0.0f);
+    BOOST_CHECK_GT(valueAfterScroll(SoWxThumbWheel::Horizontal, wxMOUSE_WHEEL_VERTICAL, 1), 0.0f);
+    BOOST_CHECK_LT(valueAfterScroll(SoWxThumbWheel::Horizontal, wxMOUSE_WHEEL_VERTICAL, -1), 0.0f);
+}
+
+// The horizontal scroll turns a horizontal wheel, right increasing it, and
+// leaves the vertical wheels alone.
+BOOST_AUTO_TEST_CASE(shouldTurnOnlyHorizontalWheelsWithTheHorizontalScroll) {
+    BOOST_CHECK_GT(valueAfterScroll(SoWxThumbWheel::Horizontal, wxMOUSE_WHEEL_HORIZONTAL, 1), 0.0f);
+    BOOST_CHECK_LT(valueAfterScroll(SoWxThumbWheel::Horizontal, wxMOUSE_WHEEL_HORIZONTAL, -1), 0.0f);
+    BOOST_CHECK_EQUAL(valueAfterScroll(SoWxThumbWheel::Vertical, wxMOUSE_WHEEL_HORIZONTAL, 1), 0.0f);
+}
+
+// The pixmaps of the wheel are opaque gray: any other color would draw
+// the wheel with a wrong color.
+BOOST_AUTO_TEST_CASE(shouldDrawOpaqueGrayPixels) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "thumbwheel");
+    SoWxThumbWheel * wheel = new SoWxThumbWheel(SoWxThumbWheel::Horizontal, frame);
+    wheel->initWheel(PIXMAP_LENGTH, PIXMAP_THICKNESS);
+    BOOST_REQUIRE(wheel->numPixmaps > 0);
+    BOOST_REQUIRE(wheel->pixmaps != NULL);
+    wxImage image = wheel->pixmaps[0]->ConvertToImage();
+    BOOST_REQUIRE(image.IsOk());
+    BOOST_CHECK(!image.HasAlpha());
+    BOOST_CHECK_EQUAL(image.GetWidth(), PIXMAP_LENGTH);
+    BOOST_CHECK_EQUAL(image.GetHeight(), PIXMAP_THICKNESS);
+    const unsigned char * data = image.GetData();
+    int wrong = 0;
+    bool anylight = false;
+    for (int i = 0; i < image.GetWidth() * image.GetHeight(); i++) {
+        const unsigned char * px = data + i * 3;
+        if (px[0] != px[1] || px[1] != px[2]) wrong++;
+        if (px[0] > 128) anylight = true;
+    }
+    BOOST_CHECK_EQUAL(wrong, 0);
+    BOOST_CHECK(anylight);
+    frame->Destroy();
+}
+
+BOOST_AUTO_TEST_CASE(shouldRebuildThePixmapsWhenTheOrientationChanges) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "thumbwheel");
+    SoWxThumbWheel * wheel = new SoWxThumbWheel(SoWxThumbWheel::Horizontal, frame);
+    wheel->initWheel(PIXMAP_LENGTH, PIXMAP_THICKNESS);
+    BOOST_REQUIRE(wheel->pixmaps != NULL);
+    BOOST_CHECK_EQUAL(wheel->pixmaps[0]->GetWidth(), PIXMAP_LENGTH);
+    BOOST_CHECK_EQUAL(wheel->pixmaps[0]->GetHeight(), PIXMAP_THICKNESS);
+    wheel->setOrientation(SoWxThumbWheel::Vertical);
+    BOOST_CHECK(wheel->pixmaps == NULL);
+    wheel->initWheel(PIXMAP_LENGTH, PIXMAP_THICKNESS);
+    BOOST_REQUIRE(wheel->pixmaps != NULL);
+    BOOST_CHECK_EQUAL(wheel->pixmaps[0]->GetWidth(), PIXMAP_THICKNESS);
+    BOOST_CHECK_EQUAL(wheel->pixmaps[0]->GetHeight(), PIXMAP_LENGTH);
     frame->Destroy();
 }
 
