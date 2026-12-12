@@ -1,0 +1,67 @@
+# The "Ubuntu · Python binding" CI job (continuous-integration-workflow.yml,
+# job ubuntu-python) in a clean Ubuntu 24.04 image, the runner of that job:
+# the same packages and the same build, test and wheel steps, so that a
+# failure of the job can be reproduced locally. The main Dockerfile (python
+# target) uses Ubuntu 26.04, whose packages differ.
+#
+#   git submodule update --init --recursive
+#   docker build -t sowx-python-ci -f docker/Dockerfile.python-ci .
+#   docker run --rm -v "$PWD/docker-out:/out" sowx-python-ci   # X11 only
+#   docker run --rm -it sowx-python-ci bash                    # a shell
+#
+# The build fails as the job does if the wheel cannot be built. Running the
+# container runs the tests, the examples and the wheel smoke test on Xvfb
+# (docker/run-tests.sh), logs to /out.
+
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# The packages of the CI job, plus the compiler, Git (pivy interface files)
+# and Mesa software rendering that the runner image already has.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    git \
+    build-essential \
+    cmake \
+    ninja-build \
+    pkg-config \
+    xvfb \
+    xauth \
+    libgl1-mesa-dri \
+    libwxgtk3.2-dev \
+    libcoin-dev \
+    swig \
+    python3-dev \
+    python3-pivy \
+    python3-wxgtk4.0 \
+    python3-pytest \
+    python3-pip \
+    python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY . .
+
+# The Build, Test and Wheel steps of the job: the python_* tests under
+# Xvfb at build time, as in the job; then the wheel, built in a virtual
+# environment that sees the system pivy (needed by CMake) with
+# scikit-build-core from pip (0.7 of Ubuntu 24.04 is older than
+# python/pyproject.toml requires), installed in a virtual environment that
+# uses the system pivy and wxPython (--no-index).
+RUN cmake -S . -B cmake_build_dir -G Ninja -DCMAKE_BUILD_TYPE=Release -DSOWX_BUILD_PYTHON=ON \
+    && cmake --build cmake_build_dir -j"$(nproc)" \
+    && xvfb-run -a ctest --test-dir cmake_build_dir -R python_ --output-on-failure \
+    && python3 -m venv --system-site-packages /opt/build-venv \
+    && /opt/build-venv/bin/python -m pip install "scikit-build-core>=0.10" \
+    && /opt/build-venv/bin/python -m pip wheel --no-build-isolation --no-deps python/ -w wheelhouse \
+    && rm -rf python/build \
+    && python3 -m venv --system-site-packages /opt/sowx-venv \
+    && /opt/sowx-venv/bin/python -m pip install --no-index wheelhouse/*.whl \
+    && (cd /tmp && xvfb-run -a /opt/sowx-venv/bin/python /app/python/tools/wheel_smoke.py)
+
+ENV SOWX_WHEEL_PYTHON=/opt/sowx-venv/bin/python
+
+ENTRYPOINT ["docker/run-tests.sh"]
+CMD ["x11"]

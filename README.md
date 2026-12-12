@@ -285,6 +285,19 @@ docker build -t sowx-python --target python .
 docker run --rm -v "$PWD/docker-out:/out" sowx-python
 ```
 
+The images above use Ubuntu 26.04; the "Ubuntu · Python binding" CI job runs on Ubuntu 24.04,
+whose packages differ. [docker/Dockerfile.python-ci](docker/Dockerfile.python-ci) reproduces
+that job: Ubuntu 24.04, the same packages, and the same build, `python_*` tests (under Xvfb),
+wheel and smoke test steps, all at build time, so the image builds only where the job passes.
+The wheel is built in a virtual environment with scikit-build-core from pip: the Ubuntu 24.04
+package (0.7) is older than `python/pyproject.toml` requires.
+Running the container then runs the tests and examples on X11, as the `python` target:
+
+```sh
+docker build -t sowx-python-ci -f docker/Dockerfile.python-ci .
+docker run --rm -v "$PWD/docker-out:/out" sowx-python-ci
+```
+
 #### Wayland
 
 On Wayland SoWx runs through XWayland unless wxWidgets is built with its EGL OpenGL canvas
