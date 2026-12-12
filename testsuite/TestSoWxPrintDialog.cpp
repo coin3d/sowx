@@ -66,26 +66,14 @@
 #include <vector>
 
 #include "TestHold.h"
+#include "TestWidgets.h"
 
 // SoWx is initialized once, in TestSuiteMain.cpp.
 
 namespace {
 
-    void
-    processEvents(int rounds = 5) {
-        for (int i = 0; i < rounds; i++) {
-            if (wxTheApp) wxTheApp->Yield(true);
-            SoDB::getSensorManager()->processTimerQueue();
-            SoDB::getSensorManager()->processDelayQueue(TRUE);
-            wxMilliSleep(10);
-        }
-    }
-
-    template <class T>
-    T *
-    find(SoWxComponent * c, const char * name) {
-        return dynamic_cast<T *>(wxWindow::FindWindowByName(name, c->getWidget()));
-    }
+    using testwidgets::processEvents;
+    using testwidgets::find;
 
     // a red cube, without camera and without lights
     SoSeparator *

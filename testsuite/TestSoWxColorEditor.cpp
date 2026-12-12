@@ -38,6 +38,7 @@
 
 #include <Inventor/SoDB.h>
 #include <Inventor/fields/SoMFUInt32.h>
+#include <Inventor/fields/SoSFColor.h>
 #include <Inventor/nodes/SoBaseColor.h>
 #include <Inventor/nodes/SoCube.h>
 #include <Inventor/nodes/SoMaterial.h>
@@ -58,12 +59,18 @@
 #include <vector>
 
 #include "TestHold.h"
+#include "TestWidgets.h"
 
 // SoWx is initialized once, in TestSuiteMain.cpp.
 
 BOOST_AUTO_TEST_SUITE(TestSoWxColorEditor)
 
 namespace {
+
+    using testwidgets::moveSlider;
+    using testwidgets::click;
+    using testwidgets::processEvents;
+    using testwidgets::sameColor;
 
     // R, G, B, H, S, V: the sliders in the order of the form
     std::vector<wxSlider *>
@@ -85,23 +92,6 @@ namespace {
         return NULL;
     }
 
-    // what the user does: move the slider
-    void
-    moveSlider(wxSlider * slider, int value) {
-        slider->SetValue(value);
-        wxCommandEvent event(wxEVT_SLIDER, slider->GetId());
-        event.SetEventObject(slider);
-        event.SetInt(value);
-        slider->HandleWindowEvent(event);
-    }
-
-    void
-    click(wxButton * b) {
-        wxCommandEvent event(wxEVT_BUTTON, b->GetId());
-        event.SetEventObject(b);
-        b->HandleWindowEvent(event);
-    }
-
     struct CallbackCount {
         int calls;
         SbColor color;
@@ -113,19 +103,6 @@ namespace {
         CallbackCount * count = static_cast<CallbackCount *>(user);
         ++count->calls;
         count->color = *color;
-    }
-
-    bool
-    sameColor(const SbColor & a, const SbColor & b) {
-        return a.equals(b, 1e-3f);
-    }
-
-    void
-    processEvents() {
-        for (int i = 0; i < 5; i++) {
-            if (wxTheApp) wxTheApp->Yield(true);
-            SoDB::getSensorManager()->processDelayQueue(TRUE);
-        }
     }
 
 } // namespace
@@ -433,6 +410,72 @@ BOOST_AUTO_TEST_CASE(shouldWaitForAcceptAfterAccept) {
     BOOST_CHECK(!accept->IsEnabled());
     delete editor;
     material->unref();
+}
+
+// An element past the first of a multiple-value field, and a single-value
+// field.
+BOOST_AUTO_TEST_CASE(shouldEditElementOfMultipleValueField) {
+    SoMaterial * material = new SoMaterial;
+    material->ref();
+    material->diffuseColor.set1Value(0, SbColor(1, 0, 0));
+    material->diffuseColor.set1Value(1, SbColor(0, 1, 0));
+    SoWxColorEditor * editor = new SoWxColorEditor;
+    editor->attach(&material->diffuseColor, 1, material);
+    BOOST_CHECK(sameColor(editor->getColor(), SbColor(0, 1, 0)));
+    moveSlider(sliders(editor->getWidget())[2], 500);
+    BOOST_CHECK(sameColor(material->diffuseColor[1], SbColor(0, 1, 0.5f)));
+    BOOST_CHECK(sameColor(material->diffuseColor[0], SbColor(1, 0, 0)));
+
+    SoSFColor single;
+    single.setValue(0.5f, 0.5f, 0.5f);
+    editor->attach(&single);
+    BOOST_CHECK(sameColor(editor->getColor(), SbColor(0.5f, 0.5f, 0.5f)));
+    moveSlider(sliders(editor->getWidget())[1], 0);
+    BOOST_CHECK(sameColor(single.getValue(), SbColor(0.5f, 0, 0.5f)));
+    editor->detach();
+    delete editor;
+    material->unref();
+}
+
+// The slider set chooses the rows shown; the choice and the switches show
+// the settings.
+BOOST_AUTO_TEST_CASE(shouldShowTheRowsOfTheSliderSet) {
+    SoWxColorEditor * editor = new SoWxColorEditor;
+    wxWindow * form = editor->getWidget();
+    wxChoice * choice = NULL;
+    wxCheckBox * wysiwyg = NULL;
+    for (wxWindow * child : form->GetChildren()) {
+        if (wxChoice * c = dynamic_cast<wxChoice *>(child)) choice = c;
+        wxCheckBox * check = dynamic_cast<wxCheckBox *>(child);
+        if (check && check->GetLabel() == "WYSIWYG") wysiwyg = check;
+    }
+    BOOST_REQUIRE(choice != NULL);
+    BOOST_REQUIRE(wysiwyg != NULL);
+    std::vector<wxSlider *> list = sliders(form);
+    BOOST_CHECK_EQUAL(editor->getCurrentSliders(), SoWxColorEditor::RGB_V);
+    BOOST_CHECK_EQUAL(choice->GetSelection(), (int) SoWxColorEditor::RGB_V);
+    BOOST_CHECK(list[0]->IsShown());
+    BOOST_CHECK(!list[3]->IsShown());
+    BOOST_CHECK(list[5]->IsShown());
+
+    // the user picks HSV
+    choice->SetSelection((int) SoWxColorEditor::HSV);
+    wxCommandEvent event(wxEVT_CHOICE, choice->GetId());
+    event.SetEventObject(choice);
+    event.SetInt((int) SoWxColorEditor::HSV);
+    choice->HandleWindowEvent(event);
+    BOOST_CHECK_EQUAL(editor->getCurrentSliders(), SoWxColorEditor::HSV);
+    BOOST_CHECK(!list[0]->IsShown());
+    BOOST_CHECK(list[3]->IsShown());
+
+    editor->setCurrentSliders(SoWxColorEditor::NONE);
+    BOOST_CHECK_EQUAL(choice->GetSelection(), (int) SoWxColorEditor::NONE);
+    BOOST_CHECK(!list[5]->IsShown());
+
+    BOOST_CHECK(!editor->isWYSIWYG());
+    testwidgets::toggle(wysiwyg, true);
+    BOOST_CHECK(editor->isWYSIWYG());
+    delete editor;
 }
 
 // The slider set shows only its sliders; H and S keep their value when the

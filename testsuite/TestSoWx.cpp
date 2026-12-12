@@ -33,6 +33,7 @@
 #define BOOST_TEST_NO_LIB 1
 #include <boost/test/unit_test.hpp>
 #include "Inventor/Wx/SoWx.h"
+#include <wx/app.h>
 #include <wx/frame.h>
 #include <wx/version.h>
 #include <sstream>
@@ -84,6 +85,29 @@ BOOST_AUTO_TEST_CASE(shouldReturnTheShellOfAWidget) {
     BOOST_CHECK(SoWx::getShellWidget(frame) == frame);
     BOOST_CHECK(SoWx::getShellWidget(NULL) == NULL);
     frame->Destroy();
+}
+
+BOOST_AUTO_TEST_CASE(shouldReturnTopLevelWidget) {
+    // The test program has no main window: the application gets one
+    // only if the top window is set.
+    wxWindow * previous = SoWx::getTopLevelWidget();
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "top level");
+    wxTheApp->SetTopWindow(frame);
+    BOOST_CHECK(SoWx::getTopLevelWidget() == frame);
+    BOOST_CHECK(SoWx::getShellWidget(frame) == frame);
+    wxTheApp->SetTopWindow(previous);
+    frame->Destroy();
+}
+
+BOOST_AUTO_TEST_CASE(shouldExitMainLoop) {
+    // SoWx::mainLoop() returns when exitMainLoop() is called, so that the
+    // application can still clean up.
+    struct Exit {
+        static void now() { SoWx::exitMainLoop(); }
+    };
+    wxTheApp->CallAfter(&Exit::now);
+    SoWx::mainLoop();
+    BOOST_CHECK(wxTheApp != NULL);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

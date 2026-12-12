@@ -284,6 +284,11 @@ void
 SoWxThumbWheel::mouseWheel(wxMouseEvent & event) {
     if (this->state != SoWxThumbWheel::Idle || event.GetWheelDelta() == 0)
         return;
+    // The horizontal scroll turns only the horizontal wheels; the vertical
+    // scroll (the only one of a common mouse) turns every wheel.
+    if (event.GetWheelAxis() == wxMOUSE_WHEEL_HORIZONTAL &&
+        this->orient != SoWxThumbWheel::Horizontal)
+        return;
 
     // One wheel step turns the wheel as a drag of a few pixels, sent as a
     // complete press / move / release interaction.
@@ -291,7 +296,8 @@ SoWxThumbWheel::mouseWheel(wxMouseEvent & event) {
     if (steps == 0)
         return;
     const int pixelsperstep = 4;
-    int delta = -steps * pixelsperstep;
+    // up (or right) increases the value
+    const int delta = steps * pixelsperstep;
     if (!this->updateWheelSize())
         return;
 

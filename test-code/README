@@ -1,23 +1,30 @@
-The example sources found in the subdirectories of this directory is
-small, self-contained Wx- or SoWx-specific tests.
+The example sources in the subdirectories of this directory are small,
+self-contained wxWidgets or SoWx programs.
 
-Compilation after a correct SoWx-installation on your system is done
-by executing
+They are built with the library when SoWx is configured with
+-DSOWX_BUILD_TESTS=ON; the programs go to <build>/bin. Some of them read
+the scenes in data/: run them from that directory.
 
-        $ sowx-config --build <executable name> <sourcefile.cpp>
+A program can also be built against an installed SoWx, with CMake
+(find_package(SoWx CONFIG REQUIRED) and the SoWx::SoWx target) or with
+pkg-config:
 
-(``sowx-config'' must be in your $PATH).
+        $ c++ program.cpp $(pkg-config --cflags --libs SoWx) -o program
 
 Layout:
   Mentor/      examples from The Inventor Mentor
   Toolmaker/   examples from The Inventor Toolmaker (SceneTumble component)
   samples/     samples from apps/samples of SGI Open Inventor (spaceball)
-  todo/        examples of the SoXt classes SoWx does not implement yet
-               (walk viewer, slider sets, print dialog, clipboard): built
-               only with -DSOWX_BUILD_TODO_EXAMPLES=ON, they do not compile
-               until the classes exist (REVIEW_PLAN.txt C-7..C-12)
-  components/  render area, editors, graph editor, decorations
-  viewers/     examiner, plane and full viewers, trims
+  assertdbg/   crash and assert handling, glshot (a viewer held on screen
+               for a screenshot or a video), teardown-asan (viewers created
+               and destroyed in a loop, for AddressSanitizer)
+  base/        error dialog
+  components/  render area, editors (own window and embedded), material
+               list, graph editor, slider sets, print dialog, clipboard
+               (clipboardsync: between two instances of the program),
+               decorations
+  docexamples/ the self-contained examples of the API documentation
+  viewers/     examiner, plane, walk and full viewers, trims
   widgets/     SoWx widgets (thumbwheel, GL area)
   wxWidgets/   wxWidgets experiments, without or with little SoWx
   data/        scenes read by the examples (run them from this directory)
@@ -27,12 +34,7 @@ Layout:
                SceneBuilder.h, SimpleFrame.h)
 
 The sources are under the 3-clause BSD license, except the ports of the
-SGI Open Inventor examples (Mentor/, Toolmaker/, samples/, todo/), which
-keep their original LGPL 2.1 notice. The SGI sources are taken from
+SGI Open Inventor examples (Mentor/, Toolmaker/, samples/), which keep
+their original LGPL 2.1 notice. The SGI sources are taken from
 https://github.com/aumuell/open-inventor (apps/examples, apps/samples,
 apps/demos/SceneViewer).
-
-
---
-Fabrizio Morciano
-mortene@sim.no

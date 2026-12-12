@@ -35,6 +35,15 @@
 #include "Inventor/Wx/SoWx.h"
 #include "Inventor/Wx/SoWxComponent.h"
 
+#include "Inventor/Wx/SoWxColorEditor.h"
+#include "Inventor/Wx/SoWxMaterialEditor.h"
+#include "Inventor/Wx/SoWxRenderArea.h"
+#include "Inventor/Wx/viewers/SoWxExaminerViewer.h"
+#include "Inventor/Wx/viewers/SoWxPlaneViewer.h"
+#include "Inventor/Wx/viewers/SoWxWalkViewer.h"
+
+#include <string>
+
 #include <wx/frame.h>
 #include <wx/dialog.h>
 #include <wx/panel.h>
@@ -52,6 +61,9 @@ public:
                 const SbBool embed = TRUE)
         : SoWxComponent(parent, name, embed) {
     }
+
+    const char * getDefaultWidgetName() const override { return "MyComponent"; }
+    const char * getDefaultTitle() const override { return "My Component"; }
 
     using SoWxComponent::addVisibilityChangeCallback;
     using SoWxComponent::removeVisibilityChangeCallback;
@@ -195,6 +207,47 @@ BOOST_AUTO_TEST_CASE(shouldFindDialogAsShell) {
     BOOST_CHECK(SoWx::getShellWidget(panel) == dialog);
     BOOST_CHECK(SoWx::getShellWidget(NULL) == NULL);
     dialog->Destroy();
+}
+
+// The window built by the component gets the default title of the
+// component; a window of the application keeps its own.
+BOOST_AUTO_TEST_CASE(shouldTitleTheOwnShell) {
+    MyComponent * component = new MyComponent;
+    component->build();
+    BOOST_CHECK_EQUAL(std::string(component->getTitle()), "My Component");
+    component->setTitle("Changed");
+    BOOST_CHECK_EQUAL(std::string(component->getTitle()), "Changed");
+    BOOST_CHECK_EQUAL(component->getParentWidget()->GetLabel().ToStdString(), "Changed");
+    delete component;
+
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "application");
+    MyComponent * embedded = new MyComponent(frame);
+    embedded->build();
+    BOOST_CHECK_EQUAL(frame->GetTitle().ToStdString(), "application");
+    delete embedded;
+    frame->Destroy();
+}
+
+// The type system knows the components (isOfType() asserted for the
+// classes that were not registered).
+BOOST_AUTO_TEST_CASE(shouldRegisterTheComponentClasses) {
+    const SoType component = SoWxComponent::getClassTypeId();
+    BOOST_CHECK(component != SoType::badType());
+    const SoType types[] = {
+        SoWxGLWidget::getClassTypeId(),
+        SoWxRenderArea::getClassTypeId(),
+        SoWxViewer::getClassTypeId(),
+        SoWxFullViewer::getClassTypeId(),
+        SoWxExaminerViewer::getClassTypeId(),
+        SoWxPlaneViewer::getClassTypeId(),
+        SoWxWalkViewer::getClassTypeId(),
+        SoWxColorEditor::getClassTypeId(),
+        SoWxMaterialEditor::getClassTypeId(),
+    };
+    for (const SoType & type : types) {
+        BOOST_CHECK(type != SoType::badType());
+        BOOST_CHECK(type.isDerivedFrom(component));
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

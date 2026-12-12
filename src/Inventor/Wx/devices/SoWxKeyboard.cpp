@@ -82,9 +82,9 @@ SoWxKeyboard::translateEvent(wxEvent& event) {
     SbBool keypress = key_event->GetEventType() == wxEVT_KEY_DOWN;
     SbBool keyrelease = key_event->GetEventType() == wxEVT_KEY_UP;
 
-    SbBool keyevent = keypress || keyrelease;
-
-    if (keyevent && (PRIVATE(this)->eventmask & (KEY_PRESS | KEY_RELEASE))) {
+    // only the events of the mask
+    if ((keypress && (PRIVATE(this)->eventmask & KEY_PRESS)) ||
+        (keyrelease && (PRIVATE(this)->eventmask & KEY_RELEASE))) {
 
         if (!SoWxKeyboardP::translatetable)
             SoWxKeyboardP::make_translation_table();

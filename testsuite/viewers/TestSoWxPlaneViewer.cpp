@@ -125,10 +125,12 @@ BOOST_AUTO_TEST_CASE(shouldMatchTheViewportToTheGLArea) {
     pump(0.1);
 }
 
-// Every GL area has its own wxGLContext, not sharing display lists with
-// the others: two viewers must not share the Coin GL caches, or the second
-// one draws nothing (10.6.PickFilterTopLevel showed an empty viewer).
-BOOST_AUTO_TEST_CASE(shouldNotShareGLCachesBetweenViewers) {
+// Two viewers drawing the same scene, one embedded in a frame and one in
+// its own window: both must be shown and sized. Every GL area has its own
+// wxGLContext, not sharing display lists with the others, so the two
+// viewers must not share the Coin GL caches either, or the second one
+// draws nothing (10.6.PickFilterTopLevel showed an empty viewer).
+BOOST_AUTO_TEST_CASE(shouldDrawTwoViewersWithTheSameScene) {
     SoCone * cone = new SoCone;
     cone->ref();
     wxFrame * frame = new wxFrame(NULL, wxID_ANY, "two viewers");
@@ -141,6 +143,10 @@ BOOST_AUTO_TEST_CASE(shouldNotShareGLCachesBetweenViewers) {
     frame->Show();
     pump();
 
+    BOOST_CHECK(embedded->getGLWidget()->IsShown());
+    BOOST_CHECK(shelled->getGLWidget()->IsShown());
+    BOOST_CHECK(embedded->getViewportRegion().getWindowSize()[0] > 0);
+    BOOST_CHECK(shelled->getViewportRegion().getWindowSize()[0] > 0);
     BOOST_CHECK_NE(embedded->getGLRenderAction()->getCacheContext(),
                    shelled->getGLRenderAction()->getCacheContext());
 

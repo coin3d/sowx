@@ -16,7 +16,8 @@ concurrency:
 
 env:
   COIN_RELEASE_URL: https://github.com/coin3d/coin/releases/download/CI-builds
-  # The unit tests are built (to catch compile errors) but not run.
+  # The unit tests are built (to catch compile errors) but not run, except
+  # on Linux (Xvfb): ubuntu-build overrides it.
   SOWX_CI_RUN_TESTS: 'OFF'
 
 jobs:
@@ -38,6 +39,7 @@ jobs:
             shared: 'ON'
     env:
       DOWNLOAD_FILE_COIN: coin-latest-Ubuntu2404-gcc14-x64.tar.gz
+      SOWX_CI_RUN_TESTS: 'ON'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -46,7 +48,8 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get -y update
-          sudo apt-get -y install ninja-build freeglut3-dev libwxgtk3.2-dev libboost-dev
+          sudo apt-get -y install ninja-build freeglut3-dev libwxgtk3.2-dev libboost-dev \
+            xvfb xauth libgl1-mesa-dri
           if [ "${{ matrix.backend }}" = "oiv" ]; then
             sudo apt-get -y install inventor-dev libnotify-dev
           fi
@@ -82,7 +85,7 @@ jobs:
           sudo apt-get -y update
           sudo apt-get -y install ninja-build libwxgtk3.2-dev libcoin-dev swig \
             python3-dev python3-pivy python3-wxgtk4.0 python3-pytest python3-pip \
-            python3-venv python3-scikit-build-core xvfb
+            python3-venv xvfb
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSOWX_BUILD_PYTHON=ON
@@ -91,7 +94,12 @@ jobs:
         run: xvfb-run -a ctest --test-dir build -R python_ --output-on-failure
       - name: Wheel
         run: |
-          python3 -m pip wheel --no-build-isolation --no-deps python/ -w wheelhouse
+          # scikit-build-core of Ubuntu 24.04 (0.7) is older than
+          # python/pyproject.toml requires (>= 0.10): it comes from pip, in a
+          # build environment that sees the system pivy (needed by CMake)
+          python3 -m venv --system-site-packages build-venv
+          build-venv/bin/python -m pip install "scikit-build-core>=0.10"
+          build-venv/bin/python -m pip wheel --no-build-isolation --no-deps python/ -w wheelhouse
           python3 -m venv --system-site-packages clean-venv
           # --no-index: pivy and wxPython, required by the wheel, must be
           # found installed (the system packages), not downloaded

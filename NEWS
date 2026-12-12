@@ -1,3 +1,37 @@
+SoWx 0.7.0 (unreleased):
+* new:
+  - tests aligned with SoFl (FLTK): new tests of SoWx, the component,
+    the clipboard, the devices, the keyboard key map, the color editor and
+    the thumbwheel; the two viewers of the same scene (embedded and in its
+    own window) are one test of the GL area suite
+  - testsuite/TestWidgets.h: the helpers of the tests of the components
+    (event loop, find a control, move a slider, type a value, click) shared
+    by the test files
+  - tests: sowx_test_environment() adds the LeakSanitizer suppressions to
+    the environment of every test; on Linux the interactive viewer tests run
+    on their own Xvfb server (xvfb-run, Mesa software rendering), also on a
+    desktop session
+  - CI: the unit tests are run (Xvfb) on the Linux jobs
+  - test-code: assertdbg/glshot, assertdbg/teardown-asan and
+    components/clipboardsync; the README of test-code describes the CMake
+    and pkg-config builds
+  - Docker: build argument UBUNTU_VERSION (26.04 by default, 24.04 too) for
+    all the images; the Python wheel is built with scikit-build-core from
+    pip; run-tests.sh starts Weston 9 (Ubuntu 24.04) as well as 10 and later
+* bugfixes:
+  - SoWxDevice::invokeHandlers() was declared but not defined: a device of
+    the application did not link
+  - SoWxKeyboard: the event mask is honored for each type of event
+    (KEY_PRESS only still translated the key releases)
+  - SoWxThumbWheel: the mouse wheel turns the wheel up (or right) to
+    increase the value, as in SoFl; the horizontal scroll turns only the
+    horizontal wheels
+  - SoWxKeyboardP::make_translation_table() can be called more than once
+* removed:
+  - option SOWX_BUILD_TODO_EXAMPLES, test-code/todo and the macro
+    SOWX_TODO_EXAMPLES: all the classes that the examples waited for are
+    implemented
+
 SoWx 0.6.0 (unreleased):
 * new:
   - Python binding pivy.gui.sowx (option SOWX_BUILD_PYTHON): the SoWx

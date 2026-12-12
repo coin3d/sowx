@@ -41,6 +41,7 @@
 #include <Inventor/nodes/SoCube.h>
 #include <Inventor/nodes/SoMaterial.h>
 #include <Inventor/nodes/SoSeparator.h>
+#include <Inventor/nodes/SoSphere.h>
 
 #include <wx/app.h>
 #include <wx/clipbrd.h>
@@ -269,6 +270,48 @@ BOOST_AUTO_TEST_CASE(shouldConvertInventorData) {
     BOOST_CHECK(paths == NULL);
     delete paths;
     BOOST_CHECK(SoWxClipboard::convertData(NULL, 0) == NULL);
+}
+
+// A destroyed clipboard must leave the wxWidgets clipboard healthy: a
+// new clipboard of the same program can still paste what was on the
+// clipboard of the system.
+BOOST_AUTO_TEST_CASE(shouldSurviveDestroyAndKeepTheSystemText) {
+    if (!haveSystemClipboard()) return;
+    const char scene[] =
+        "#Inventor V2.1 ascii\n\nSphere { radius 2 }\n";
+    setClipboardText(scene);
+    {
+        SoWxClipboard destroyed;   // never used
+    }
+    SoWxClipboard clipboard;
+    Pasted pasted;
+    clipboard.paste(pasteCB, &pasted);
+    BOOST_REQUIRE(pasted.paths != NULL);
+    BOOST_REQUIRE_EQUAL(pasted.paths->getLength(), 1);
+    SoNode * tail = (*pasted.paths)[0]->getTail();
+    BOOST_REQUIRE(tail->isOfType(SoSphere::getClassTypeId()));
+    BOOST_CHECK_EQUAL(static_cast<SoSphere *>(tail)->radius.getValue(), 2.0f);
+}
+
+// A second copy overwrites the first: paste returns only the last data.
+BOOST_AUTO_TEST_CASE(shouldReplaceTheClipboardOnEachCopy) {
+    BOOST_REQUIRE(haveClipboard());
+    SoWxClipboard clipboard;
+    Pasted pasted;
+
+    SoCone * cone = new SoCone;
+    cone->ref();
+    clipboard.copy(cone);
+    SoSeparator * cube = redCube();
+    cube->ref();
+    clipboard.copy(cube);
+
+    clipboard.paste(pasteCB, &pasted);
+    BOOST_REQUIRE(pasted.paths != NULL);
+    BOOST_CHECK_EQUAL(pasted.paths->getLength(), 1);   // the last copy only
+    BOOST_CHECK((*pasted.paths)[0]->getTail()->isOfType(SoSeparator::getClassTypeId()));
+    cone->unref();
+    cube->unref();
 }
 
 BOOST_AUTO_TEST_SUITE_END()

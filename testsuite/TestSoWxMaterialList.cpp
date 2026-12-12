@@ -50,6 +50,7 @@
 #include <wx/weakref.h>
 
 #include "TestHold.h"
+#include "TestWidgets.h"
 
 #include <cstdio>
 #include <string>
@@ -65,6 +66,8 @@ BOOST_AUTO_TEST_SUITE(TestSoWxMaterialList)
 
 namespace {
 
+    using testwidgets::processEvents;
+
     wxChoice *
     palettes(SoWxMaterialList * list) {
         return dynamic_cast<wxChoice *>(
@@ -75,14 +78,6 @@ namespace {
     materials(SoWxMaterialList * list) {
         return dynamic_cast<wxListBox *>(
             wxWindow::FindWindowByName("materials", list->getWidget()));
-    }
-
-    void
-    processEvents() {
-        for (int i = 0; i < 5; i++) {
-            if (wxTheApp) wxTheApp->Yield(true);
-            SoDB::getSensorManager()->processDelayQueue(TRUE);
-        }
     }
 
     // what the user does: click on a material

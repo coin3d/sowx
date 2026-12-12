@@ -32,12 +32,6 @@ include_directories(
         ${wxWidgets_INCLUDE_DIRS}
 )
 
-# With the todo examples the other ones use the missing classes too
-# (Toolmaker/SceneTumble.cpp: SoWxResource).
-if(SO${GUI}_BUILD_TODO_EXAMPLES)
-    add_definitions(-DSOWX_TODO_EXAMPLES)
-endif()
-
 add_subdirectory(base)
 add_subdirectory(assertdbg)
 add_subdirectory(components)
@@ -48,8 +42,3 @@ add_subdirectory(samples)
 add_subdirectory(viewers)
 add_subdirectory(widgets)
 add_subdirectory(wxWidgets)
-
-# Examples of classes not implemented yet (REVIEW_PLAN.txt C-7..C-12).
-if(SO${GUI}_BUILD_TODO_EXAMPLES)
-    add_subdirectory(todo)
-endif()

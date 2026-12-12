@@ -59,8 +59,7 @@ TODO
       submodule (git_info()), which SoWx does not change: to be fixed
       there (git describe --match on the version tags, then the number
       before -g<sha>)
-* [ ] SoWxResource (REVIEW_PLAN.txt C-9): Toolmaker/SceneTumble uses it
-      only with SOWX_BUILD_TODO_EXAMPLES; implement it with wxConfig or
+* [ ] SoWxResource (REVIEW_PLAN.txt C-9): implement it with wxConfig or
       remove the header
 * [ ] SoWxSpacenavDevice does nothing: enable(), disable() and
       translateEvent() are empty (REVIEW_PLAN.txt C-13)

@@ -54,6 +54,7 @@
 #include <wx/weakref.h>
 
 #include "TestHold.h"
+#include "TestWidgets.h"
 
 #include <string>
 
@@ -62,6 +63,8 @@
 BOOST_AUTO_TEST_SUITE(TestSoWxGraphEditor)
 
 namespace {
+
+    using testwidgets::processEvents;
 
     // gives the tests access to the protected parts
     class GraphEditor : public SoWxGraphEditor {
@@ -80,14 +83,6 @@ namespace {
     wxWindow *
     part(SoWxGraphEditor * editor, const char * name) {
         return wxWindow::FindWindowByName(name, editor->getWidget());
-    }
-
-    void
-    processEvents() {
-        for (int i = 0; i < 5; i++) {
-            if (wxTheApp) wxTheApp->Yield(true);
-            SoDB::getSensorManager()->processDelayQueue(TRUE);
-        }
     }
 
     // depth-first search of an item by label
