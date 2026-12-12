@@ -82,6 +82,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-venv \
     python3-scikit-build-core \
     python3-pyproject-metadata \
+    python3-pathspec \
+    python3-packaging \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . .
