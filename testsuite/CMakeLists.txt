@@ -13,6 +13,8 @@ endif()
 # BoostConfig.cmake of Boost when there is one, and it also finds the
 # Boost headers without CMake files (the NuGet package of the Windows CI,
 # Boost older than 1.70), which the NEW behavior would not.
+# Boost is optional: without it the Boost.Test unit tests are skipped and
+# the rest of the project (and the Boost-free tests below) still builds.
 if(POLICY CMP0167)
   cmake_policy(SET CMP0167 OLD)
 endif()
@@ -82,7 +84,10 @@ if(Boost_FOUND)
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
     sowx_test_environment(${TEST_NAME})
 else()
-    message(WARNING "Boost test not available!")
+    message(WARNING "Boost (>= 1.48) headers not found: the Boost.Test unit "
+                    "tests (test_sowx, test_sowx_devices, test_sowx_widgets, "
+                    "test_sowx_viewers) are skipped. Set Boost_INCLUDE_DIR "
+                    "or BOOST_ROOT to build them.")
 endif()
 
 # Interactive viewer checks: they drive the examiner and plane viewers with

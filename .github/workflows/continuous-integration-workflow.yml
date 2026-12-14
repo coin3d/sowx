@@ -142,8 +142,13 @@ jobs:
           curl -fsSL -o wxinclude.7z "$WX_RELEASE_URL/wxWidgets-3.2.2.1-headers.7z"
           7z x wxinclude.7z -o../cmake_download_dir
           # Header-only Boost (the unit tests use header-only Boost.Test).
-          curl -fsSL -o boost.nupkg "$BOOST_NUGET_URL"
-          7z x boost.nupkg -o../cmake_download_dir/boost > /dev/null
+          # Optional: without it the Boost.Test unit tests are skipped.
+          if curl -fsSL -o boost.nupkg "$BOOST_NUGET_URL"; then
+            7z x boost.nupkg -o../cmake_download_dir/boost > /dev/null \
+              || echo "::warning::Boost extraction failed: Boost.Test unit tests skipped."
+          else
+            echo "::warning::Boost download failed: Boost.Test unit tests skipped."
+          fi
       - name: Build and test
         shell: pwsh
         env:

@@ -84,8 +84,9 @@ echo "::endgroup::"
 
 if [[ "${unit_tests}" == "ON" && "${run_tests}" == "ON" ]]; then
   echo "::group::Unit tests"
-  # --no-tests=error: fail if no test was built (e.g. Boost was not found),
-  # instead of reporting success without testing anything.
+  # --no-tests=error: fail if no test was built, instead of reporting
+  # success without testing anything. Without Boost only the Boost.Test
+  # unit tests are skipped: the Boost-free tests still run.
   # --timeout: a test waiting on a dialog must fail, not block the job.
   ctest_args=(--test-dir "${build_dir}" -C Release --output-on-failure --no-tests=error --timeout 300)
   # Log each Boost.Test suite and case, to see where a test stopped.

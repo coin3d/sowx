@@ -44,11 +44,19 @@
 #include "Inventor/Wx/SoWxBasic.h"
 #include "Inventor/Wx/widgets/SoAnyThumbWheel.h"
 
-// The pixmaps of the wheel are private: the tests look at them.
-#define private public
 #include "Inventor/Wx/widgets/SoWxThumbWheel.h"
-#undef private
 #include "Inventor/Wx/widgets/WheelEvents.h"
+
+// The pixmaps of the wheel are private: the tests look at them through
+// this friend (redefining "private" breaks the link with MSVC, which
+// mangles the access level into the symbol names).
+struct SoWxThumbWheelTestAccess {
+    static void initWheel(SoWxThumbWheel * wheel, int diameter, int width) {
+        wheel->initWheel(diameter, width);
+    }
+    static int numPixmaps(const SoWxThumbWheel * wheel) { return wheel->numPixmaps; }
+    static wxBitmap ** pixmaps(const SoWxThumbWheel * wheel) { return wheel->pixmaps; }
+};
 
 namespace {
 
@@ -189,10 +197,10 @@ BOOST_AUTO_TEST_CASE(shouldTurnOnlyHorizontalWheelsWithTheHorizontalScroll) {
 BOOST_AUTO_TEST_CASE(shouldDrawOpaqueGrayPixels) {
     wxFrame * frame = new wxFrame(NULL, wxID_ANY, "thumbwheel");
     SoWxThumbWheel * wheel = new SoWxThumbWheel(SoWxThumbWheel::Horizontal, frame);
-    wheel->initWheel(PIXMAP_LENGTH, PIXMAP_THICKNESS);
-    BOOST_REQUIRE(wheel->numPixmaps > 0);
-    BOOST_REQUIRE(wheel->pixmaps != NULL);
-    wxImage image = wheel->pixmaps[0]->ConvertToImage();
+    SoWxThumbWheelTestAccess::initWheel(wheel, PIXMAP_LENGTH, PIXMAP_THICKNESS);
+    BOOST_REQUIRE(SoWxThumbWheelTestAccess::numPixmaps(wheel) > 0);
+    BOOST_REQUIRE(SoWxThumbWheelTestAccess::pixmaps(wheel) != NULL);
+    wxImage image = SoWxThumbWheelTestAccess::pixmaps(wheel)[0]->ConvertToImage();
     BOOST_REQUIRE(image.IsOk());
     BOOST_CHECK(!image.HasAlpha());
     BOOST_CHECK_EQUAL(image.GetWidth(), PIXMAP_LENGTH);
@@ -213,16 +221,16 @@ BOOST_AUTO_TEST_CASE(shouldDrawOpaqueGrayPixels) {
 BOOST_AUTO_TEST_CASE(shouldRebuildThePixmapsWhenTheOrientationChanges) {
     wxFrame * frame = new wxFrame(NULL, wxID_ANY, "thumbwheel");
     SoWxThumbWheel * wheel = new SoWxThumbWheel(SoWxThumbWheel::Horizontal, frame);
-    wheel->initWheel(PIXMAP_LENGTH, PIXMAP_THICKNESS);
-    BOOST_REQUIRE(wheel->pixmaps != NULL);
-    BOOST_CHECK_EQUAL(wheel->pixmaps[0]->GetWidth(), PIXMAP_LENGTH);
-    BOOST_CHECK_EQUAL(wheel->pixmaps[0]->GetHeight(), PIXMAP_THICKNESS);
+    SoWxThumbWheelTestAccess::initWheel(wheel, PIXMAP_LENGTH, PIXMAP_THICKNESS);
+    BOOST_REQUIRE(SoWxThumbWheelTestAccess::pixmaps(wheel) != NULL);
+    BOOST_CHECK_EQUAL(SoWxThumbWheelTestAccess::pixmaps(wheel)[0]->GetWidth(), PIXMAP_LENGTH);
+    BOOST_CHECK_EQUAL(SoWxThumbWheelTestAccess::pixmaps(wheel)[0]->GetHeight(), PIXMAP_THICKNESS);
     wheel->setOrientation(SoWxThumbWheel::Vertical);
-    BOOST_CHECK(wheel->pixmaps == NULL);
-    wheel->initWheel(PIXMAP_LENGTH, PIXMAP_THICKNESS);
-    BOOST_REQUIRE(wheel->pixmaps != NULL);
-    BOOST_CHECK_EQUAL(wheel->pixmaps[0]->GetWidth(), PIXMAP_THICKNESS);
-    BOOST_CHECK_EQUAL(wheel->pixmaps[0]->GetHeight(), PIXMAP_LENGTH);
+    BOOST_CHECK(SoWxThumbWheelTestAccess::pixmaps(wheel) == NULL);
+    SoWxThumbWheelTestAccess::initWheel(wheel, PIXMAP_LENGTH, PIXMAP_THICKNESS);
+    BOOST_REQUIRE(SoWxThumbWheelTestAccess::pixmaps(wheel) != NULL);
+    BOOST_CHECK_EQUAL(SoWxThumbWheelTestAccess::pixmaps(wheel)[0]->GetWidth(), PIXMAP_THICKNESS);
+    BOOST_CHECK_EQUAL(SoWxThumbWheelTestAccess::pixmaps(wheel)[0]->GetHeight(), PIXMAP_LENGTH);
     frame->Destroy();
 }
 
