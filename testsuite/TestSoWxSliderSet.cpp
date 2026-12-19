@@ -62,43 +62,18 @@
 #include <string>
 
 #include "TestHold.h"
+#include "TestWidgets.h"
 
 // SoWx is initialized once, in TestSuiteMain.cpp.
 
 namespace {
 
-    void
-    processEvents() {
-        for (int i = 0; i < 5; i++) {
-            if (wxTheApp) wxTheApp->Yield(true);
-            SoDB::getSensorManager()->processDelayQueue(TRUE);
-        }
-    }
-
-    template <class T>
-    T *
-    find(SoWxComponent * set, const std::string & name) {
-        return dynamic_cast<T *>(wxWindow::FindWindowByName(name, set->getWidget()));
-    }
+    using testwidgets::processEvents;
+    using testwidgets::find;
+    using testwidgets::moveSlider;
+    using testwidgets::typeValue;
 
     // what the user does: move the slider, type a value
-    void
-    moveSlider(wxSlider * slider, int value) {
-        slider->SetValue(value);
-        wxCommandEvent event(wxEVT_SLIDER, slider->GetId());
-        event.SetEventObject(slider);
-        event.SetInt(value);
-        slider->HandleWindowEvent(event);
-    }
-
-    void
-    typeValue(wxSpinCtrlDouble * spin, double value) {
-        spin->SetValue(value);
-        wxSpinDoubleEvent event(wxEVT_SPINCTRLDOUBLE, spin->GetId(), value);
-        event.SetEventObject(spin);
-        spin->HandleWindowEvent(event);
-    }
-
     struct SliderCalls {
         int calls;
         std::string title;

@@ -62,7 +62,8 @@ Cookbook Procedure
     16.3) look for it in the current directory: run them from
     test-code/data.
 
-  5) Docker (optional): build and test in a clean Ubuntu 26.04 image,
+  5) Docker (optional): build and test in a clean Ubuntu image (26.04, or 24.04 with
+     --build-arg UBUNTU_VERSION=24.04),
      with wxWidgets and Coin built from source with EGL; the tests run on
      Wayland (Weston) and X11 (Xvfb). See README.md, section Docker.
 

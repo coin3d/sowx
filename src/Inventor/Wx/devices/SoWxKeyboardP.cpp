@@ -189,7 +189,8 @@ struct SoWxKeyboardP::key1map SoWxKeyboardP::wxToSoMapping[] = {
 void
 SoWxKeyboardP::make_translation_table(void)
 {
-    assert(SoWxKeyboardP::translatetable == NULL);
+    // Built once: the keyboards and the tests ask for it when needed.
+    if (SoWxKeyboardP::translatetable) return;
     SoWxKeyboardP::translatetable = new SbDict;
 
     int i = 0;

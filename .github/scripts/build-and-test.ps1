@@ -7,7 +7,8 @@
 # Environment variables:
 #   SOWX_CI_COIN_DIR     Coin install prefix (required)
 #   SOWX_CI_WX_ROOT      wxWidgets root directory (required)
-#   SOWX_CI_BOOST_INCLUDE  Boost headers directory (required for unit tests)
+#   SOWX_CI_BOOST_INCLUDE  Boost headers directory (optional: without it the
+#                        Boost.Test unit tests are skipped)
 #   SOWX_CI_BUILD_DIR    build directory           (default: cmake_build_dir)
 #   SOWX_CI_INSTALL_DIR  install directory         (default: cmake_install_dir)
 #   SOWX_CI_SMOKE_DIR    smoke test build directory (default: installed-package-smoke)
@@ -57,9 +58,13 @@ $configureArguments = @(
     "-DSOWX_BUILD_SHARED_LIBS=$SharedLibs",
     "-DSOWX_BUILD_UNIT_TESTS=$unitTests"
 )
-if ($unitTests -eq "ON") {
-    $boostInclude = Get-RequiredEnv "SOWX_CI_BOOST_INCLUDE"
-    $configureArguments += "-DBoost_INCLUDE_DIR=$boostInclude"
+if ($unitTests -eq "ON" -and $env:SOWX_CI_BOOST_INCLUDE) {
+    $boostInclude = [System.IO.Path]::GetFullPath($env:SOWX_CI_BOOST_INCLUDE)
+    if (Test-Path $boostInclude) {
+        $configureArguments += "-DBoost_INCLUDE_DIR=$boostInclude"
+    } else {
+        Write-Host "::warning::Boost headers not found in ${boostInclude}: Boost.Test unit tests skipped."
+    }
 }
 
 Write-Host "::group::Configure"

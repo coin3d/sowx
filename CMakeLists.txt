@@ -36,7 +36,7 @@ function(report_prepare)
 endfunction(report_prepare)
 
 set(SO${GUI}_MAJOR_VERSION 0)
-set(SO${GUI}_MINOR_VERSION 6)
+set(SO${GUI}_MINOR_VERSION 7)
 set(SO${GUI}_MICRO_VERSION 0)
 set(SO${GUI}_BETA_VERSION)
 set(SO${GUI}_VERSION ${SO${GUI}_MAJOR_VERSION}.${SO${GUI}_MINOR_VERSION}.${SO${GUI}_MICRO_VERSION}${SO${GUI}_BETA_VERSION})
@@ -109,7 +109,6 @@ option(SO${GUI}_BUILD_AWESOME_DOCUMENTATION "Build and install API documentation
 option(SO${GUI}_BUILD_TESTS "Build small test programs." OFF)
 option(SO${GUI}_BUILD_UNIT_TESTS "Build unit test." OFF)
 option(SO${GUI}_BUILD_PYTHON "Build the Python binding pivy.gui.sowx (requires SWIG, pivy and wxPython)." OFF)
-option(SO${GUI}_BUILD_TODO_EXAMPLES "Build the test-code examples of the SoXt classes not implemented yet (test-code/todo: they do not compile until the classes exist)." OFF)
 option(SO${GUI}_SANITIZE_ADDRESS "Add sanitize address options." OFF)
 option(SO${GUI}_USE_OIV "Use Open Inventor implementation." OFF)
 # EGL: the OpenGL canvas of wxWidgets made with EGL instead of GLX, needed

@@ -103,7 +103,15 @@ wayland_screenshot() {
 run_wayland() {
     local socket=wayland-1
     mkdir -p "${out_root}/wayland"
-    weston --backend=headless --renderer=pixman --width=1280 --height=1024 \
+    # Weston 10 and later: --backend=headless --renderer=pixman; Weston 9
+    # (Ubuntu 24.04): headless-backend.so --use-pixman.
+    local backend_args=(--backend=headless --renderer=pixman)
+    local weston_major
+    weston_major="$(weston --version 2> /dev/null | sed -n 's/^weston \([0-9]*\)\..*/\1/p')"
+    if [ "${weston_major:-10}" -lt 10 ]; then
+        backend_args=(--backend=headless-backend.so --use-pixman)
+    fi
+    weston "${backend_args[@]}" --width=1280 --height=1024 \
            --socket="${socket}" --idle-time=0 --debug \
            > "${out_root}/wayland/weston.log" 2>&1 &
     local weston_pid=$!

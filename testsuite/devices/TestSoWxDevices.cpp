@@ -37,11 +37,14 @@
 
 #include "config.h" // HAVE_SOMOUSEBUTTONEVENT_BUTTON5
 
+#include <Inventor/Wx/devices/SoWxDevice.h>
 #include <Inventor/Wx/devices/SoWxKeyboard.h>
 #include <Inventor/Wx/devices/SoWxMouse.h>
 #include <Inventor/events/SoKeyboardEvent.h>
 #include <Inventor/events/SoMouseButtonEvent.h>
 #include <Inventor/events/SoLocation2Event.h>
+
+#include <vector>
 
 #include <wx/event.h>
 #include <wx/frame.h>
@@ -169,6 +172,14 @@ asButton(const SoEvent * ev) {
     return static_cast<const SoMouseButtonEvent *>(ev);
 }
 
+BOOST_AUTO_TEST_CASE(shouldHonourTheKeyboardEventMask) {
+    SoWxKeyboard pressonly(SoWxKeyboard::KEY_PRESS);
+    wxKeyEvent down = makeKeyEvent(wxEVT_KEY_DOWN, 'A');
+    wxKeyEvent up = makeKeyEvent(wxEVT_KEY_UP, 'A');
+    BOOST_CHECK(pressonly.translateEvent(down) != NULL);
+    BOOST_CHECK(pressonly.translateEvent(up) == NULL);
+}
+
 BOOST_AUTO_TEST_CASE(shouldTranslateMouseButtons) {
     SoWxMouse mouse;
     mouse.setWindowSize(SbVec2s(100, 100));
@@ -235,5 +246,55 @@ BOOST_AUTO_TEST_CASE(shouldTranslateOnlyVerticalWheel) {
     BOOST_CHECK(mouse.translateEvent(horizontal) == NULL);
 }
 #endif // HAVE_SOMOUSEBUTTONEVENT_BUTTON5
+
+// A device made by the application dispatches the events to the handlers
+// registered with addEventHandler() through invokeHandlers().
+namespace {
+    class MyDevice : public SoWxDevice {
+    public:
+        void enable(wxWindow * w, SoWxEventHandler * h, void * c) override {
+            this->addEventHandler(w, h, c);
+        }
+        void disable(wxWindow * w, SoWxEventHandler * h, void * c) override {
+            this->removeEventHandler(w, h, c);
+        }
+        const SoEvent * translateEvent(wxEvent &) override { return NULL; }
+        void dispatch(wxEvent & event) { this->invokeHandlers(event); }
+    };
+
+    std::vector<int> received;
+    wxWindow * receivedWindow = NULL;
+
+    void
+    handler(wxWindow * w, void * closure, wxEvent & event, bool *)
+    {
+        received.push_back(static_cast<int>(event.GetEventType() == wxEVT_KEY_DOWN) +
+                           *static_cast<int *>(closure));
+        receivedWindow = w;
+    }
+}
+
+BOOST_AUTO_TEST_CASE(shouldInvokeTheRegisteredHandlers) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "device");
+    MyDevice device;
+    int first = 0, second = 1000;
+    device.enable(frame, handler, &first);
+    device.enable(frame, handler, &second);
+    wxKeyEvent down = makeKeyEvent(wxEVT_KEY_DOWN, 'A');
+    device.dispatch(down);
+    BOOST_REQUIRE_EQUAL(received.size(), 2u);
+    BOOST_CHECK_EQUAL(received[0], 1);
+    BOOST_CHECK_EQUAL(received[1], 1001);
+    BOOST_CHECK(receivedWindow == frame);
+
+    device.disable(frame, handler, &second);
+    received.clear();
+    wxKeyEvent up = makeKeyEvent(wxEVT_KEY_UP, 'A');
+    device.dispatch(up);
+    BOOST_REQUIRE_EQUAL(received.size(), 1u);
+    BOOST_CHECK_EQUAL(received[0], 0);
+    device.disable(frame, handler, &first);
+    frame->Destroy();
+}
 
 BOOST_AUTO_TEST_SUITE_END()

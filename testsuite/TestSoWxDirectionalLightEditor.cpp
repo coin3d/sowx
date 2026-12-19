@@ -51,6 +51,7 @@
 #include <wx/utils.h>
 
 #include "TestHold.h"
+#include "TestWidgets.h"
 
 #include <string>
 #include <vector>
@@ -60,6 +61,9 @@
 BOOST_AUTO_TEST_SUITE(TestSoWxDirectionalLightEditor)
 
 namespace {
+
+    using testwidgets::processEvents;
+    using testwidgets::sameColor;
 
     // gives the tests access to the protected parts
     class LightEditor : public SoWxDirectionalLightEditor {
@@ -110,20 +114,6 @@ namespace {
         count->intensity = light->intensity.getValue();
     }
 
-    void
-    processSensors() {
-        for (int i = 0; i < 5; i++) {
-            if (wxTheApp) wxTheApp->Yield(true);
-            SoDB::getSensorManager()->processTimerQueue();
-            SoDB::getSensorManager()->processDelayQueue(TRUE);
-        }
-    }
-
-    bool
-    sameColor(const SbColor & a, const SbColor & b) {
-        return a.equals(b, 1e-6f);
-    }
-
 } // namespace
 // The editor was a stub: getLight() must give the default light and the
 // widget must exist.
@@ -154,7 +144,7 @@ BOOST_AUTO_TEST_CASE(shouldFitPreviewViewportToCanvas) {
     // the first expose comes from the window system: wait for it (2 s at
     // most)
     for (int i = 0; i < 80; i++) {
-        processSensors();
+        processEvents();
         const SbVec2s viewport = preview->getViewportRegion().getWindowSize();
         if (viewport[0] != 400 && i > 4) break;
         wxMilliSleep(25);
@@ -176,7 +166,7 @@ BOOST_AUTO_TEST_CASE(shouldChangeColorFromColorEditor) {
     LightEditor * editor = new LightEditor;
     editor->attach(scene.path);
     editor->show();
-    processSensors();
+    processEvents();
     CallbackCount count;
     editor->addLightChangedCallback(lightChangedCB, &count);
 
@@ -189,7 +179,7 @@ BOOST_AUTO_TEST_CASE(shouldChangeColorFromColorEditor) {
     wxCommandEvent click(wxEVT_BUTTON, colorButton->GetId());
     click.SetEventObject(colorButton);
     colorButton->HandleWindowEvent(click);
-    processSensors();
+    processEvents();
 
     // the window of the color editor and its sliders (R, G, B, H, S, V)
     wxWindow * shell = NULL;
@@ -215,14 +205,14 @@ BOOST_AUTO_TEST_CASE(shouldChangeColorFromColorEditor) {
     move.SetEventObject(sliders[0]);
     move.SetInt(200);
     sliders[0]->HandleWindowEvent(move);
-    processSensors();
+    processEvents();
 
     BOOST_CHECK(sameColor(scene.light->color.getValue(), SbColor(0.2f, 0.5f, 0.25f)));
     BOOST_CHECK(sameColor(editor->getLight().color.getValue(), SbColor(0.2f, 0.5f, 0.25f)));
     BOOST_CHECK(count.calls >= 1);
     holdForInspection();
     delete editor;
-    processSensors();
+    processEvents();
 }
 
 BOOST_AUTO_TEST_CASE(shouldCopyAttachedLight) {
@@ -239,6 +229,20 @@ BOOST_AUTO_TEST_CASE(shouldCopyAttachedLight) {
     editor->detach();
     BOOST_CHECK(!editor->isAttached());
     delete editor;
+}
+
+// An editor deleted while it is attached lets go of the light: no
+// reference left, and the light does not notify a deleted sensor.
+BOOST_AUTO_TEST_CASE(shouldReleaseTheAttachedLightWhenDeleted) {
+    Scene scene;
+    const int refs = scene.light->getRefCount();
+    LightEditor * editor = new LightEditor;
+    editor->attach(scene.path);
+    BOOST_CHECK_GT(scene.light->getRefCount(), refs);
+    delete editor;
+    BOOST_CHECK_EQUAL(scene.light->getRefCount(), refs);
+    scene.light->intensity = 0.1f;   // nobody listens anymore
+    processEvents();
 }
 
 BOOST_AUTO_TEST_CASE(shouldSetLightAndInvokeCallbacks) {
@@ -301,7 +305,7 @@ BOOST_AUTO_TEST_CASE(shouldChangeDirectionFromDragger) {
         static_cast<SoDirectionalLightDragger *>(editor->manip()->getDragger());
     // the default direction (0,0,-1) turned to (0,-1,0)
     dragger->rotation.setValue(SbRotation(SbVec3f(0, 0, -1), SbVec3f(0, -1, 0)));
-    processSensors();
+    processEvents();
 
     BOOST_CHECK(scene.light->direction.getValue().equals(SbVec3f(0, -1, 0), 1e-4f));
     BOOST_CHECK(count.calls >= 1);
@@ -315,7 +319,7 @@ BOOST_AUTO_TEST_CASE(shouldFollowExternalChangesWhenVisible) {
     LightEditor * editor = new LightEditor;
     editor->attach(scene.path);
     editor->show();
-    processSensors();
+    processEvents();
     if (!editor->isVisible()) {
         BOOST_TEST_MESSAGE("editor not shown on screen: test skipped");
         delete editor;
@@ -323,14 +327,14 @@ BOOST_AUTO_TEST_CASE(shouldFollowExternalChangesWhenVisible) {
     }
 
     scene.light->intensity = 0.4f;
-    processSensors();
+    processEvents();
     BOOST_CHECK_CLOSE(editor->getLight().intensity.getValue(), 0.4f, 1e-4);
     BOOST_CHECK_EQUAL(editor->slider()->GetValue(), 40);
 
     // detached: no more updates
     editor->detach();
     scene.light->intensity = 0.9f;
-    processSensors();
+    processEvents();
     BOOST_CHECK_CLOSE(editor->getLight().intensity.getValue(), 0.4f, 1e-4);
 
     editor->hide();
@@ -350,14 +354,14 @@ BOOST_AUTO_TEST_CASE(shouldSurviveEmbeddedDelete) {
     BOOST_CHECK(editor->getWidget()->GetParent() == panel);
     editor->attach(scene.path);
     frame->Show();
-    processSensors();
+    processEvents();
 
     wxSlider * slider = editor->slider();
     BOOST_REQUIRE(slider != NULL);
     wxWeakRef<wxSlider> sliderAlive(slider);
 
     delete editor;
-    processSensors();
+    processEvents();
 
     // the form and its children belong to the panel: they survive
     BOOST_REQUIRE(sliderAlive);
@@ -367,12 +371,12 @@ BOOST_AUTO_TEST_CASE(shouldSurviveEmbeddedDelete) {
     event.SetEventObject(sliderAlive.get());
     event.SetInt(value);
     sliderAlive->HandleWindowEvent(event);
-    processSensors();
+    processEvents();
     // the handler is gone: the event is skipped, the light is unchanged
     BOOST_CHECK_CLOSE(scene.light->intensity.getValue(), 0.75f, 1e-4);
 
     frame->Destroy();
-    processSensors();
+    processEvents();
 }
 
 // Regression (C-19): the user closes the window of the color editor; the
@@ -383,7 +387,7 @@ BOOST_AUTO_TEST_CASE(shouldReopenColorEditorAfterWindowClosed) {
     LightEditor * editor = new LightEditor;
     editor->attach(scene.path);
     editor->show();
-    processSensors();
+    processEvents();
 
     wxButton * colorButton = NULL;
     for (wxWindow * child : editor->getWidget()->GetChildren()) {
@@ -395,7 +399,7 @@ BOOST_AUTO_TEST_CASE(shouldReopenColorEditorAfterWindowClosed) {
     click.SetEventObject(colorButton);
 
     colorButton->HandleWindowEvent(click);
-    processSensors();
+    processEvents();
     wxWeakRef<wxWindow> firstShell;
     for (wxWindow * top : wxTopLevelWindows) {
         wxTopLevelWindow * tlw = dynamic_cast<wxTopLevelWindow *>(top);
@@ -406,12 +410,12 @@ BOOST_AUTO_TEST_CASE(shouldReopenColorEditorAfterWindowClosed) {
 
     // the user closes the window of the color editor
     firstShell->Close(true);
-    processSensors();
+    processEvents();
     BOOST_REQUIRE(!firstShell);
 
     // the next click rebuilds the editor: a new visible window
     colorButton->HandleWindowEvent(click);
-    processSensors();
+    processEvents();
     wxWindow * secondShell = NULL;
     for (wxWindow * top : wxTopLevelWindows) {
         wxTopLevelWindow * tlw = dynamic_cast<wxTopLevelWindow *>(top);
@@ -421,7 +425,7 @@ BOOST_AUTO_TEST_CASE(shouldReopenColorEditorAfterWindowClosed) {
     BOOST_CHECK(secondShell->IsShown());
 
     delete editor;
-    processSensors();
+    processEvents();
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -76,6 +76,9 @@ public:
     void mouseCaptureLost(wxMouseCaptureLostEvent& );
 
 private:
+    // Test hook: the testsuite inspects the pixmaps of the wheel.
+    friend struct SoWxThumbWheelTestAccess;
+
     void constructor(Orientation);
     void sendEvent(long id,
                    const std::string& event_id);

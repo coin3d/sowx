@@ -30,8 +30,8 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
-#ifndef SOWX_SCENE_BUILDER_H
-#define SOWX_SCENE_BUILDER_H
+#ifndef SOX_SCENE_BUILDER_H
+#define SOX_SCENE_BUILDER_H
 
 #include <utility>
 #include <Inventor/nodes/SoCone.h>
@@ -55,4 +55,4 @@ inline std::pair<SoCamera*,SoSeparator*> buildCameraAndCone()
     root->unrefNoDelete();
     return (std::make_pair(myCamera,root));
 }
-#endif //SOWX_SCENE_BUILDER_H
+#endif //SOX_SCENE_BUILDER_H

@@ -34,6 +34,8 @@
 #include <boost/test/unit_test.hpp>
 #include "Inventor/Wx/devices/SoWxKeyboardP.h"
 
+#include <wx/defs.h>
+
 BOOST_AUTO_TEST_SUITE(TestSoWxKeyboardP)
 
 // SbDictKeyType is a Coin typedef: SGI Open Inventor uses unsigned long keys.
@@ -52,6 +54,34 @@ BOOST_AUTO_TEST_CASE(keyMapTest) {
     SoWxKeyboardP::translatetable->applyToAll(myData);
     BOOST_CHECK(counter>0);
 
+}
+
+// The table maps wxWidgets key codes (not modifier flags).
+BOOST_AUTO_TEST_CASE(keyMapLookup) {
+    SoWxKeyboardP::make_translation_table();
+    struct { int code; SoKeyboardEvent::Key key; char printable; } keys[] = {
+        { WXK_F1, SoKeyboardEvent::F1, 0 },
+        { WXK_F12, SoKeyboardEvent::F12, 0 },
+        { WXK_SHIFT, SoKeyboardEvent::LEFT_SHIFT, 0 },
+        { WXK_CONTROL, SoKeyboardEvent::LEFT_CONTROL, 0 },
+        { 'A', SoKeyboardEvent::A, 'a' },
+        { 'Z', SoKeyboardEvent::Z, 'z' },
+        { '9', SoKeyboardEvent::NUMBER_9, '9' },
+        { WXK_NUMPAD7, SoKeyboardEvent::PAD_7, '7' },
+        { WXK_ESCAPE, SoKeyboardEvent::ESCAPE, 0 },
+    };
+    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
+        void * found = NULL;
+        BOOST_REQUIRE_MESSAGE(SoWxKeyboardP::translatetable->find(keys[i].code, found),
+                              "key code " << keys[i].code << " not in the table");
+        const SoWxKeyboardP::key1map * map = static_cast<const SoWxKeyboardP::key1map *>(found);
+        BOOST_CHECK(map->to == keys[i].key);
+        BOOST_CHECK_EQUAL(map->printable, keys[i].printable);
+    }
+
+    // not a key code
+    void * found = NULL;
+    BOOST_CHECK(!SoWxKeyboardP::translatetable->find(0x12345, found));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
