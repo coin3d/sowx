@@ -6,6 +6,11 @@
 #
 # Usage: cmake -DSOURCE_DIR=<repository> -P CheckDocExamples.cmake
 
+# A script run with -P has no policies set: CMake 3.x then keeps the OLD
+# behaviour of CMP0007, where the list commands drop the empty elements
+# (the blank lines of the examples).
+cmake_minimum_required(VERSION 3.10)
+
 if(NOT SOURCE_DIR)
   message(FATAL_ERROR "Usage: cmake -DSOURCE_DIR=<repository> -P CheckDocExamples.cmake")
 endif()
