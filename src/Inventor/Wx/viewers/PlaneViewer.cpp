@@ -124,6 +124,9 @@ SoWxPlaneViewer::setCamera( SoCamera* camera) {
 }
 
 
+#ifndef DOXYGEN_SKIP_THIS
+// The private implementation (not in the documentation).
+
 SoWxPlaneViewerP::SoWxPlaneViewerP(SoWxPlaneViewer *v)
         : SoGuiPlaneViewerP(v){
     this->buttons.x = this->buttons.y = this->buttons.z = NULL;
@@ -163,6 +166,8 @@ void SoWxPlaneViewerP::zClicked(wxEvent &) {
 void SoWxPlaneViewerP::cameraToggleClicked(wxEvent &) {
     PUBLIC(this)->toggleCameraType();
 }
+
+#endif // DOXYGEN_SKIP_THIS
 
 #undef PUBLIC
 #undef PRIVATE

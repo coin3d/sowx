@@ -35,8 +35,11 @@
 // is the number of failures. Needs an OpenGL capable display (Xvfb in the
 // CI on Linux). Uses only the public API: no Boost.
 //
-// Usage: test_sowx_interactive examiner|plane|examiner-shell
+// Usage: test_sowx_interactive examiner|plane|examiner-shell|popup
 //   examiner-shell: viewer built without parent, in its own window.
+//   popup: the native (modal) popup menu of an embedded examiner viewer,
+//          closed with an Escape key of wxUIActionSimulator (exit code 77,
+//          skipped, without it).
 
 #include <Inventor/Wx/SoWx.h>
 #include <Inventor/Wx/viewers/SoWxExaminerViewer.h>
@@ -52,6 +55,10 @@
 #include <wx/timer.h>
 #include <wx/toplevel.h>
 #include <wx/utils.h>
+#if wxUSE_UIACTIONSIMULATOR
+#include <wx/menu.h>
+#include <wx/uiaction.h>
+#endif
 
 #include <chrono>
 #include <cmath>
@@ -182,7 +189,88 @@ bool viewportMatches(wxWindow * gl) {
            std::abs(vp[1] - std::lround(gl->GetClientSize().GetHeight() * s)) <= 1;
 }
 
+#if wxUSE_UIACTIONSIMULATOR
+// Opens the popup menu with a right click in the GL area, activates the
+// item titled wanted while the menu is open, then closes the menu with
+// Escape (sent again every 300 ms until it closes). Returns when the modal
+// menu returned; opened tells whether it was opened.
+void choosePopupItem(int cx, int cy, const char * wanted, bool & opened, bool & selected) {
+    wxWindow * gl = viewer->getGLWidget();
+    opened = false;
+    selected = false;
+    bool closed = false;
+    wxTimer escape;
+    escape.Bind(wxEVT_TIMER, [&closed](wxTimerEvent &) {
+        if (!closed) wxUIActionSimulator().Char(WXK_ESCAPE);
+    });
+    auto onOpen = [&](wxMenuEvent & event) {
+        event.Skip();
+        if (opened) return;
+        opened = true;
+        wxMenu * menu = event.GetMenu();
+        wxTheApp->CallAfter([&, menu]() {
+            const int id = menu ? menu->FindItem(wanted) : wxNOT_FOUND;
+            wxMenu * sub = NULL;
+            if (id != wxNOT_FOUND && menu->FindItem(id, &sub) && sub) {
+                wxCommandEvent cmd(wxEVT_MENU, id);
+                cmd.SetEventObject(sub);
+                sub->ProcessEvent(cmd);
+                selected = true;
+            }
+            escape.Start(300);
+        });
+    };
+    auto onClose = [&](wxMenuEvent & event) {
+        event.Skip();
+        closed = true;
+        escape.Stop();
+    };
+    gl->Bind(wxEVT_MENU_OPEN, onOpen);
+    gl->Bind(wxEVT_MENU_CLOSE, onClose);
+    // PopupMenu() is modal: mouse() returns when the menu is closed
+    mouse(gl, wxEVT_RIGHT_DOWN, cx, cy, 3);
+    closed = true;
+    escape.Stop();
+    mouse(gl, wxEVT_RIGHT_UP, cx, cy, 3);
+    gl->Unbind(wxEVT_MENU_OPEN, onOpen);
+    gl->Unbind(wxEVT_MENU_CLOSE, onClose);
+    pump(0.2);
+}
+
+// The popup menu: its items change the buffering, which rebuilds the GL
+// area while the menu runs its modal loop on it.
+void runPopup() {
+    wxWindow * gl = viewer->getGLWidget();
+    const int cx = gl->GetClientSize().GetWidth() / 2;
+    const int cy = gl->GetClientSize().GetHeight() / 2;
+    std::printf("--- popup menu, GL %dx%d\n",
+                gl->GetClientSize().GetWidth(), gl->GetClientSize().GetHeight());
+    viewer->setViewing(TRUE);
+
+    bool opened = false, selected = false;
+    choosePopupItem(cx, cy, "single", opened, selected);
+    check(opened, "popup opens on right click");
+    check(selected, "popup item single found");
+    check(viewer->getBufferingType() == SoWxViewer::BUFFER_SINGLE && !viewer->isDoubleBuffer(),
+          "popup item single sets BUFFER_SINGLE");
+    check(viewer->getGLWidget() != gl && viewer->getGLWidget()->IsShown() && !gl->IsShown(),
+          "the GL area is rebuilt, the old one hidden");
+
+    choosePopupItem(cx, cy, "double", opened, selected);
+    check(opened && selected, "popup opens again on the new GL area");
+    check(viewer->getBufferingType() == SoWxViewer::BUFFER_DOUBLE && viewer->isDoubleBuffer(),
+          "popup item double sets BUFFER_DOUBLE");
+    check(viewer->getGLWidget() == gl, "the original GL area is reused");
+    check(true, "popup closed by Escape");
+
+    SoWx::exitMainLoop();
+}
+#endif
+
 void run() {
+#if wxUSE_UIACTIONSIMULATOR
+    if (!std::strcmp(mode, "popup")) { runPopup(); return; }
+#endif
     wxWindow * gl = viewer->getGLWidget();
     const int cx = gl->GetClientSize().GetWidth() / 2;
     const int cy = gl->GetClientSize().GetHeight() / 2;
@@ -398,10 +486,17 @@ void run() {
 int main(int argc, char ** argv) {
     mode = argc > 1 ? argv[1] : "examiner";
     const bool shell = !std::strcmp(mode, "examiner-shell");
-    if (!shell && std::strcmp(mode, "examiner") && std::strcmp(mode, "plane")) {
-        std::fprintf(stderr, "Usage: %s examiner|plane|examiner-shell\n", argv[0]);
+    const bool popup = !std::strcmp(mode, "popup");
+    if (!shell && !popup && std::strcmp(mode, "examiner") && std::strcmp(mode, "plane")) {
+        std::fprintf(stderr, "Usage: %s examiner|plane|examiner-shell|popup\n", argv[0]);
         return 2;
     }
+#if !wxUSE_UIACTIONSIMULATOR
+    if (popup) {
+        std::printf("SKIP  wxUIActionSimulator not available\n");
+        return 77;
+    }
+#endif
 
     // Watchdog: a check waiting forever must fail, not hang the CI.
     std::thread([] {

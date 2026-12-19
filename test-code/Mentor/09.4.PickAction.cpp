@@ -176,7 +176,7 @@ main(int, char **argv)
     SoWx::show(myWindow);
     SoWx::mainLoop();
 
-    // FIXME: deallocate resources. 20000412 mortene.
-
+    delete myViewer;
+    root->unref();
     return 0;
 }

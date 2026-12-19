@@ -33,6 +33,37 @@
 #ifndef SOWX_6DOFEVENTS_H
 #define SOWX_6DOFEVENTS_H
 
-// Reserved for the 6DOF input device events (not implemented yet).
+// The event sent by the 6DOF input devices (SoWxLinuxJoystick,
+// SoWxSpacenavDevice) to the handlers registered with enable(): the motion
+// or the button of the device, translated by translateEvent() into an
+// SoMotion3Event or an SoSpaceballButtonEvent.
+
+#include <Inventor/SbLinear.h>
+#include <wx/event.h>
+
+class SoEvent;
+class SoMotion3Event;
+class SoSpaceballButtonEvent;
+
+class SoWx6DOFEvent : public wxEvent {
+public:
+    enum Kind { MOTION, BUTTON_PRESS, BUTTON_RELEASE };
+
+    explicit SoWx6DOFEvent(Kind kind = MOTION);
+
+    Kind kind;
+    SbVec3f translation;
+    SbRotation rotation;
+    int button; // 0-based
+
+    wxEvent * Clone() const override;
+
+    // Fills motion (MOTION) or buttonevent (BUTTON_*), with the current
+    // time, and returns it.
+    const SoEvent * toSoEvent(SoMotion3Event & motion,
+                              SoSpaceballButtonEvent & buttonevent) const;
+};
+
+wxDECLARE_EVENT(SOWX_6DOF_EVENT, SoWx6DOFEvent);
 
 #endif // SOWX_6DOFEVENTS_H

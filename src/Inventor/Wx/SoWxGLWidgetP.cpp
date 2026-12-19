@@ -51,6 +51,7 @@ SoWxGLWidgetP::SoWxGLWidgetP(SoWxGLWidget * o)
         : SoGuiGLWidgetP(o) {
     this->borderthickness = 0;
     this->oldcontext = NULL;
+    this->glcontextregistered = false;
 }
 
 SoWxGLWidgetP::~SoWxGLWidgetP() {
@@ -171,64 +172,63 @@ SoWxGLWidgetP::buildGLWidget(void) {
                                this->hasOverlay() ? "overlay" : "no overlay");
 #endif
 
-        wxWindow *wascurrent = this->currentglwidget.get();
-        wxWindow *wasprevious = this->previousglwidget.get();
-        SoWxGLArea *wascurrentarea = this->currentglarea.get();
-        SoWxGLArea *waspreviousarea = this->previousglarea.get();
+        SoWxGLArea * old = this->currentglarea.get();
+        SoWxGLArea * prev = this->previousglarea.get();
+
+        SoWxGLArea * newarea = NULL;
+        if (prev && SoWxGLArea::areEqual(prev->format(), gl_attributes)) {
+            // Re-enable the previous area: its events are already bound.
+            newarea = prev;
+#if SOWX_DEBUG
+            SoDebugError::postInfo("SoWxGLWidgetP::buildGLWidget",
+                                   "reused previously used GL widget");
+#endif
+        } else {
+            // The previous area is not current: no event loop runs on it,
+            // it can go (wx windows are destroyed with Destroy(): events
+            // might still be pending).
+            if (prev) prev->Destroy();
+            newarea = new SoWxGLArea(glparent, gl_attributes);
+            this->bindGLAreaEvents(newarea);
+        }
+
+        if (old) {
+            // The area that was current is only hidden, never destroyed:
+            // the modal loop of the popup menu may be running on it.
+            newarea->SetMinSize(old->GetMinSize());
+            wxSizer * sizer = old->GetContainingSizer();
+            if (sizer) {
+                sizer->Replace(old, newarea, true);
+            } else if (!this->frameSizer(newarea)) {
+                newarea->SetSize(old->GetRect());
+            }
+            old->Hide();
+            newarea->Show();
+            this->previousglarea = old;
+            this->previousglwidget = old;
+        } else {
+            this->previousglarea = NULL;
+            this->previousglwidget = NULL;
+        }
 
         // Coin shares the GL caches (display lists, VBOs, textures) among
         // the contexts registered with the same display and screen. Every
         // SoWxGLArea has its own wxGLContext, not sharing objects with the
         // others: register each context under its own key, or the second
         // viewer would use the display lists of the first and draw nothing.
-        void *display = NULL;
-        void *screen = NULL;
+        if (this->glcontextregistered)
+            SoAny::si()->unregisterGLContext((void *) PUBLIC(this));
+        this->currentglarea = newarea;
+        this->currentglwidget = newarea;
+        SoAny::si()->registerGLContext((void *) PUBLIC(this),
+                                       (void *) newarea->context(), NULL);
+        this->glcontextregistered = true;
 
-        if (wascurrent) {
-            this->previousglwidget = wascurrent;
-            this->previousglarea = wascurrentarea;
-        }
-
-        if (wasprevious) {
-            // Re-enable the previous widget.
-            if (this->currentglwidget.get()) SoAny::si()->unregisterGLContext((void *) PUBLIC(this));
-            this->currentglwidget = wasprevious;
-            this->currentglarea = waspreviousarea;
-            display = (void *) this->currentglarea->context();
-            SoAny::si()->registerGLContext((void *) PUBLIC(this), display, screen);
-#if SOWX_DEBUG
-                SoDebugError::postInfo("SoWxGLWidgetP::buildGLWidget",
-                                       "reused previously used GL widget");
-#endif
-        } else {
-            if (this->currentglwidget.get())
-                SoAny::si()->unregisterGLContext((void *) PUBLIC(this));
-
-            this->currentglarea = new SoWxGLArea(
-                    glparent,
-                    gl_attributes);
-
-            // a wxPanel need a sizer, look at: https://forums.wxwidgets.org/viewtopic.php?t=44252
-            if( SoWxGLWidgetP::isAPanel(glparent)) {
-                // new sizer remove the previous one (I'm sorry)
-                addSizer();
-            }
-
-            this->currentglwidget = (wxWindow *) (SoWxGLArea *) this->currentglarea;
-            display = (void *) this->currentglarea->context();
-            SoAny::si()->registerGLContext((void *) PUBLIC(this), display, screen);
-            this->bindGLAreaEvents(this->currentglarea);
-            // Send this one to the final hunting grounds (wx windows must be
-            // destroyed with Destroy(): events might still be pending).
-            if (wasprevious) {
-                wasprevious->Destroy();
-            }
-        }
-
-        // only the current GL widget has to be visible
-        if (wascurrent && wascurrent != this->currentglwidget.get()) {
-            wascurrent->Hide();
-            this->currentglwidget->Show();
+        // a wxPanel need a sizer, look at: https://forums.wxwidgets.org/viewtopic.php?t=44252
+        if (!old && SoWxGLWidgetP::isAPanel(glparent)) {
+            addSizer();
+        } else if (!old && this->borderthickness > 0) {
+            this->applyBorder();
         }
 
         // Reset to avoid unnecessary scenegraph redraws.
@@ -250,6 +250,27 @@ SoWxGLWidgetP::buildGLWidget(void) {
     return (this->currentglarea);
 }
 
+void
+SoWxGLWidgetP::changeGLFormat(const SoWxGLArea::GLFormat & format) {
+    if (SoWxGLArea::areEqual(format, this->gl_attributes)) return;
+
+    if (!this->currentglarea.get()) {
+        // not built yet: the format is used when the GL area is created
+        this->gl_attributes = format;
+        return;
+    }
+
+    if (!wxGLCanvas::IsDisplaySupported(&format[0])) {
+        SoDebugError::postWarning("SoWxGLWidget",
+                                  "OpenGL format not supported by the display: unchanged");
+        return;
+    }
+
+    this->gl_attributes = format;
+    this->buildGLWidget();
+    if (this->glparent) this->glparent->Layout();
+}
+
 // Returns the normal GL context.
 const wxGLContext *
 SoWxGLWidgetP::getNormalContext(void) {
@@ -258,10 +279,10 @@ SoWxGLWidgetP::getNormalContext(void) {
     return NULL;
 }
 
-// Returns the overlay GL context.
+// Returns the overlay GL context: none, overlay planes are not supported
+// (see SoWxGLWidget::glLockOverlay()).
 const wxGLContext *
 SoWxGLWidgetP::getOverlayContext(void) {
-    SOWX_STUB();
     return NULL;
 }
 
@@ -305,7 +326,8 @@ SoWxGLWidgetP::eventHandler(wxWindow * /*widget*/ , void *closure, wxEvent &even
                            "");
 #endif
     assert(closure != NULL);
-    SoWxGLWidget * component = ((SoWxGLWidgetP *) closure)->pub;
+    // the render area passes itself as closure (registerDevice())
+    SoWxGLWidget * component = (SoWxGLWidget *) closure;
     component->processEvent(event);
 }
 
@@ -388,7 +410,7 @@ SoWxGLWidgetP::addSizer() {
     sizer->AddGrowableCol(0);
     sizer->AddGrowableRow(0);
     glparent->SetSizer(sizer);
-    sizer->Add(this->currentglarea, 0, wxEXPAND | wxALL, 0);
+    sizer->Add(this->currentglarea, 0, wxEXPAND | wxALL, this->borderthickness);
     sizer->Layout();
 }
 
@@ -399,10 +421,42 @@ SoWxGLWidgetP::hasZBuffer() const {
     return (z_buffer);
 }
 
+// overlay planes are not supported (see SoWxGLWidget::glLockOverlay())
 bool
 SoWxGLWidgetP::hasOverlay() const {
-    SOWX_STUB();
     return (false);
+}
+
+const int SoWxGLWidgetP::BORDER_THICKNESS = 2;
+
+wxSizer *
+SoWxGLWidgetP::frameSizer(SoWxGLArea * area) {
+    if (!this->glparent->IsTopLevel() || this->glparent->GetSizer()) return NULL;
+    // A wxFrame fills its client area only with a single child: a sizer
+    // does it also with the hidden GL areas and with a border.
+    wxBoxSizer * box = new wxBoxSizer(wxVERTICAL);
+    box->Add(area, 1, wxEXPAND | wxALL, this->borderthickness);
+    this->glparent->SetSizer(box);
+    return box;
+}
+
+void
+SoWxGLWidgetP::applyBorder() {
+    SoWxGLArea * area = this->currentglarea.get();
+    if (!area) return; // applied when the GL area is built
+    wxSizer * sizer = area->GetContainingSizer();
+    if (!sizer) sizer = this->frameSizer(area);
+    if (!sizer) {
+        SoDebugError::postWarning("SoWxGLWidget::setBorder",
+                                  "the parent of the GL area has no sizer: "
+                                  "the border is not shown");
+        return;
+    }
+    wxSizerItem * item = sizer->GetItem(area);
+    if (!item) return;
+    item->SetFlag(item->GetFlag() | wxALL);
+    item->SetBorder(this->borderthickness);
+    this->glparent->Layout();
 }
 
 #undef PRIVATE

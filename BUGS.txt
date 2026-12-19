@@ -5,10 +5,19 @@ NOTE: please report bugs at https://github.com/coin3d/sowx/issues
 Known issues
 ------------
 
-* The viewers use the parent window given by the application as their
-  own widget: they set its sizer and a minimum size (500x300 for the
-  examiner viewer). Pass a dedicated wxPanel as parent to keep the
-  application layout. (REVIEW_PLAN.txt P1-1)
+* The viewers build their widgets in a wxPanel of their own, child of
+  the parent window: a parent without sizer gets one that holds the
+  panel; a parent with a sizer is left alone, and the application adds
+  getWidget() to it.
+
+* Changing the GL buffers (setDoubleBuffer() and the others, also from
+  the popup menu) replaces the GL area: getGLWidget() changes, and the
+  previous area stays hidden (it is reused when switching back). A
+  format the display does not support (e.g. quad buffer stereo on Xvfb)
+  is refused with a warning.
+
+* SoWxSpacenavDevice does nothing yet (see TODO). SoWxLinuxJoystick is
+  built only on Linux.
 
 * Off-screen rendering (SoGuiSceneTexture2 of sogui, testsuite
   TestSoWxOffscreen): with Coin it is drawn through SoWxOffscreen, an FBO
@@ -61,8 +70,11 @@ Known issues
   the "Sowx Error" dialog of the failed load kept test_sowx from
   exiting). To be fixed upstream in coin3d/sogui.
 
-* Overlay planes are not supported: the overlay methods of the viewers
-  are no-ops.
+* Overlay planes are not supported (wxGLCanvas has none, and the current
+  OpenGL drivers do not provide them): setOverlayRender(TRUE) warns once,
+  isOverlayRender() and hasOverlayGLArea() are FALSE, the overlay scene
+  graph of a render area is kept but not drawn, and the overlay methods
+  of the viewers are no-ops.
 
 * wxWidgets X11 port: no check buttons, which affects the examiner
   viewer.
@@ -93,10 +105,6 @@ Known issues
     'width >= -1' failed".
   - test_egl: wxWidgets asserts "wxGLAttributes object is empty" in
     InitXVisualInfo() (glx11.cpp).
-
-* test-code: the examples do not check the value returned by
-  SoWx::init(): without a display (or with GDK_BACKEND=wayland and a
-  GLX-only wxWidgets) it returns NULL and the example crashes.
 
 * SoWxMaterialList: the directory given to the constructor is the one
   containing "materials" (<dir>/materials/<palette>/<file>), as in the

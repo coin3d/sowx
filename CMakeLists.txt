@@ -647,8 +647,10 @@ if(HAVE_WINDOWS_H)
 endif()
 
 set(USE_EXCEPTIONS ON)
-# TODO: joystick support (SoWxLinuxJoystick): enable on Linux once ported.
-set(HAVE_JOYSTICK_LINUX OFF)
+# SoWxLinuxJoystick: the Linux joystick driver
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  check_include_files(linux/joystick.h HAVE_JOYSTICK_LINUX)
+endif()
 
 unset(CMAKE_REQUIRED_INCLUDES)
 

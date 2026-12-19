@@ -74,7 +74,8 @@ if(Boost_FOUND)
         TestSoWxColorEditor.cpp TestSoWxMaterialList.cpp
         TestSoWxGraphEditor.cpp TestSoWxMaterialEditor.cpp
         TestSoWxClipboard.cpp TestSoWxSliderSet.cpp
-        TestSoWxPrintDialog.cpp)
+        TestSoWxPrintDialog.cpp TestSoWxGLWidget.cpp
+        TestSoWxImageReader.cpp TestSoWxResource.cpp)
     if(NOT WIN32)
         list(APPEND SOWX_TEST_SOURCES TestSoWxOffscreen.cpp)
     endif()
@@ -143,7 +144,7 @@ if(UNIX AND NOT APPLE)
     list(APPEND SOWX_INTERACTIVE_ENVIRONMENT "GDK_BACKEND=x11" "WAYLAND_DISPLAY=")
 endif()
 
-foreach(viewer examiner plane examiner-shell)
+foreach(viewer examiner plane examiner-shell popup)
     add_test(NAME test_sowx_interactive_${viewer}
              COMMAND ${SOWX_INTERACTIVE_LAUNCHER}
                      $<TARGET_FILE:test_sowx_interactive> ${viewer})
@@ -154,6 +155,8 @@ foreach(viewer examiner plane examiner-shell)
     endif()
     sowx_test_environment(test_sowx_interactive_${viewer})
 endforeach()
+# popup: skipped (77) without wxUIActionSimulator
+set_tests_properties(test_sowx_interactive_popup PROPERTIES SKIP_RETURN_CODE 77)
 
 # SoWx::init() without a display (wxGTK only, skipped elsewhere): it must
 # report an error and return, not crash (REVIEW_PLAN C-17).

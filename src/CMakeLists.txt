@@ -32,6 +32,34 @@ file(GLOB_RECURSE COMMON_SRCS ${CMAKE_CURRENT_BINARY_DIR}/*.cpp)
 list(REMOVE_ITEM COMMON_SRCS ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/editors/So${Gui}ColorEditor.cpp)
 list(REMOVE_ITEM COMMON_SRCS ${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/editors/So${Gui}MaterialEditor.cpp)
 
+# The sources generated from the sogui templates (the common submodule,
+# not edited here) trigger warnings of their own: unused parameters of
+# sensor callbacks, unused variables and functions, implicit fall-through
+# in switches, qualifiers on casts. They are disabled for those sources
+# only; the sources of SoWx keep every warning.
+set(SOWX_COMMON_SRCS_NO_WARNINGS)
+if(MSVC)
+  # C4100 unreferenced parameter, C4189 unused local variable,
+  # C4505 unreferenced local function
+  list(APPEND SOWX_COMMON_SRCS_NO_WARNINGS /wd4100 /wd4189 /wd4505)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  include(CheckCXXCompilerFlag)
+  foreach(_warning unused-parameter unused-variable unused-but-set-variable
+                   unused-function implicit-fallthrough ignored-qualifiers)
+    string(MAKE_C_IDENTIFIER "SOWX_HAVE_W${_warning}" _have)
+    # the positive form: compilers accept any -Wno-<unknown> silently
+    # until another diagnostic is printed
+    check_cxx_compiler_flag(-W${_warning} ${_have})
+    if(${_have})
+      list(APPEND SOWX_COMMON_SRCS_NO_WARNINGS -Wno-${_warning})
+    endif()
+  endforeach()
+endif()
+if(SOWX_COMMON_SRCS_NO_WARNINGS)
+  set_source_files_properties(${COMMON_SRCS} PROPERTIES
+                              COMPILE_OPTIONS "${SOWX_COMMON_SRCS_NO_WARNINGS}")
+endif()
+
 set(HDRS
   Inventor/${Gui}/So${Gui}Clipboard.h               # added
   Inventor/${Gui}/So${Gui}ComponentP.h
@@ -39,6 +67,7 @@ set(HDRS
   Inventor/${Gui}/So${Gui}GLWidgetP.h
   Inventor/${Gui}/So${Gui}Internal.h
   Inventor/${Gui}/So${Gui}Offscreen.h               # added
+  Inventor/${Gui}/So${Gui}ImageReader.h             # added
   Inventor/${Gui}/So${Gui}GraphEditor.h             # added
   Inventor/${Gui}/So${Gui}PrintDialog.h             # added
   Inventor/${Gui}/So${Gui}Slider.h                  # added
@@ -54,6 +83,7 @@ set(HDRS
   Inventor/${Gui}/viewers/So${Gui}FullViewerP.h
   Inventor/${Gui}/viewers/So${Gui}PlaneViewerP.h
   Inventor/${Gui}/viewers/So${Gui}WalkViewer.h      # added
+  Inventor/${Gui}/viewers/So${Gui}ViewerClipboard.h # added
   Inventor/${Gui}/widgets/So${Gui}GLArea.h
   Inventor/${Gui}/widgets/${Gui}NativePopupMenu.h
   Inventor/${Gui}/widgets/So${Gui}ThumbWheel.h
@@ -72,6 +102,8 @@ set(SRCS
   Inventor/${Gui}/So${Gui}Internal.cpp #added
   Inventor/${Gui}/So${Gui}MaterialList.cpp #added
   Inventor/${Gui}/So${Gui}Offscreen.cpp #added
+  Inventor/${Gui}/So${Gui}ImageReader.cpp #added
+  Inventor/${Gui}/So${Gui}Resource.cpp #added
   Inventor/${Gui}/So${Gui}GraphEditor.cpp             # added
   Inventor/${Gui}/So${Gui}PrintDialog.cpp             # added
   Inventor/${Gui}/So${Gui}Slider.cpp                  # added
@@ -90,6 +122,7 @@ set(SRCS
   Inventor/${Gui}/viewers/So${Gui}FullViewerP.cpp  # added
   Inventor/${Gui}/viewers/PlaneViewer.cpp
   Inventor/${Gui}/viewers/So${Gui}WalkViewer.cpp  # added
+  Inventor/${Gui}/viewers/So${Gui}ViewerClipboard.cpp  # added
   Inventor/${Gui}/widgets/So${Gui}GLArea.cpp
   Inventor/${Gui}/widgets/So${Gui}ThumbWheel.cpp
   Inventor/${Gui}/widgets/${Gui}NativePopupMenu.cpp
@@ -272,6 +305,11 @@ if(SO${GUI}_BUILD_DOCUMENTATION)
   set(DOXYFILE "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile")
   set(DOXYGEN_OUTPUT "${CMAKE_BINARY_DIR}/html/index.html")
   configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Inventor/${Gui}/common/sogui.doxygen.cmake.in" ${DOXYFILE} @ONLY)
+  # the same Doxyfile, with the warnings written to a log
+  set(SOWX_DOXYFILE_BASE ${DOXYFILE})
+  set(SOWX_DOXYGEN_WARN_LOG "${CMAKE_BINARY_DIR}/doxygen-warnings.log")
+  set(DOXYFILE_WARNINGS "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile.warnings")
+  configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile.warnings.cmake.in" ${DOXYFILE_WARNINGS} @ONLY)
 
 # ############################################################################
 # Setup documentation targets
@@ -279,10 +317,10 @@ if(SO${GUI}_BUILD_DOCUMENTATION)
   add_custom_command(
     OUTPUT ${DOXYGEN_OUTPUT}
     COMMAND ${CMAKE_COMMAND} -E echo_append "Generating API documentation with Doxygen "
-    COMMAND ${DOXYGEN_EXECUTABLE} ${DOXYFILE}
+    COMMAND ${DOXYGEN_EXECUTABLE} ${DOXYFILE_WARNINGS}
     COMMAND ${CMAKE_COMMAND} -E echo "done."
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-    DEPENDS ${DOXYFILE}
+    DEPENDS ${DOXYFILE} ${DOXYFILE_WARNINGS}
   )
   add_custom_target(documentation ALL DEPENDS ${DOXYGEN_OUTPUT})
 
@@ -334,6 +372,11 @@ if(SO${GUI}_BUILD_AWESOME_DOCUMENTATION)
   set(DOXYGEN_OUTPUT_AWESOME "${CMAKE_BINARY_DIR}/html_awesome/index.html")
   configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Inventor/${Gui}/common/sogui.doxygen.awesome.cmake.in" ${DOXYFILE_AWESOME} @ONLY)
   configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Inventor/${Gui}/common/docs/doxygen-awesome/doxygen-custom/header.html.cmake.in" ${HTML_HEADER_AWESOME} @ONLY)
+  # the same Doxyfile, with the warnings written to a log
+  set(SOWX_DOXYFILE_BASE ${DOXYFILE_AWESOME})
+  set(SOWX_DOXYGEN_WARN_LOG "${CMAKE_BINARY_DIR}/doxygen-warnings-awesome.log")
+  set(DOXYFILE_AWESOME_WARNINGS "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile_awesome.warnings")
+  configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile.warnings.cmake.in" ${DOXYFILE_AWESOME_WARNINGS} @ONLY)
 
 # ############################################################################
 # Setup documentation targets
@@ -341,10 +384,10 @@ if(SO${GUI}_BUILD_AWESOME_DOCUMENTATION)
   add_custom_command(
     OUTPUT ${DOXYGEN_OUTPUT_AWESOME}
     COMMAND ${CMAKE_COMMAND} -E echo_append "Generating modern API documentation with Doxygen "
-    COMMAND ${DOXYGEN_EXECUTABLE} ${DOXYFILE_AWESOME}
+    COMMAND ${DOXYGEN_EXECUTABLE} ${DOXYFILE_AWESOME_WARNINGS}
     COMMAND ${CMAKE_COMMAND} -E echo "done."
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-    DEPENDS ${DOXYFILE_AWESOME}
+    DEPENDS ${DOXYFILE_AWESOME} ${DOXYFILE_AWESOME_WARNINGS}
   )
   add_custom_target(documentation_awesome ALL DEPENDS ${DOXYGEN_OUTPUT_AWESOME})
 
@@ -387,17 +430,17 @@ set(INST_DEVICES_HDRS
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/devices/So${Gui}InputFocus.h"
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/devices/So${Gui}Keyboard.h"
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/devices/So${Gui}Mouse.h"
+  "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/devices/So${Gui}SpacenavDevice.h"
 )
 
 
 if(HAVE_JOYSTICK_LINUX)
-  list(APPEND INST_DEVICES_HDRS "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/devices/So${Gui}LinuxJoystick.h")
+  list(APPEND INST_DEVICES_HDRS "${CMAKE_CURRENT_SOURCE_DIR}/Inventor/${Gui}/devices/So${Gui}LinuxJoystick.h")
 endif()
 
 set(INST_EDITORS_HDRS
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/editors/So${Gui}ColorEditor.h"
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/editors/So${Gui}MaterialEditor.h"
-  "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/devices/So${Gui}SpacenavDevice.h"
 )
 
 set(INST_NODES_HDRS
@@ -413,11 +456,13 @@ set(INST_VIEWERS_HDRS
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/viewers/So${Gui}PlaneViewer.h"
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/viewers/So${Gui}Viewer.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/Inventor/${Gui}/viewers/So${Gui}WalkViewer.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/Inventor/${Gui}/viewers/So${Gui}ViewerClipboard.h"
 )
 
 set(INST_WIDGETS_HDRS
   "${CMAKE_CURRENT_BINARY_DIR}/Inventor/${Gui}/widgets/So${Gui}PopupMenu.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/Inventor/${Gui}/widgets/So${Gui}ThumbWheel.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/Inventor/${Gui}/widgets/WheelEvents.h"
 )
 
 # Setting up a framework means adding all the files and links under a framework

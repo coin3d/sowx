@@ -217,11 +217,65 @@ SoWxGLArea::isGLFeatureAvailable(const SoWxGLArea::GLFormat& format,
     return (res);
 }
 
+namespace {
+
+// The (attribute, value) pairs of a 0-terminated format, sorted; boolean
+// attributes get the value 1.
+std::vector<std::pair<int, int> >
+attributePairs(const SoWxGLArea::GLFormat & format) {
+    std::vector<std::pair<int, int> > pairs;
+    for (size_t i = 0; i < format.size() && format[i] != 0; ++i) {
+        const int attr = format[i];
+        int value = 1;
+        if (!isBoolean(attr)) {
+            value = (i + 1 < format.size()) ? format[i + 1] : 0;
+            ++i;
+        }
+        pairs.push_back(std::make_pair(attr, value));
+    }
+    std::sort(pairs.begin(), pairs.end());
+    return (pairs);
+}
+
+} // namespace
+
 bool
-SoWxGLArea::areEqual(const SoWxGLArea::GLFormat &/*format1*/,
-                     const SoWxGLArea::GLFormat &/*format2*/) {
-    SOWX_STUB();
-    return (false);
+SoWxGLArea::areEqual(const SoWxGLArea::GLFormat & format1,
+                     const SoWxGLArea::GLFormat & format2) {
+    return (attributePairs(format1) == attributePairs(format2));
+}
+
+int
+SoWxGLArea::getGLFeatureValue(const SoWxGLArea::GLFormat & format, int feature) {
+    const std::vector<std::pair<int, int> > pairs = attributePairs(format);
+    for (size_t i = 0; i < pairs.size(); i++) {
+        if (pairs[i].first == feature) return pairs[i].second;
+    }
+    return 0;
+}
+
+void
+SoWxGLArea::setGLFeature(SoWxGLArea::GLFormat & format,
+                         int feature,
+                         bool enable,
+                         int value) {
+    const bool boolean = isBoolean(feature);
+    GLFormat result;
+    for (size_t i = 0; i < format.size() && format[i] != 0; ++i) {
+        const int attr = format[i];
+        const bool hasvalue = !isBoolean(attr) && i + 1 < format.size();
+        if (attr != feature) {
+            result.push_back(attr);
+            if (hasvalue) result.push_back(format[i + 1]);
+        }
+        if (hasvalue) ++i;
+    }
+    if (enable) {
+        result.push_back(feature);
+        if (!boolean) result.push_back(value);
+    }
+    result.push_back(0);
+    format.swap(result);
 }
 
 bool ConvertWXAttrsWxGLFormat(const int *wxattrs,

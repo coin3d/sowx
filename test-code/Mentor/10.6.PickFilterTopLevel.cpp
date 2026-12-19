@@ -120,23 +120,28 @@ main(int, char *argv[])
    
    // Create two selection roots - one will use the pick filter.
    SoSelection *topLevelSel = new SoSelection;
+   topLevelSel->ref();
    topLevelSel->addChild(sep);
    topLevelSel->setPickFilterCallback(pickFilterCB);
 
    SoSelection *defaultSel = new SoSelection;
+   defaultSel->ref();
    defaultSel->addChild(sep);
 
    // Create two viewers, one to show the pick filter for top level
    // selection, the other to show default selection.
    SoWxExaminerViewer *viewer1 = new SoWxExaminerViewer(mainWindow);
    viewer1->setSceneGraph(topLevelSel);
-   viewer1->setGLRenderAction(new SoBoxHighlightRenderAction());
+   // the viewers do not delete an action set by the application
+   SoBoxHighlightRenderAction * highlight1 = new SoBoxHighlightRenderAction();
+   viewer1->setGLRenderAction(highlight1);
    viewer1->redrawOnSelectionChange(topLevelSel);
    viewer1->setTitle("Top Level Selection");
 
    SoWxExaminerViewer *viewer2 = new SoWxExaminerViewer();
    viewer2->setSceneGraph(defaultSel);
-   viewer2->setGLRenderAction(new SoBoxHighlightRenderAction());    
+   SoBoxHighlightRenderAction * highlight2 = new SoBoxHighlightRenderAction();
+   viewer2->setGLRenderAction(highlight2);
    viewer2->redrawOnSelectionChange(defaultSel);
    viewer2->setTitle("Default Selection");
 
@@ -146,8 +151,12 @@ main(int, char *argv[])
    SoWx::show(mainWindow);
    SoWx::mainLoop();
 
-   // FIXME: deallocate resources. 20000412 mortene.
-
+   delete viewer1;
+   delete viewer2;
+   delete highlight1;
+   delete highlight2;
+   topLevelSel->unref();
+   defaultSel->unref();
    return 0;
 }
 

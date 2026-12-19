@@ -40,6 +40,8 @@
 #include <Inventor/Wx/devices/SoWxDevice.h>
 #include <Inventor/Wx/devices/SoWxKeyboard.h>
 #include <Inventor/Wx/devices/SoWxMouse.h>
+#include <Inventor/Wx/devices/SoWxInputFocus.h>
+#include "Inventor/Wx/widgets/SoWxGLArea.h"
 #include <Inventor/events/SoKeyboardEvent.h>
 #include <Inventor/events/SoMouseButtonEvent.h>
 #include <Inventor/events/SoLocation2Event.h>
@@ -48,6 +50,7 @@
 
 #include <wx/event.h>
 #include <wx/frame.h>
+#include <wx/panel.h>
 
 BOOST_AUTO_TEST_SUITE(TestSoWxDevices)
 
@@ -294,6 +297,120 @@ BOOST_AUTO_TEST_CASE(shouldInvokeTheRegisteredHandlers) {
     BOOST_REQUIRE_EQUAL(received.size(), 1u);
     BOOST_CHECK_EQUAL(received[0], 0);
     device.disable(frame, handler, &first);
+    frame->Destroy();
+}
+
+namespace {
+
+struct Delivered {
+    SoWxDevice * device;
+    int events;
+    int translated;
+    wxWindow * window;
+};
+
+void
+countHandler(wxWindow * w, void * closure, wxEvent & event, bool *) {
+    Delivered * d = static_cast<Delivered *>(closure);
+    ++d->events;
+    if (d->device->translateEvent(event)) ++d->translated;
+    d->window = w;
+}
+
+// what the window system does: an event received by window
+template <class E>
+void
+send(wxWindow * window, E event) {
+    event.SetEventObject(window);
+    window->GetEventHandler()->ProcessEvent(event);
+}
+
+} // namespace
+
+// The devices enabled on a window of the application receive its events;
+// disable() with a NULL handler (as SoWxRenderArea::unregisterDevice())
+// removes all the handlers of the window.
+BOOST_AUTO_TEST_CASE(keyboardAndMouseDeliverTheEventsOfAWindow) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "devices");
+    wxPanel * panel = new wxPanel(frame);
+
+    SoWxKeyboard keyboard;
+    Delivered keys = { &keyboard, 0, 0, NULL };
+    keyboard.enable(panel, countHandler, &keys);
+    send(panel, makeKeyEvent(wxEVT_KEY_DOWN, 'A'));
+    send(panel, makeKeyEvent(wxEVT_KEY_UP, 'A'));
+    BOOST_CHECK_EQUAL(keys.events, 2);
+    BOOST_CHECK_EQUAL(keys.translated, 2);
+    BOOST_CHECK(keys.window == panel);
+    keyboard.disable(panel, NULL, NULL);
+    send(panel, makeKeyEvent(wxEVT_KEY_DOWN, 'A'));
+    BOOST_CHECK_EQUAL(keys.events, 2);
+
+    SoWxMouse mouse;
+    Delivered clicks = { &mouse, 0, 0, NULL };
+    mouse.enable(panel, countHandler, &clicks);
+    wxMouseEvent down(wxEVT_LEFT_DOWN);
+    down.m_leftDown = true;
+    send(panel, down);
+    BOOST_CHECK_EQUAL(clicks.events, 1);
+    BOOST_CHECK_EQUAL(clicks.translated, 1);
+    mouse.disable(panel, countHandler, &clicks);
+    send(panel, down);
+    BOOST_CHECK_EQUAL(clicks.events, 1);
+
+    frame->Destroy();
+}
+
+// A GL area of SoWx delivers its mouse and key events to its component
+// itself: the devices must not deliver them a second time.
+BOOST_AUTO_TEST_CASE(keyboardDoesNotBindAGLArea) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "devices");
+    const int attributes[] = {WX_GL_RGBA, WX_GL_DOUBLEBUFFER, 0};
+    SoWxGLArea * area = new SoWxGLArea(frame, SoWxGLArea::GLFormat(attributes, attributes + 3));
+    SoWxKeyboard keyboard;
+    Delivered keys = { &keyboard, 0, 0, NULL };
+    keyboard.enable(area, countHandler, &keys);
+    send(area, makeKeyEvent(wxEVT_KEY_DOWN, 'A'));
+    BOOST_CHECK_EQUAL(keys.events, 0);
+    keyboard.disable(area, NULL, NULL);
+    frame->Destroy();
+}
+
+// The pointer entering and leaving a window: no Coin event, the handlers
+// get the wxWidgets event; only the events of the mask.
+BOOST_AUTO_TEST_CASE(inputFocusDeliversEnterAndLeave) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "devices");
+    wxPanel * panel = new wxPanel(frame);
+
+    SoWxInputFocus all;
+    Delivered both = { &all, 0, 0, NULL };
+    all.enable(panel, countHandler, &both);
+    send(panel, wxMouseEvent(wxEVT_ENTER_WINDOW));
+    send(panel, wxMouseEvent(wxEVT_LEAVE_WINDOW));
+    BOOST_CHECK_EQUAL(both.events, 2);
+    BOOST_CHECK_EQUAL(both.translated, 0);
+    all.disable(panel, NULL, NULL);
+
+    SoWxInputFocus enter(SoWxInputFocus::ENTER_WINDOW);
+    Delivered entered = { &enter, 0, 0, NULL };
+    enter.enable(panel, countHandler, &entered);
+    send(panel, wxMouseEvent(wxEVT_ENTER_WINDOW));
+    send(panel, wxMouseEvent(wxEVT_LEAVE_WINDOW));
+    BOOST_CHECK_EQUAL(entered.events, 1);
+    enter.disable(panel, countHandler, &entered);
+
+    frame->Destroy();
+}
+
+// A destroyed window is forgotten: disable() afterwards does not touch it.
+BOOST_AUTO_TEST_CASE(disableAfterTheWindowIsDestroyed) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "devices");
+    wxPanel * panel = new wxPanel(frame);
+    SoWxKeyboard keyboard;
+    Delivered keys = { &keyboard, 0, 0, NULL };
+    keyboard.enable(panel, countHandler, &keys);
+    panel->Destroy();
+    keyboard.disable(panel, NULL, NULL);
     frame->Destroy();
 }
 

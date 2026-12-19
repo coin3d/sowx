@@ -50,7 +50,7 @@ public:
   SoNode * getNode(void) const;
 
   // The size the slider set needs.
-  void getLayoutSize(int & width, int & height);
+  virtual void getLayoutSize(int & width, int & height);
 
   virtual void show(void);
 

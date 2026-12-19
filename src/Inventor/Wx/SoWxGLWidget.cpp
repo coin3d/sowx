@@ -75,7 +75,7 @@ SoWxGLWidget::SoWxGLWidget(wxWindow* const parent ,
 
 SoWxGLWidget::~SoWxGLWidget() {
 
-    if (PRIVATE(this)->currentglwidget.get()) {
+    if (PRIVATE(this)->glcontextregistered) {
         // SoContextHandler::destructingContext() is not called: the GL
         // objects go away with the wxGLContext, and Coin 4.0 does not free
         // its per-context data (cc_glglue) after that call, leaking more
@@ -86,19 +86,24 @@ SoWxGLWidget::~SoWxGLWidget() {
     delete PRIVATE(this);
 }
 
+// The border is the space around the GL area in the sizer of its parent.
 void
-SoWxGLWidget::setBorder(const SbBool /*enable*/) {
-    SOWX_STUB();
+SoWxGLWidget::setBorder(const SbBool enable) {
+    PRIVATE(this)->borderthickness = enable ? SoWxGLWidgetP::BORDER_THICKNESS : 0;
+    PRIVATE(this)->applyBorder();
 }
 
 void
-SoWxGLWidget::setQuadBufferStereo(const SbBool /*enable*/) {
-    SOWX_STUB();
+SoWxGLWidget::setQuadBufferStereo(const SbBool enable) {
+    SoWxGLArea::GLFormat f = PRIVATE(this)->gl_attributes;
+    SoWxGLArea::setGLFeature(f, WX_GL_STEREO, enable ? true : false);
+    PRIVATE(this)->changeGLFormat(f);
 }
 
 SbBool
 SoWxGLWidget::isQuadBufferStereo(void) const {
-    return (FALSE);
+    return (SoWxGLArea::isGLFeatureAvailable(PRIVATE(this)->gl_attributes,
+                                             WX_GL_STEREO));
 }
 
 void
@@ -108,6 +113,7 @@ SoWxGLWidget::setGLSize(const SbVec2s size){
     PRIVATE(this)->glSizeUnscaled = size;
 }
 
+#ifndef DOXYGEN_SKIP_THIS
 namespace {
 
 template <typename T>
@@ -117,6 +123,7 @@ toSbVec2(const wxSize& wx_size) {
 }
 
 } // namespace
+#endif // DOXYGEN_SKIP_THIS
 
 SbVec2s
 SoWxGLWidget::getGLSize(void) const{
@@ -151,14 +158,16 @@ SoWxGLWidget::glUnlockNormal(void){
     // do nothing
 }
 
+// Overlay planes are not supported: wxGLCanvas has no overlay, and the
+// current OpenGL drivers do not provide them. hasOverlayGLArea() is FALSE,
+// so the render areas never draw the overlay scene graph, and there is no
+// overlay context to make current.
 void
 SoWxGLWidget::glLockOverlay(void){
-    SOWX_STUB();
 }
 
 void
 SoWxGLWidget::glUnlockOverlay(void){
-    SOWX_STUB();
 }
 
 void
@@ -187,10 +196,9 @@ SoWxGLWidget::isBorder(void) const{
 
 void
 SoWxGLWidget::setDoubleBuffer(const SbBool enable){
-    SOWX_STUB();
-    if ((enable && this->isDoubleBuffer()) ||
-        (!enable && !this->isDoubleBuffer()))
-        return;
+    SoWxGLArea::GLFormat f = PRIVATE(this)->gl_attributes;
+    SoWxGLArea::setGLFeature(f, WX_GL_DOUBLEBUFFER, enable ? true : false);
+    PRIVATE(this)->changeGLFormat(f);
 }
 
 SbBool
@@ -211,58 +219,79 @@ SoWxGLWidget::isDrawToFrontBufferEnable(void) const{
 }
 
 void
-SoWxGLWidget::setAccumulationBuffer(const SbBool /*enable*/){
-    SOWX_STUB();
+SoWxGLWidget::setAccumulationBuffer(const SbBool enable){
+    SoWxGLArea::GLFormat f = PRIVATE(this)->gl_attributes;
+    SoWxGLArea::setGLFeature(f, WX_GL_MIN_ACCUM_RED, enable ? true : false, 8);
+    SoWxGLArea::setGLFeature(f, WX_GL_MIN_ACCUM_GREEN, enable ? true : false, 8);
+    SoWxGLArea::setGLFeature(f, WX_GL_MIN_ACCUM_BLUE, enable ? true : false, 8);
+    PRIVATE(this)->changeGLFormat(f);
 }
 
 SbBool
 SoWxGLWidget::getAccumulationBuffer(void) const{
-    SOWX_STUB();
-    return (FALSE);
+    return (SoWxGLArea::isGLFeatureAvailable(PRIVATE(this)->gl_attributes,
+                                             WX_GL_MIN_ACCUM_RED));
 }
 
 void
-SoWxGLWidget::setStencilBuffer(const SbBool /*enable*/){
-    SOWX_STUB();
+SoWxGLWidget::setStencilBuffer(const SbBool enable){
+    SoWxGLArea::GLFormat f = PRIVATE(this)->gl_attributes;
+    SoWxGLArea::setGLFeature(f, WX_GL_STENCIL_SIZE, enable ? true : false, 8);
+    PRIVATE(this)->changeGLFormat(f);
 }
 
 SbBool
 SoWxGLWidget::getStencilBuffer(void) const{
-    SOWX_STUB();
-    return (FALSE);
+    return (SoWxGLArea::isGLFeatureAvailable(PRIVATE(this)->gl_attributes,
+                                             WX_GL_STENCIL_SIZE));
 }
 
 void
-SoWxGLWidget::setAlphaChannel(const SbBool /*enable*/){
-    SOWX_STUB();
+SoWxGLWidget::setAlphaChannel(const SbBool enable){
+    SoWxGLArea::GLFormat f = PRIVATE(this)->gl_attributes;
+    SoWxGLArea::setGLFeature(f, WX_GL_MIN_ALPHA, enable ? true : false, 8);
+    PRIVATE(this)->changeGLFormat(f);
 }
 
 SbBool
 SoWxGLWidget::getAlphaChannel(void) const{
-    SOWX_STUB();
-    return (FALSE);
+    return (SoWxGLArea::isGLFeatureAvailable(PRIVATE(this)->gl_attributes,
+                                             WX_GL_MIN_ALPHA));
 }
 
+// Overlay planes are not supported (see glLockOverlay()): the request is
+// refused with a warning, and isOverlayRender() stays FALSE.
 void
-SoWxGLWidget::setOverlayRender(const SbBool /*onoff*/){
-    SOWX_STUB();
+SoWxGLWidget::setOverlayRender(const SbBool onoff){
+    if (!onoff) return;
+    static bool warned = false;
+    if (!warned) {
+        warned = true;
+        SoDebugError::postWarning("SoWxGLWidget::setOverlayRender",
+                                  "overlay planes are not supported by SoWx: "
+                                  "the overlay scene graph is not drawn");
+    }
 }
 
 SbBool
 SoWxGLWidget::isOverlayRender(void) const{
-    SOWX_STUB();
     return (FALSE);
 }
 
+// Multisampling: numsamples samples per pixel; 0 or 1 turns it off.
 void
-SoWxGLWidget::setSampleBuffers(const int /*numsamples*/){
-    SOWX_STUB();
+SoWxGLWidget::setSampleBuffers(const int numsamples){
+    const bool enable = numsamples > 1;
+    SoWxGLArea::GLFormat f = PRIVATE(this)->gl_attributes;
+    SoWxGLArea::setGLFeature(f, WX_GL_SAMPLE_BUFFERS, enable, 1);
+    SoWxGLArea::setGLFeature(f, WX_GL_SAMPLES, enable, numsamples);
+    PRIVATE(this)->changeGLFormat(f);
 }
 
 int
 SoWxGLWidget::getSampleBuffers(void) const{
-    SOWX_STUB();
-    return (0);
+    return (SoWxGLArea::getGLFeatureValue(PRIVATE(this)->gl_attributes,
+                                          WX_GL_SAMPLES));
 }
 
 wxWindow*
@@ -275,16 +304,15 @@ SoWxGLWidget::getNormalWidget(void) const{
     return (this->getGLWidget());
 }
 
+// no overlay planes (see glLockOverlay())
 wxWindow*
 SoWxGLWidget::getOverlayWidget(void) const{
-    SOWX_STUB();
-    return (0);
+    return (NULL);
 }
 
 SbBool
 SoWxGLWidget::hasOverlayGLArea(void) const{
-    SOWX_STUB();
-    return (false);
+    return (FALSE);
 }
 
 SbBool
@@ -294,9 +322,9 @@ SoWxGLWidget::hasNormalGLArea(void) const{
     return (res);
 }
 
+// no overlay planes (see glLockOverlay())
 unsigned long
 SoWxGLWidget::getOverlayTransparentPixel(void){
-    SOWX_STUB();
     return (0);
 }
 
@@ -314,9 +342,9 @@ SoWxGLWidget::buildWidget(wxWindow* parent) {
     return (PRIVATE(this)->buildGLWidget());
 }
 
+// no overlay planes (see glLockOverlay()): nothing to draw
 void
 SoWxGLWidget::redrawOverlay(void){
-    SOWX_STUB();
 }
 
 void
@@ -328,9 +356,9 @@ SoWxGLWidget::initGraphic(void){
     glEnable(GL_DEPTH_TEST);
     this->glUnlockNormal();
 }
+// no overlay planes (see glLockOverlay()): nothing to initialize
 void
 SoWxGLWidget::initOverlayGraphic(void){
-    SOWX_STUB();
 }
 
 void
@@ -345,9 +373,11 @@ SoWxGLWidget::sizeChanged(const SbVec2s & size){
     // Do nothing
 }
 
+// Invoked when the GL area is replaced (buildGLWidget()), for the
+// subclasses: SoWxRenderArea reinitializes its scene managers. The GL
+// widget itself has nothing to update.
 void
 SoWxGLWidget::widgetChanged(wxWindow* /*w*/){
-    SOWX_STUB();
 }
 
 #undef PRIVATE

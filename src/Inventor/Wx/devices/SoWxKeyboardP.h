@@ -42,8 +42,14 @@
 #include <Inventor/Wx/SoWxBasic.h>
 #include <wx/event.h>
 
+class SoWxDeviceHandlers;
+
 class SOWX_DLL_API SoWxKeyboardP : public SoGuiKeyboardP {
 public:
+    SoWxKeyboardP() : handlers(NULL) { }
+
+    // the handlers of enable(), by widget
+    SoWxDeviceHandlers * handlers;
     struct key1map {
         wxKeyCode from;                // Wx val
         SoKeyboardEvent::Key to; // So val

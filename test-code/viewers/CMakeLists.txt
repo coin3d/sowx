@@ -22,3 +22,7 @@ executable(allviewer SOURCES allviewer.cpp LIBS SoWx)
 if(NOT SO${GUI}_USE_OIV)
 	executable(background_canvas SOURCES background_canvas.cpp LIBS SoWx OpenGL::GL)
 endif()
+
+# Text crawling over the stars (a render area, the camera does not move).
+# Usage: starwars [file.txt]
+executable(starwars SOURCES starwars.cpp LIBS SoWx)

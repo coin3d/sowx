@@ -56,6 +56,9 @@ public:
   SoWxSlider * getSlider(int index) const;
   SoWxSlider * findSlider(const char * title) const;
 
+  // Rebuilds the sliders (a new node) and fits the window.
+  void updateLayout(void);
+
 protected:
   SoWxSliderSet(wxWindow * parent, const char * name, SbBool embed,
                 SoNode * editNode);
@@ -70,8 +73,6 @@ protected:
                          SoWxSliderSetGetFunc * get, SoWxSliderSetSetFunc * set,
                          int which);
 
-  // Rebuilds the sliders (a new node) and fits the window.
-  void updateLayout(void);
   virtual void nodeChanged(void);
 
 private:

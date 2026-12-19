@@ -32,5 +32,56 @@
 
 #ifndef SOWX_SOWXRESOURCE_H
 #define SOWX_SOWXRESOURCE_H
-// Required in installation!
-#endif //SOWX_SOWXRESOURCE_H
+
+#include <Inventor/Wx/SoWxBasic.h>
+#include <Inventor/SbBasic.h>
+#include <Inventor/SbColor.h>
+
+class wxWindow;
+
+/*!
+  \class SoWxResource SoWxResource.h Inventor/Wx/SoWxResource.h
+  \brief The SoWxResource class reads the resources of a widget from the
+  configuration of the application (wxConfigBase::Get(): a file on Unix,
+  the registry on Windows).
+
+  The resources of a widget are under the group \c /SoWx followed by the
+  names (wxWindow::GetName()) of the windows from its top-level window down
+  to the widget, '/' in a name replaced by '_'. A resource is looked up by
+  name in that group, then in the groups of the parents up to \c /SoWx;
+  then the same is done with the class.
+
+  \code
+  [SoWx]
+  lineWidth=3
+  [SoWx/frame/panel]
+  background=0 0 1
+  visible=no
+  \endcode
+*/
+class SOWX_DLL_API SoWxResource {
+public:
+  SoWxResource(wxWindow * widget);
+  ~SoWxResource();
+
+  // Prints the groups searched, the most specific first (debugging).
+  void DumpInternals(void) const;
+
+  // Each getResource() returns TRUE and sets the last argument if the
+  // resource is found and valid; otherwise it returns FALSE and leaves the
+  // argument unchanged.
+  // A color is "r g b" (floats in [0, 1]) or "#rrggbb".
+  SbBool getResource(const char * resName, const char * resClass, SbColor & c) const;
+  SbBool getResource(const char * resName, const char * resClass, short & i) const;
+  SbBool getResource(const char * resName, const char * resClass, unsigned short & u) const;
+  // The string belongs to the SoWxResource: valid until it is destroyed.
+  SbBool getResource(const char * resName, const char * resClass, char *& s) const;
+  // true/yes/on/1 or false/no/off/0, in any case
+  SbBool getResource(const char * resName, const char * resClass, SbBool & b) const;
+  SbBool getResource(const char * resName, const char * resClass, float & f) const;
+
+private:
+  class SoWxResourceP * pimpl;
+};
+
+#endif // SOWX_SOWXRESOURCE_H

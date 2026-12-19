@@ -37,6 +37,7 @@
 #include "Inventor/Wx/devices/SoWxKeyboard.h"
 #include "SoWxKeyboardP.h"
 #include "SoWxDeviceP.h"
+#include "Inventor/Wx/widgets/SoWxGLArea.h"
 #include "sowxdefs.h"
 
 #include <wx/window.h>
@@ -50,20 +51,32 @@
 SoWxKeyboard::SoWxKeyboard(int eventmask ) {
     PRIVATE(this) = new SoWxKeyboardP;
     PRIVATE(this)->eventmask = eventmask;
+    PRIVATE(this)->handlers = new SoWxDeviceHandlers;
 }
 
 SoWxKeyboard::~SoWxKeyboard(void) {
+    delete PRIVATE(this)->handlers;
     delete PRIVATE(this);
 }
 
+// The key events of a GL area of SoWx already reach its component
+// (SoWxGLWidgetP binds them): only the other windows are bound here.
 void
-SoWxKeyboard::enable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/) {
-    SOWX_STUB();
+SoWxKeyboard::enable(wxWindow* widget, SoWxEventHandler * handler, void * closure) {
+    if (!widget || !handler) return;
+    PRIVATE(this)->handlers->add(widget, handler, closure);
+    if (dynamic_cast<SoWxGLArea *>(widget)) return;
+    std::vector<wxEventType> types;
+    types.push_back(wxEVT_KEY_DOWN);
+    types.push_back(wxEVT_KEY_UP);
+    PRIVATE(this)->handlers->bind(widget, types);
 }
 
+// A NULL handler (SoWxRenderArea::unregisterDevice()) removes all the
+// handlers of widget.
 void
-SoWxKeyboard::disable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/) {
-    SOWX_STUB();
+SoWxKeyboard::disable(wxWindow* widget, SoWxEventHandler * handler, void * closure) {
+    PRIVATE(this)->handlers->remove(widget, handler, closure);
 }
 
 const SoEvent *
@@ -71,11 +84,8 @@ SoWxKeyboard::translateEvent(wxEvent& event) {
 
     wxKeyEvent* key_event = dynamic_cast<wxKeyEvent*>(&event);
 
+    // the render area asks every device: other events are not for us
     if(!key_event) {
-#if SOWX_DEBUG
-        SoDebugError::postWarning("SoWxKeyboard::translateEvent",
-                                  "is not a key event!");
-#endif
         return (0);
     }
 

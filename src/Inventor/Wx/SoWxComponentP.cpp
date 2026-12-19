@@ -45,7 +45,8 @@ SbDict * SoWxComponentP::cursordict = NULL;
 SoWxComponentP::SoWxComponentP(SoWxComponent *o)
         : SoGuiComponentP(o)
         , classname("")
-        , widgetname("") {
+        , widgetname("")
+        , icontitleset(FALSE) {
 
 }
 

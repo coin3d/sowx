@@ -35,6 +35,7 @@
 
 #include "Inventor/Wx/SoWxInternal.h"
 #include "Inventor/Wx/SoWxOffscreen.h"
+#include "Inventor/Wx/SoWxImageReader.h"
 #include "sowxdefs.h"
 
 #include <wx/filename.h>
@@ -74,7 +75,7 @@
 
   For a small, completely stand-alone usage example on how to
   initialize the library and set up a viewer instance window, see the
-  following code:
+  following code (test-code/docexamples/sowx.cpp):
 
   \code
   #include <Inventor/Wx/SoWx.h>
@@ -89,6 +90,7 @@
     // Initializes SoWx library (and implicitly also the Coin and
     // wxWidgets libraries). Returns a top-level wxWidgets window to use.
     wxWindow * mainwin = SoWx::init(argc, argv, argv[0]);
+    if (mainwin == NULL) return 1;
 
     // Make a dead simple scene graph by using the Coin library, only
     // containing a single yellow cone under the scene graph root.
@@ -219,6 +221,9 @@
   \sa The source code and issue tracker: <https://github.com/coin3d/sowx>.
 */
 
+// The reader of the images for Coin (SoWx::init() to SoWx::done()).
+static SoWxImageReader * imagereader = NULL;
+
 // Initializes Coin and the SoWx classes once: init() can be called again
 // after a failure, and the class types cannot be registered twice.
 static void
@@ -281,6 +286,8 @@ SoWx::init(int & argc,
     commonInitOnce();
     // offscreen GL contexts for Coin made with wxWidgets
     SoWxOffscreen::install();
+    // images (textures) read by wxWidgets
+    if (!imagereader) imagereader = new SoWxImageReader;
 
     // if wxApp is not already created
     if (wxApp::GetInstance() == NULL) {
@@ -339,6 +346,8 @@ SoWx::init(wxWindow* toplevelwidget) {
     commonInitOnce();
     // offscreen GL contexts for Coin made with wxWidgets
     SoWxOffscreen::install();
+    // images (textures) read by wxWidgets
+    if (!imagereader) imagereader = new SoWxImageReader;
 
     // if wxApp is not already created
     if (wxApp::GetInstance() == NULL) {
@@ -395,6 +404,8 @@ SoWx::exitMainLoop(void)  {
 void
 SoWx::done() {
     SoWxP::instance()->finish();
+    delete imagereader;
+    imagereader = NULL;
     SoWxOffscreen::uninstall();
 
 #ifndef HAVE_OIV

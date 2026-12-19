@@ -35,6 +35,7 @@
 #include "Inventor/Wx/widgets/WheelEvents.h"
 #include "Inventor/Wx/widgets/SoWxThumbWheel.h"
 #include "Inventor/Wx/SoWxInternal.h"
+#include "Inventor/Wx/SoWxGLWidgetP.h"
 #include "ViewersWxIds.h"
 #include "ButtonIndexValues.h"
 #include "sowxdefs.h"
@@ -72,6 +73,9 @@ SoWxFullViewerP::showDecorationWidgets(SbBool onOff) {
 
     assert(PUBLIC(this)->leftDecoration && PUBLIC(this)->bottomDecoration && PUBLIC(this)->rightDecoration);
 
+    // the border of SoWxGLWidget::setBorder() around the GL area
+    const int border = PUBLIC(this)->isBorder() ? SoWxGLWidgetP::BORDER_THICKNESS : 0;
+
     wxGridBagSizer* sizer = new wxGridBagSizer( 0, 0 );
     sizer->SetFlexibleDirection( wxBOTH );
     sizer->SetNonFlexibleGrowMode( wxFLEX_GROWMODE_ALL );
@@ -84,7 +88,7 @@ SoWxFullViewerP::showDecorationWidgets(SbBool onOff) {
 
         sizer->Add( PUBLIC(this)->leftDecoration, wxGBPosition( 0, 0 ), wxGBSpan(1,1), wxEXPAND | wxALL, 0 );
 
-        sizer->Add( this->canvas, wxGBPosition( 0, 1 ), wxGBSpan(1,1), wxEXPAND | wxALL, 0 );
+        sizer->Add( PUBLIC(this)->getGLWidget(), wxGBPosition( 0, 1 ), wxGBSpan(1,1), wxEXPAND | wxALL, border );
 
         sizer->Add( PUBLIC(this)->rightDecoration, wxGBPosition( 0, 2 ), wxGBSpan(1,1), wxEXPAND | wxALL, 0 );
         sizer->Add( PUBLIC(this)->bottomDecoration, wxGBPosition( 1, 0 ), wxGBSpan( 1, 3 ), wxEXPAND | wxALL, 0 );
@@ -93,7 +97,7 @@ SoWxFullViewerP::showDecorationWidgets(SbBool onOff) {
         sizer->AddGrowableRow( 0 );
 
     } else {
-        sizer->Add(this->canvas, wxGBPosition( 0, 0 ), wxGBSpan( 1, 1 ), wxEXPAND | wxALL, 0 );
+        sizer->Add(PUBLIC(this)->getGLWidget(), wxGBPosition( 0, 0 ), wxGBSpan( 1, 1 ), wxEXPAND | wxALL, border );
         sizer->AddGrowableCol( 0 );
         sizer->AddGrowableRow( 0 );
         PUBLIC(this)->leftDecoration->Hide();
@@ -113,6 +117,22 @@ SoWxFullViewerP::showDecorationWidgets(SbBool onOff) {
     wxSize size = this->viewerwidget->GetSize();
     SbVec2s resize = SbVec2s(size.GetX(), size.GetY());
     PUBLIC(this)->sizeChanged(resize);
+}
+
+// Puts the buttons of appbuttonlist in the column of the left decoration.
+void
+SoWxFullViewerP::layoutAppButtons(void) {
+    if (!this->appbuttonform || !this->appbuttonlayout) return;
+    this->appbuttonlayout->Clear(false); // the windows stay
+    for (int i = 0; i < this->appbuttonlist->getLength(); i++) {
+        wxWindow * button = (wxWindow *) (*this->appbuttonlist)[i];
+        if (button->GetParent() != this->appbuttonform) button->Reparent(this->appbuttonform);
+        this->appbuttonlayout->Add(button, 0, wxALL | wxALIGN_CENTER_HORIZONTAL, 0);
+        button->Show();
+    }
+    this->appbuttonform->Layout();
+    this->appbuttonform->GetParent()->Layout();
+    if (this->viewerwidget) this->viewerwidget->Layout();
 }
 
 void

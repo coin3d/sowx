@@ -48,8 +48,8 @@
 SOWX_OBJECT_SOURCE(SoWxExaminerViewer);
 
 SoWxExaminerViewer::SoWxExaminerViewer(wxWindow* parent,
-                                       char const* name,
-                                       int embed,
+                                       const char * name,
+                                       SbBool embed,
                                        SoWxFullViewer::BuildFlag flag,
                                        SoWxViewer::Type type)
         : inherited(parent, name, embed, flag, type, FALSE) {

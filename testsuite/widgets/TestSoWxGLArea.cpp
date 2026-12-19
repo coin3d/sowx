@@ -104,6 +104,41 @@ BOOST_AUTO_TEST_CASE(shouldConvertAttributes) {
     BOOST_CHECK(!SoWxGLArea::isGLFeatureAvailable(format, WX_GL_STEREO));
 }
 
+BOOST_AUTO_TEST_CASE(areEqualIgnoresTheOrder) {
+    const int a[] = {WX_GL_DOUBLEBUFFER, WX_GL_DEPTH_SIZE, 24, WX_GL_RGBA, 0};
+    const int b[] = {WX_GL_RGBA, WX_GL_DEPTH_SIZE, 24, WX_GL_DOUBLEBUFFER, 0};
+    const int c[] = {WX_GL_RGBA, WX_GL_DEPTH_SIZE, 16, WX_GL_DOUBLEBUFFER, 0};
+    const SoWxGLArea::GLFormat fa(a, a + 5), fb(b, b + 5), fc(c, c + 5);
+    BOOST_CHECK(SoWxGLArea::areEqual(fa, fb));
+    BOOST_CHECK(!SoWxGLArea::areEqual(fa, fc));
+    BOOST_CHECK(!SoWxGLArea::areEqual(fa, SoWxGLArea::GLFormat(1, 0)));
+}
+
+BOOST_AUTO_TEST_CASE(setGLFeatureAddsAndRemoves) {
+    const int a[] = {WX_GL_DEPTH_SIZE, 24, WX_GL_RGBA, 0};
+    SoWxGLArea::GLFormat format(a, a + 4);
+
+    SoWxGLArea::setGLFeature(format, WX_GL_DOUBLEBUFFER, true);
+    BOOST_CHECK(SoWxGLArea::isGLFeatureAvailable(format, WX_GL_DOUBLEBUFFER));
+    BOOST_CHECK_EQUAL(format.back(), 0);
+
+    SoWxGLArea::setGLFeature(format, WX_GL_DOUBLEBUFFER, false);
+    BOOST_CHECK(!SoWxGLArea::isGLFeatureAvailable(format, WX_GL_DOUBLEBUFFER));
+    BOOST_CHECK_EQUAL_COLLECTIONS(format.begin(), format.end(), a, a + 4);
+
+    // a feature with a value is stored once, with its value
+    SoWxGLArea::setGLFeature(format, WX_GL_STENCIL_SIZE, true, 8);
+    SoWxGLArea::setGLFeature(format, WX_GL_STENCIL_SIZE, true, 8);
+    const int expected[] = {WX_GL_DEPTH_SIZE, 24, WX_GL_RGBA, WX_GL_STENCIL_SIZE, 8, 0};
+    BOOST_CHECK_EQUAL_COLLECTIONS(format.begin(), format.end(), expected, expected + 6);
+
+    // an empty format
+    SoWxGLArea::GLFormat empty;
+    SoWxGLArea::setGLFeature(empty, WX_GL_STEREO, false);
+    BOOST_REQUIRE_EQUAL(empty.size(), 1u);
+    BOOST_CHECK_EQUAL(empty[0], 0);
+}
+
 BOOST_AUTO_TEST_CASE(shouldRejectUnsupportedAttributes) {
     int gl_attr[] = {WX_GL_RGBA, WX_GL_BUFFER_SIZE, 32, 0};
     SoWxGLArea::GLFormat format;
