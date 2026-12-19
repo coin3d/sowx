@@ -1,5 +1,11 @@
-SoWx 0.7.0 (unreleased):
+SoWx 0.7.0 (2026-12-19):
 * new:
+  - Python binding pivy.gui.sowx (option SOWX_BUILD_PYTHON): the SoWx
+    components for pivy users, with wxPython (Phoenix) objects for the
+    wx windows and events and Python callables for the callbacks; tests
+    (ctest python_*), examples in python/examples, optional type stubs
+    (SOWX_PYTHON_GENERATE_PYI) and a wheel (python/pyproject.toml)
+  - CI: Ubuntu job building and testing the Python binding and its wheel
   - tests aligned with SoFl (FLTK): new tests of SoWx, the component,
     the clipboard, the devices, the keyboard key map, the color editor and
     the thumbwheel; the two viewers of the same scene (embedded and in its
@@ -19,6 +25,9 @@ SoWx 0.7.0 (unreleased):
     all the images; the Python wheel is built with scikit-build-core from
     pip; run-tests.sh starts Weston 9 (Ubuntu 24.04) as well as 10 and later
 * bugfixes:
+  - SoWxExaminerViewer, SoWxPlaneViewer, SoWxConstrainedViewer: their
+    types had no parent (registered before SoWxFullViewer), so
+    isOfType(SoWxFullViewer::getClassTypeId()) was FALSE
   - SoWxDevice::invokeHandlers() was declared but not defined: a device of
     the application did not link
   - SoWxKeyboard: the event mask is honored for each type of event
@@ -31,19 +40,6 @@ SoWx 0.7.0 (unreleased):
   - option SOWX_BUILD_TODO_EXAMPLES, test-code/todo and the macro
     SOWX_TODO_EXAMPLES: all the classes that the examples waited for are
     implemented
-
-SoWx 0.6.0 (unreleased):
-* new:
-  - Python binding pivy.gui.sowx (option SOWX_BUILD_PYTHON): the SoWx
-    components for pivy users, with wxPython (Phoenix) objects for the
-    wx windows and events and Python callables for the callbacks; tests
-    (ctest python_*), examples in python/examples, optional type stubs
-    (SOWX_PYTHON_GENERATE_PYI) and a wheel (python/pyproject.toml)
-  - CI: Ubuntu job building and testing the Python binding and its wheel
-* bugfixes:
-  - SoWxExaminerViewer, SoWxPlaneViewer, SoWxConstrainedViewer: their
-    types had no parent (registered before SoWxFullViewer), so
-    isOfType(SoWxFullViewer::getClassTypeId()) was FALSE
 
 SoWx 0.5.1 (2026-12-11):
 * new:
