@@ -35,21 +35,30 @@
   \class SoWxDirectionalLightEditor SoWxDirectionalLightEditor.h Inventor/Wx/SoWxDirectionalLightEditor.h
   \brief Component to edit a directional light.
 
-  The window holds a preview (a lit sphere and an arrow showing where the
-  light comes from: drag the arrow to change the direction), a slider for
-  the intensity and a button that opens a SoWxColorEditor for the color.
+  The window holds an "Edit" menu, a preview (a lit sphere and an arrow
+  showing where the light comes from: drag the arrow to change the
+  direction), a slider for the intensity and a button that opens a
+  SoWxColorEditor for the color.
+
+  The "Edit" menu works with SoWxClipboard: "Copy" puts the light (color,
+  intensity and direction) on the clipboard as an Inventor file, "Paste"
+  sets the light from the first directional light found in the data on
+  the clipboard, so a light can be copied from one editor to another, or
+  to another program. A paste without a directional light changes
+  nothing.
 
   Same API and behaviour as SoXtDirectionalLightEditor of SGI Open
-  Inventor, except the Edit menu: Copy and Paste need SoWxClipboard, which
-  is not implemented yet.
+  Inventor.
 */
 
 #include "Inventor/Wx/SoWxDirectionalLightEditor.h"
 
 #include "sowxdefs.h"
+#include "Inventor/Wx/SoWxClipboard.h"
 #include "Inventor/Wx/SoWxRenderArea.h"
 #include "Inventor/Wx/editors/SoWxColorEditor.h"
 
+#include <Inventor/SoLists.h>
 #include <Inventor/actions/SoSearchAction.h>
 #include <Inventor/draggers/SoDragger.h>
 #include <Inventor/errors/SoDebugError.h>
@@ -70,6 +79,7 @@
 #include <Inventor/sensors/SoNodeSensor.h>
 
 #include <wx/button.h>
+#include <wx/menu.h>
 #include <wx/panel.h>
 #include <wx/sizer.h>
 #include <wx/slider.h>
@@ -152,7 +162,7 @@ SoWxDirectionalLightEditor::constructor(SbBool build) {
 
     this->dirLight = NULL;
     this->cameraToWatch = NULL;
-    this->clipboard = NULL;
+    this->clipboard = new SoWxClipboard(this->getParentWidget());
     this->colorEditor = NULL;
     this->colorEditorClosed = FALSE;
     this->intensitySlider = NULL;
@@ -267,6 +277,20 @@ public:
     void onIntensity(wxCommandEvent & event) {
         this->forward(event, &SoWxDirectionalLightEditor::onIntensity);
     }
+    void onEditMenu(wxCommandEvent & event) {
+        this->forward(event, &SoWxDirectionalLightEditor::onEditMenu);
+    }
+
+    // The "Edit" button opens the menu; its items are sent to the button.
+    void onEditButton(wxCommandEvent & event) {
+        if (form->IsBeingDeleted() || this->gone) { event.Skip(); return; }
+        wxWindow * button = static_cast<wxWindow *>(event.GetEventObject());
+        wxMenu edit;
+        edit.Append(wxID_COPY, "&Copy", "Copy the light to the clipboard");
+        edit.Append(wxID_PASTE, "&Paste",
+                    "Set the light from a directional light on the clipboard");
+        button->PopupMenu(&edit, 0, button->GetSize().GetHeight());
+    }
 
     // The widget pointers of the component dangle once the form is gone.
     void onFormDestroy(wxWindowDestroyEvent & event) {
@@ -290,6 +314,7 @@ SoWxDirectionalLightEditor::~SoWxDirectionalLightEditor() {
     // component, C-01)
     delete this->events;
     delete this->colorEditor;
+    delete this->clipboard;
     delete this->renderArea;
     delete this->lightSensor;
     delete this->cameraSensor;
@@ -299,8 +324,8 @@ SoWxDirectionalLightEditor::~SoWxDirectionalLightEditor() {
 }
 
 /*!
-  Builds the editor: Color button on top, the preview in the middle and the
-  intensity slider at the bottom.
+  Builds the editor: the Edit menu and the Color button on top, the preview
+  in the middle and the intensity slider at the bottom.
 */
 wxWindow *
 SoWxDirectionalLightEditor::buildWidget(wxWindow * parent) {
@@ -315,10 +340,24 @@ SoWxDirectionalLightEditor::buildWidget(wxWindow * parent) {
     SoWxEditorEvents * events = new SoWxEditorEvents(this, form);
     this->events = events;
 
+    // A wxMenuBar can only belong to a frame, and the editor may be
+    // embedded in a panel: the "Edit" menu is a button opening a popup
+    // menu (as the "File" menu of SoWxGraphEditor).
+    wxBoxSizer * topSizer = new wxBoxSizer(wxHORIZONTAL);
+    wxButton * editButton = new wxButton(form, wxID_ANY, "Edit", wxDefaultPosition,
+                                         wxDefaultSize, wxBU_EXACTFIT | wxBORDER_NONE);
+    editButton->SetName("edit");
+    editButton->SetToolTip("Copy the light to the clipboard, or paste one from it");
+    events->bind(editButton, wxEVT_BUTTON, &SoWxEditorEvents::onEditButton);
+    events->bind(editButton, wxEVT_MENU, &SoWxEditorEvents::onEditMenu);
+    topSizer->Add(editButton, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
+
     wxButton * colorButton = new wxButton(form, wxID_ANY, "Color...");
+    colorButton->SetName("color");
     colorButton->SetToolTip("Open the color editor on the color of the light");
     events->bind(colorButton, wxEVT_BUTTON, &SoWxEditorEvents::onColorButton);
-    sizer->Add(colorButton, 0, wxALL, 2);
+    topSizer->Add(colorButton, 0, wxALIGN_CENTER_VERTICAL);
+    sizer->Add(topSizer, 0, wxALL, 2);
 
     // The render area replaces the sizer of its parent: give it a panel.
     wxPanel * previewPanel = new wxPanel(form, wxID_ANY);
@@ -576,6 +615,49 @@ SoWxDirectionalLightEditor::onColorButton(wxCommandEvent & /*event*/) {
     }
     this->colorEditorVisible = TRUE;
     this->colorEditor->show();
+}
+
+void
+SoWxDirectionalLightEditor::onEditMenu(wxCommandEvent & event) {
+    if (event.GetId() == wxID_COPY) this->copyToClipboard();
+    else if (event.GetId() == wxID_PASTE) this->pasteFromClipboard();
+    else event.Skip();
+}
+
+// Edit > Copy: a plain directional light with the values of the edited one
+// (the local light is a manip: its dragger must not go on the clipboard).
+void
+SoWxDirectionalLightEditor::copyToClipboard(void) {
+    SoDirectionalLight * light = new SoDirectionalLight;
+    light->ref();
+    this->copyLight(light, this->dirLightManip);
+    this->clipboard->copy(light);
+    light->unref();
+}
+
+// Edit > Paste: the clipboard calls pasteDoneCB() before paste() returns.
+void
+SoWxDirectionalLightEditor::pasteFromClipboard(void) {
+    this->clipboard->paste(SoWxDirectionalLightEditor::pasteDoneCB, this);
+}
+
+// The first directional light of the pasted data, in the order of the
+// paths, becomes the edited light (setLight(): the attached light and the
+// callbacks too). The list belongs to this callback.
+void
+SoWxDirectionalLightEditor::pasteDoneCB(void * user, SoPathList * pathList) {
+    SoWxDirectionalLightEditor * editor = (SoWxDirectionalLightEditor *) user;
+    SoSearchAction search;
+    search.setType(SoDirectionalLight::getClassTypeId());
+    search.setInterest(SoSearchAction::FIRST);
+    for (int i = 0; i < pathList->getLength(); i++) {
+        search.apply((*pathList)[i]->getTail());
+        SoPath * found = search.getPath();
+        if (found == NULL) continue;
+        editor->setLight(*(SoDirectionalLight *) ((SoFullPath *) found)->getTail());
+        break;
+    }
+    delete pathList;
 }
 
 // The user closed the window of the color editor: wxWidgets destroyed it,

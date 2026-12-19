@@ -12,6 +12,9 @@ executable(slidersets SOURCES slidersets.cpp LIBS SoWx)
 # copy and paste of the selection with SoWxClipboard (c, x, v)
 executable(clipboard SOURCES clipboard.cpp LIBS SoWx)
 
+# two directional light editors: copy a light from one, paste it in the other (Edit menu)
+executable(dirlighteditor SOURCES dirlighteditor.cpp LIBS SoWx)
+
 # Usage: clipboardsync [paste] [auto]: the clipboard of the system between two instances
 executable(clipboardsync SOURCES clipboardsync.cpp LIBS SoWx)
 

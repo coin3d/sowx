@@ -38,6 +38,7 @@
 #include <Inventor/Wx/SoWxComponent.h>
 
 class SoPath;
+class SoPathList;
 class SoSeparator;
 class SoCamera;
 class SoPerspectiveCamera;
@@ -66,8 +67,8 @@ typedef void SoWxDirectionalLightEditorCB(
 
   The editor works on a local copy of the light: attach() it to a path to
   the light to edit, or use setLight()/getLight() and the light changed
-  callbacks. Copy and paste of the light (SGI Edit menu) need
-  SoWxClipboard and are not available yet.
+  callbacks. The "Edit" menu copies the light to the clipboard and pastes
+  a directional light from it (SoWxClipboard).
 */
 class SOWX_DLL_API SoWxDirectionalLightEditor : public SoWxComponent {
 
@@ -144,6 +145,10 @@ private:
     void updateIntensityLabel(void);
     void onIntensity(wxCommandEvent & event);
     void onColorButton(wxCommandEvent & event);
+    void onEditMenu(wxCommandEvent & event);
+    void copyToClipboard(void);
+    void pasteFromClipboard(void);
+    static void pasteDoneCB(void * user, SoPathList * pathList);
 
     static void visibilityChangeCB(void * user, SbBool visible);
     static void lightSensorCB(void * user, SoSensor * sensor);

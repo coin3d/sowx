@@ -18,9 +18,12 @@ SoWx 0.7.0 (2026-12-19):
     on their own Xvfb server (xvfb-run, Mesa software rendering), also on a
     desktop session
   - CI: the unit tests are run (Xvfb) on the Linux jobs
-  - test-code: assertdbg/glshot, assertdbg/teardown-asan and
-    components/clipboardsync; the README of test-code describes the CMake
-    and pkg-config builds
+  - SoWxDirectionalLightEditor: the "Edit" menu (Copy, Paste) of SGI Open
+    Inventor, through SoWxClipboard: copy the light, paste the first
+    directional light found on the clipboard
+  - test-code: assertdbg/glshot, assertdbg/teardown-asan,
+    components/clipboardsync and components/dirlighteditor; the README of
+    test-code describes the CMake and pkg-config builds
   - Docker: build argument UBUNTU_VERSION (26.04 by default, 24.04 too) for
     all the images; the Python wheel is built with scikit-build-core from
     pip; run-tests.sh starts Weston 9 (Ubuntu 24.04) as well as 10 and later

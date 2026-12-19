@@ -52,9 +52,8 @@
  *
  *  SoWx port: desk.iv is searched in the current directory (run the
  *  example from test-code/data); without it a cube is used instead.
- *  The Edit menu (Copy/Paste) of the light editor is not available: it
- *  needs SoWxClipboard (REVIEW_PLAN.txt C-12); the color is edited with
- *  the "Color..." button.
+ *  The Edit menu (Copy/Paste) of the light editor goes through
+ *  SoWxClipboard; the color is edited with the "Color..." button.
  *----------------------------------------------------------------*/
 
 #include <cstdio>

@@ -32,13 +32,16 @@
 
 #include <boost/test/unit_test.hpp>
 #include "Inventor/Wx/SoWx.h"
+#include "Inventor/Wx/SoWxClipboard.h"
 #include "Inventor/Wx/SoWxDirectionalLightEditor.h"
 #include "Inventor/Wx/SoWxRenderArea.h"
 
 #include <Inventor/SoDB.h>
+#include <Inventor/SoLists.h>
 #include <Inventor/SoPath.h>
 #include <Inventor/draggers/SoDirectionalLightDragger.h>
 #include <Inventor/manips/SoDirectionalLightManip.h>
+#include <Inventor/nodes/SoCube.h>
 #include <Inventor/nodes/SoDirectionalLight.h>
 #include <Inventor/nodes/SoPerspectiveCamera.h>
 #include <Inventor/nodes/SoSeparator.h>
@@ -112,6 +115,53 @@ namespace {
         CallbackCount * count = static_cast<CallbackCount *>(user);
         ++count->calls;
         count->intensity = light->intensity.getValue();
+    }
+
+    // what the user does: Edit > Copy or Edit > Paste (the items of the
+    // popup menu are sent to the "Edit" button)
+    void
+    editMenu(SoWxDirectionalLightEditor * editor, int id) {
+        wxWindow * edit = testwidgets::find<wxButton>(editor, "edit");
+        BOOST_REQUIRE(edit != NULL);
+        wxCommandEvent event(wxEVT_MENU, id);
+        event.SetEventObject(edit);
+        edit->HandleWindowEvent(event);
+        processEvents();
+    }
+
+    // the node pasted from the clipboard (the first path), referenced
+    void
+    pasteNodeCB(void * user, SoPathList * paths) {
+        SoNode ** node = static_cast<SoNode **>(user);
+        if (paths->getLength() > 0) {
+            *node = (*paths)[0]->getTail();
+            (*node)->ref();
+        }
+        delete paths;
+    }
+
+    SoNode *
+    pasteNode() {
+        SoNode * node = NULL;
+        SoWxClipboard clipboard;
+        clipboard.paste(pasteNodeCB, &node);
+        return node;
+    }
+
+    // Some test machines have no clipboard: a node copied with
+    // SoWxClipboard must come back (without the clipboard of the system,
+    // SoWxClipboard uses one of the program).
+    bool
+    haveClipboard() {
+        SoCube * cube = new SoCube;
+        cube->ref();
+        SoWxClipboard().copy(cube);
+        cube->unref();
+        SoNode * pasted = pasteNode();
+        const bool ok = pasted && pasted->isOfType(SoCube::getClassTypeId());
+        if (pasted) pasted->unref();
+        if (!ok) BOOST_TEST_MESSAGE("no clipboard: test skipped");
+        return ok;
     }
 
 } // namespace
@@ -377,6 +427,99 @@ BOOST_AUTO_TEST_CASE(shouldSurviveEmbeddedDelete) {
 
     frame->Destroy();
     processEvents();
+}
+
+// Edit > Copy: the light on the clipboard is a plain directional light
+// (not the manip of the preview, with its dragger) with the values of the
+// edited one.
+BOOST_AUTO_TEST_CASE(shouldCopyLightFromEditMenu) {
+    if (!haveClipboard()) return;
+    Scene scene;
+    LightEditor * editor = new LightEditor;
+    BOOST_REQUIRE(testwidgets::find<wxButton>(editor, "edit") != NULL);
+    editor->attach(scene.path);
+    editMenu(editor, wxID_COPY);
+
+    SoNode * pasted = pasteNode();
+    BOOST_REQUIRE(pasted != NULL);
+    BOOST_CHECK(pasted->getTypeId() == SoDirectionalLight::getClassTypeId());
+    SoDirectionalLight * light = static_cast<SoDirectionalLight *>(pasted);
+    BOOST_CHECK(sameColor(light->color.getValue(), SbColor(1.0f, 0.5f, 0.25f)));
+    BOOST_CHECK_CLOSE(light->intensity.getValue(), 0.75f, 1e-4);
+    BOOST_CHECK(light->direction.getValue().equals(SbVec3f(1, 0, 0), 1e-5f));
+    pasted->unref();
+    delete editor;
+}
+
+// Copy in one editor, paste in another: the light of the second scene
+// takes the values, the controls and the callbacks follow.
+BOOST_AUTO_TEST_CASE(shouldPasteLightCopiedFromAnotherEditor) {
+    if (!haveClipboard()) return;
+    Scene first, second;
+    second.light->color.setValue(0, 0, 1);
+    second.light->intensity = 0.2f;
+    second.light->direction.setValue(0, 0, -1);
+    LightEditor * source = new LightEditor;
+    source->attach(first.path);
+    LightEditor * target = new LightEditor;
+    target->attach(second.path);
+    CallbackCount count;
+    target->addLightChangedCallback(lightChangedCB, &count);
+
+    editMenu(source, wxID_COPY);
+    editMenu(target, wxID_PASTE);
+
+    BOOST_CHECK(sameColor(second.light->color.getValue(), SbColor(1.0f, 0.5f, 0.25f)));
+    BOOST_CHECK_CLOSE(second.light->intensity.getValue(), 0.75f, 1e-4);
+    BOOST_CHECK(second.light->direction.getValue().equals(SbVec3f(1, 0, 0), 1e-5f));
+    BOOST_CHECK(target->getLight().direction.getValue().equals(SbVec3f(1, 0, 0), 1e-5f));
+    BOOST_CHECK_EQUAL(target->slider()->GetValue(), 75);
+    BOOST_CHECK_EQUAL(count.calls, 1);
+    BOOST_CHECK_CLOSE(count.intensity, 0.75f, 1e-4);
+    // the source is unchanged
+    BOOST_CHECK_CLOSE(first.light->intensity.getValue(), 0.75f, 1e-4);
+    delete target;
+    delete source;
+}
+
+// Paste finds the first directional light inside the pasted scene; data
+// without one changes nothing.
+BOOST_AUTO_TEST_CASE(shouldPasteFirstDirectionalLightOnly) {
+    if (!haveClipboard()) return;
+    Scene scene;
+    LightEditor * editor = new LightEditor;
+    editor->attach(scene.path);
+    CallbackCount count;
+    editor->addLightChangedCallback(lightChangedCB, &count);
+
+    // no light: a cube
+    SoCube * cube = new SoCube;
+    cube->ref();
+    SoWxClipboard().copy(cube);
+    cube->unref();
+    editMenu(editor, wxID_PASTE);
+    BOOST_CHECK_EQUAL(count.calls, 0);
+    BOOST_CHECK_CLOSE(scene.light->intensity.getValue(), 0.75f, 1e-4);
+
+    // a separator with a cube and two lights: the first one is pasted
+    SoSeparator * group = new SoSeparator;
+    group->ref();
+    group->addChild(new SoCube);
+    SoDirectionalLight * firstLight = new SoDirectionalLight;
+    firstLight->intensity = 0.5f;
+    firstLight->direction.setValue(0, 1, 0);
+    group->addChild(firstLight);
+    SoDirectionalLight * secondLight = new SoDirectionalLight;
+    secondLight->intensity = 0.1f;
+    group->addChild(secondLight);
+    SoWxClipboard().copy(group);
+    group->unref();
+    editMenu(editor, wxID_PASTE);
+    BOOST_CHECK_EQUAL(count.calls, 1);
+    BOOST_CHECK_CLOSE(scene.light->intensity.getValue(), 0.5f, 1e-4);
+    BOOST_CHECK(scene.light->direction.getValue().equals(SbVec3f(0, 1, 0), 1e-5f));
+    BOOST_CHECK_EQUAL(editor->slider()->GetValue(), 50);
+    delete editor;
 }
 
 // Regression (C-19): the user closes the window of the color editor; the
