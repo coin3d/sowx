@@ -4,16 +4,19 @@ TODO
 * [~] wxPython integration: pivy.gui.sowx (python/, SOWX_BUILD_PYTHON), see PYTHON_PLAN.md
 * [X] window title is not the one expected (e.g. look at 05.2.IndexedFaceSet)
 * [X] window title shows the full path of the program
-* [ ] Make a Star Wars like text demo
-* [ ] Finalize popup menu actions: render buffer and quad buffer stereo
+* [X] Make a Star Wars like text demo (test-code/viewers/starwars)
+* [X] Finalize popup menu actions: render buffer and quad buffer stereo
       (SoWxGLWidget::setDoubleBuffer, setQuadBufferStereo,
-      setAccumulationBuffer, setStencilBuffer are still stubs)
+      setAccumulationBuffer, setStencilBuffer rebuild the GL area; the
+      previous one is hidden and reused; a format the display does not
+      support is refused with a warning)
 * [X] Improve automatic testing: unit tests and interactive viewer checks
       (testsuite/), test-code/glarea in ctest
-* [ ] Run the unit and interactive tests in the CI (now only built:
-      SOWX_CI_RUN_TESTS is OFF in the workflow)
-* [ ] Interactive check of the popup menu (native and modal: needs
-      wxUIActionSimulator)
+* [X] Run the unit and interactive tests in the CI: Linux, macOS and the
+      static Windows/MSYS2 builds (the shared Windows builds have no unit
+      tests)
+* [X] Interactive check of the popup menu (test_sowx_interactive_popup,
+      wxUIActionSimulator; skipped without it)
 * [X] Add middle mouse button for translation
 * [X] Restore *Editor classes (material, color, directional light)
 * [X] Native Wayland: SOWX_BUILD_EGL=AUTO enables EGL when wxWidgets has
@@ -22,7 +25,6 @@ TODO
       only: there SoWx runs through XWayland
 * [X] wxQT does not support wxGLAttributes, require list of int!
     Fixed now use list of int
-* [ ] wxX11 does not support wxCheckButtons
 * [X] Color Editor does not work in stand-alone mode (native rewrite)
 * [X] SoWxMaterialList implemented with wxWidgets (tests in
       testsuite/TestSoWxMaterialList.cpp)
@@ -37,16 +39,17 @@ TODO
       example test-code/components/printdialog)
 * [X] SoWxClipboard (tests in testsuite/TestSoWxClipboard.cpp, examples
       test-code/components/clipboard and test-code/docexamples/clipboard)
-* [ ] Add missing classes: SoWxImageReader, SoWxLinuxJoystick (empty
-      skeleton, disabled)
+* [X] Add missing classes: SoWxImageReader (Coin reads the images with
+      wxImage), SoWxLinuxJoystick (Linux joystick driver,
+      SOWX_LINUX_JOYSTICK_DEVICE or /dev/input/js0)
 * [X] SoWxWalkViewer (tests in testsuite/viewers/TestSoWxWalkViewer.cpp,
       example test-code/viewers/walkviewer)
 * [X] tripleview is not realising resource properly
 * [X] embeddedexaminer does not refresh while moving splitter: the
       wxSplitterWindow resized its panes only on release; with
       wxSP_LIVE_UPDATE the viewer follows the sash
-* [ ] Viewers: build an own container instead of using the parent
-      window of the application as widget (see BUGS.txt)
+* [X] Viewers: build an own container instead of using the parent
+      window of the application as widget (a wxPanel child of the parent)
 * [ ] HiDPI: check the viewers on a real HiDPI display (scale > 1)
 * [ ] Provide package for Conan
 * [ ] Provide package for vcpkg
@@ -59,19 +62,27 @@ TODO
       submodule (git_info()), which SoWx does not change: to be fixed
       there (git describe --match on the version tags, then the number
       before -g<sha>)
-* [ ] SoWxResource (REVIEW_PLAN.txt C-9): implement it with wxConfig or
-      remove the header
+* [X] SoWxResource (REVIEW_PLAN.txt C-9): implemented with wxConfig
 * [ ] SoWxSpacenavDevice does nothing: enable(), disable() and
       translateEvent() are empty (REVIEW_PLAN.txt C-13)
-* [ ] SoWxViewer: copyView()/pasteView() through SoWxClipboard (SGI
-      extension, REVIEW_PLAN.txt 10.3)
+* [X] SoWxViewer: copyView()/pasteView() through SoWxClipboard, as
+      SoWxViewerClipboard (the sogui viewer is a submodule)
 * [ ] SoWxPrintDialog: verify printing on a real printer (the tests
       cover only the files)
-* [ ] Documentation: build the Doxygen documentation and check its
-      warnings; keep test-code/docexamples in step with the \code blocks
-      of the comments
-* [ ] Build coin3d/soguiexamples and coin3d/ivexamples with Gui=Wx against
-      the installed package in the CI; propose the Mentor ports 10.8,
+* [X] Documentation: the Doxygen warnings go to doxygen-warnings*.log
+      (none left in the SoWx sources, artifact in the CI);
+      test_code_docexamples_in_step keeps test-code/docexamples in step
+      with the \code blocks of the comments
+* [X] Compile warnings: none in the SoWx sources; those of the sources
+      generated from the sogui submodule are disabled for them only
+* [X] No SOWX_STUB() left in the SoWx sources: SoWxGLWidget border,
+      alpha channel and multisampling; buttons of the application in the
+      viewers (addAppPushButton() and the others); SoWxKeyboard,
+      SoWxMouse and SoWxInputFocus enable()/disable() on any window;
+      SoWxComponent icon title. Overlay planes are reported as not
+      supported (see BUGS.txt)
+* [~] Build coin3d/soguiexamples and coin3d/ivexamples with Gui=Wx against
+      the installed package in the CI (done); propose the Mentor ports 10.8,
       16.1, 16.4 (Xt only upstream) to ivexamples
 * [ ] Report upstream: Coin eglglue_context_create_offscreen() reads its
       context data before allocating it (crash, worked around in

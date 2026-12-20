@@ -57,6 +57,14 @@
 #include <wx/toplevel.h>
 #include "Inventor/Wx/SoWxInternal.h"
 
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
+
+#if defined(__WXGTK__) && defined(HAVE_DLFCN_H)
+#include <dlfcn.h>
+#endif
+
 #include "sowxdefs.h"
 #include "SoWxP.h"
 
@@ -69,6 +77,7 @@ SOWX_OBJECT_ABSTRACT_SOURCE(SoWxComponent);
 
 static const char null_string[] = "(null)";
 
+#ifndef DOXYGEN_SKIP_THIS
 namespace {
     void
     invokeVisibilityChangeCallbacks(SbPList * cbs, SbBool visible) {
@@ -79,6 +88,30 @@ namespace {
         }
     }
 }
+#endif // DOXYGEN_SKIP_THIS
+
+#ifndef DOXYGEN_SKIP_THIS
+// The icon title of the shell (shown by the window manager for the
+// minimized window). wxWidgets has no such property: on wxGTK it is set
+// through GDK (X11), looked up at run time as in SoWxClipboard, so SoWx
+// needs no GTK headers. Elsewhere the window systems show the title of the
+// window for its icon too: the icon title is only kept.
+void
+SoWxComponentP::applyIconTitle(void) {
+    if (!this->icontitleset || !this->widget) return;
+#if defined(__WXGTK__) && defined(HAVE_DLFCN_H)
+    wxTopLevelWindow * shell = dynamic_cast<wxTopLevelWindow *>(SoWx::getShellWidget(this->widget));
+    if (!shell || !shell->GetHandle()) return;
+    typedef void * (*GetWindow)(void *);
+    typedef void (*SetIconName)(void *, const char *);
+    static GetWindow getWindow = (GetWindow) dlsym(RTLD_DEFAULT, "gtk_widget_get_window");
+    static SetIconName setIconName = (SetIconName) dlsym(RTLD_DEFAULT, "gdk_window_set_icon_name");
+    if (!getWindow || !setIconName) return;
+    void * gdkwindow = getWindow((void *) shell->GetHandle());
+    if (gdkwindow) setIconName(gdkwindow, this->icontitle.c_str());
+#endif
+}
+#endif // DOXYGEN_SKIP_THIS
 
 SoWxComponent::SoWxComponent(wxWindow* const parent,
                              const char * const name,
@@ -268,6 +301,8 @@ SoWxComponent::show(void) {
                                "perform show if is not embedded and is shelled");
 #endif
         PRIVATE(this)->parent->Show();
+        // the native window exists now
+        PRIVATE(this)->applyIconTitle();
         // the sogui contract is "de-iconifying and raising it if
         // necessary" (C-17); the shell of a component is a wxTopLevelWindow
         wxTopLevelWindow * tlw = dynamic_cast<wxTopLevelWindow *>(PRIVATE(this)->parent);
@@ -306,38 +341,37 @@ SoWxComponent::setWidgetCursor(wxWindow* w, const SoWxCursor & cursor) {
     if(!w) {
         return;
     }
-    // FIXME: as this function is called all the time when the cursor is
-    // grabbed by the window under X11, we should really compare with
-    // the previous cursor before doing anything, to avoid spending
-    // unnecessary clockcycles during animation. 20011203 mortene.
-
+    const wxCursor * target = wxSTANDARD_CURSOR;
     if (cursor.getShape() == SoWxCursor::CUSTOM_BITMAP) {
         const SoWxCursor::CustomCursor * cc = &cursor.getCustomCursor();
         wxCursor * native = SoWxComponentP::getNativeCursor(cc);
-        w->SetCursor(native ? *native : *wxSTANDARD_CURSOR);
+        if (native) target = native;
     }
     else {
         switch (cursor.getShape()) {
-            case SoWxCursor::DEFAULT:
-                w->SetCursor(*wxSTANDARD_CURSOR);
-                break;
-
             case SoWxCursor::BUSY:
-                w->SetCursor(*wxHOURGLASS_CURSOR);
+                target = wxHOURGLASS_CURSOR;
                 break;
 
             case SoWxCursor::CROSSHAIR:
-                w->SetCursor(*wxCROSS_CURSOR);
+                target = wxCROSS_CURSOR;
                 break;
 
+            // wxWidgets has no up-arrow cursor: the standard arrow
             case SoWxCursor::UPARROW:
-                w->SetCursor(wxCursor(wxCURSOR_ARROW));
-                break;
-
+            case SoWxCursor::DEFAULT:
             default:
-                w->SetCursor(*wxSTANDARD_CURSOR);
+                target = wxSTANDARD_CURSOR;
                 break;
         }
+    }
+
+    // The viewers set the cursor at every mouse motion while dragging:
+    // change it only when it is another one. The stock and the custom
+    // cursors (cached by getNativeCursor()) are shared objects, so the
+    // same cursor has the same data.
+    if (!w->GetCursor().IsSameAs(*target)) {
+        w->SetCursor(*target);
     }
 }
 
@@ -468,14 +502,16 @@ SoWxComponent::getTitle(void) const {
 }
 
 void
-SoWxComponent::setIconTitle(const char * const /*title*/) {
-    SOWX_STUB();
+SoWxComponent::setIconTitle(const char * const title) {
+    PRIVATE(this)->icontitle = title ? title : "";
+    PRIVATE(this)->icontitleset = TRUE;
+    PRIVATE(this)->applyIconTitle();
 }
 
 const char *
 SoWxComponent::getIconTitle(void) const {
-    SOWX_STUB();
-    return ("");
+    if (!PRIVATE(this)->icontitleset) return this->getDefaultIconTitle();
+    return (PRIVATE(this)->icontitle.c_str());
 }
 
 const char *

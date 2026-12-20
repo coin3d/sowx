@@ -39,6 +39,7 @@
 #include "Inventor/Wx/viewers/SoGuiFullViewerP.h"
 #include "Inventor/Wx/viewers/SoWxFullViewer.h"
 #include <wx/tglbtn.h>
+#include <wx/weakref.h>
 #include <string>
 #include <map>
 
@@ -49,14 +50,17 @@ public:
     ~SoWxFullViewerP();
 
     std::string popupmenutitle;
-    wxWindow * viewerwidget;
-    wxWindow * canvas;
+    // The panel of the viewer, a child of the parent widget. A weak
+    // reference: wxWidgets destroys it with the parent window.
+    wxWeakRef<wxWindow> viewerwidget;
     wxToggleButton * interactbutton;
     wxToggleButton * viewbutton;
     SbBool decorations;
     SbString menutitle;
     SbBool menuenabled;
     wxSizer* mainlayout;
+    // the column of the buttons of the application (addAppPushButton())
+    void layoutAppButtons(void);
     wxBoxSizer * appbuttonlayout;
     wxWindow* appbuttonform;
     SbPList * appbuttonlist;

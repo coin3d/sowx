@@ -1,3 +1,49 @@
+SoWx 1.0.0 (2026-12-20):
+* new:
+  - SoWxImageReader: Coin reads the images (textures) with wxImage first,
+    then simage; installed by SoWx::init() (Coin only)
+  - SoWxResource: implemented with wxConfig
+  - SoWxViewerClipboard: copyView()/pasteView() of a viewer camera through
+    SoWxClipboard (SGI extension)
+  - SoWxLinuxJoystick: the Linux joystick driver (Linux only; device
+    SOWX_LINUX_JOYSTICK_DEVICE or /dev/input/js0), with 6DOF events
+  - devices: SoWxKeyboard, SoWxMouse and SoWxInputFocus enable()/disable()
+    on any window, not only the GL area of SoWx
+  - SoWxGLWidget: setDoubleBuffer(), setQuadBufferStereo(),
+    setAccumulationBuffer() and setStencilBuffer() (also from the popup
+    menu) rebuild the GL area; a format the display does not support is
+    refused with a warning
+  - SoWxComponent: setIconTitle()/getIconTitle() (window manager icon
+    name on wxGTK)
+  - SoWxDirectionalLightEditor: the "Edit" menu (Copy, Paste) of SGI Open
+    Inventor, through SoWxClipboard: copy the light, paste the first
+    directional light found on the clipboard
+  - viewers: the application push buttons of SoWxFullViewer; the viewers
+    build their widgets in a wxPanel of their own instead of using the
+    parent window of the application
+  - test-code: viewers/starwars (Star Wars like text), docexamples/sowx,
+    components/dirlighteditor; test_code_docexamples_in_step keeps
+    test-code/docexamples in step with the \code blocks of the
+    documentation
+  - tests: GL widget, image reader, resource, 6DOF events, joystick,
+    viewer clipboard, directional light editor clipboard, installed headers
+  - CI: the unit and interactive tests run on Linux (Xvfb), macOS and the
+    static Windows/MSYS2 builds; coin3d/soguiexamples and
+    coin3d/ivexamples are built with Gui=Wx against the installed package;
+    the Doxygen warnings are kept as an artifact
+* changed:
+  - version 1.0.0: the shared library has SOVERSION 20 (major * 20, as
+    the other Coin GUI bindings): libSoWx.so.20 instead of libSoWx.so.0;
+    applications linked with 0.x must be relinked
+  - SoWxSliderSetBase::getLayoutSize() is virtual (ABI change)
+* bugfixes:
+  - SoWxComponent: the cursor is set only when it changes (the viewers set
+    it at every mouse motion while dragging)
+  - a widget destroyed while a device is enabled on it drops its handlers:
+    no event is sent with a destroyed widget
+  - test-code: the examples check the value returned by SoWx::init()
+    (NULL without a display)
+
 SoWx 0.7.0 (2026-12-19):
 * new:
   - Python binding pivy.gui.sowx (option SOWX_BUILD_PYTHON): the SoWx

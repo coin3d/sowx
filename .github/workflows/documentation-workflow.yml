@@ -39,9 +39,31 @@ jobs:
       - name: Run CMake
         run: |
           doxygen --version
-          cmake -S . -B cmake_build_dir -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="${{ github.workspace }}/cmake_download_dir/Coin3D" -DSOWX_BUILD_AWESOME_DOCUMENTATION=ON
+          cmake -S . -B cmake_build_dir -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="${{ github.workspace }}/cmake_download_dir/Coin3D" -DSOWX_BUILD_DOCUMENTATION=ON -DSOWX_BUILD_AWESOME_DOCUMENTATION=ON
       - name: Build documentation
-        run: cmake --build cmake_build_dir --target documentation_awesome --config Release --parallel 4
+        run: cmake --build cmake_build_dir --target documentation documentation_awesome --config Release --parallel 4
+      # The warnings of Doxygen do not fail the job: they are counted in the
+      # summary and kept as an artifact.
+      - name: Doxygen warnings summary
+        if: always()
+        run: |
+          echo "### Doxygen warnings" >> "$GITHUB_STEP_SUMMARY"
+          for log in cmake_build_dir/doxygen-warnings.log cmake_build_dir/doxygen-warnings-awesome.log; do
+            if [ -f "$log" ]; then
+              echo "- $(basename "$log"): $(wc -l < "$log") lines" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- $(basename "$log"): missing" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      - name: Upload Doxygen warnings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: doxygen-warnings
+          path: |
+            cmake_build_dir/doxygen-warnings.log
+            cmake_build_dir/doxygen-warnings-awesome.log
+          if-no-files-found: warn
       - name: Deploy Awesome Documentation to Github Pages
         if: github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4

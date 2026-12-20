@@ -63,6 +63,12 @@ public:
 
     SbBool fullscreen;
 
+    // setIconTitle(); until it is called getIconTitle() returns the
+    // default icon title
+    std::string icontitle;
+    SbBool icontitleset;
+    void applyIconTitle(void);
+
 public:
     void widgetClosed(wxEvent&);
 

@@ -72,7 +72,6 @@ SoWxFullViewer::SoWxFullViewer(wxWindow* parent,
     PRIVATE(this) = new SoWxFullViewerP(this);
 
     PRIVATE(this)->viewerwidget = NULL;
-    PRIVATE(this)->canvas = NULL;
 
     PRIVATE(this)->viewbutton = NULL;
     PRIVATE(this)->interactbutton = NULL;
@@ -130,6 +129,16 @@ SoWxFullViewer::~SoWxFullViewer() {
     delete [] this->rightWheelStr;
     delete [] this->leftWheelStr;
     delete [] this->bottomWheelStr;
+
+    // Embedded: the panel of the viewer lives in a window of the
+    // application, remove it (its handlers point to this viewer). In its
+    // own window the frame is deleted by SoWxComponent.
+    wxWindow * panel = PRIVATE(this)->viewerwidget.get();
+    if (panel && !this->isTopLevelShell()) {
+        wxWindow * parent = panel->GetParent();
+        panel->Destroy();
+        if (parent) parent->Layout();
+    }
     delete PRIVATE(this);
 }
 
@@ -138,13 +147,24 @@ SoWxFullViewer::buildWidget(wxWindow* parent) {
     // This will build the main view widgets, along with the decorations
     // widgets and popup menu if they are enabled.
 
-    PRIVATE(this)->viewerwidget = parent;
-    PRIVATE(this)->viewerwidget->SetName("viewer_widget");
+    // The viewer builds its widgets in a panel of its own: the window of
+    // the application is not renamed and its sizer is not replaced.
+    wxPanel * panel = new wxPanel(parent, wxID_ANY);
+    panel->SetName("viewer_widget");
+    PRIVATE(this)->viewerwidget = panel;
 
-    this->registerWidget(PRIVATE(this)->viewerwidget);
+    // a parent without sizer is filled by the viewer; otherwise the
+    // application adds getWidget() to its own sizer
+    if (parent->GetSizer() == NULL) {
+        wxBoxSizer * parentSizer = new wxBoxSizer(wxVERTICAL);
+        parentSizer->Add(panel, 1, wxEXPAND);
+        parent->SetSizer(parentSizer);
+    }
 
-    PRIVATE(this)->canvas = inherited::buildWidget(PRIVATE(this)->viewerwidget);
-    PRIVATE(this)->canvas->SetMinSize(wxSize(100,100));
+    this->registerWidget(panel);
+
+    wxWindow * glarea = inherited::buildWidget(panel);
+    glarea->SetMinSize(wxSize(100,100));
 
     this->buildDecoration( PRIVATE(this)->viewerwidget );
     PRIVATE(this)->showDecorationWidgets( PRIVATE(this)->decorations );
@@ -189,42 +209,54 @@ SoWxFullViewer::isPopupMenuEnabled(void) const{
     return (PRIVATE(this)->menuenabled);
 }
 
+// The buttons of the application are in a column at the top of the left
+// decoration (buildAppButtons()). They are made by the application with
+// getAppPushButtonParent() as parent (another parent is replaced by it).
 wxWindow*
 SoWxFullViewer::getAppPushButtonParent(void) const {
-    SOWX_STUB();
-    return (0);
+    return (PRIVATE(this)->appbuttonform);
 }
 
 void
-SoWxFullViewer::addAppPushButton(wxWindow* /*newButton*/)  {
-    SOWX_STUB();
+SoWxFullViewer::addAppPushButton(wxWindow* newButton)  {
+    if (!newButton) return;
+    PRIVATE(this)->appbuttonlist->append(newButton);
+    PRIVATE(this)->layoutAppButtons();
 }
 
 void
-SoWxFullViewer::insertAppPushButton(wxWindow* /*newButton*/, int /*index*/) {
-    SOWX_STUB();
+SoWxFullViewer::insertAppPushButton(wxWindow* newButton, int index) {
+    if (!newButton) return;
+    const int length = PRIVATE(this)->appbuttonlist->getLength();
+    if (index < 0) index = 0;
+    if (index > length) index = length;
+    PRIVATE(this)->appbuttonlist->insert(newButton, index);
+    PRIVATE(this)->layoutAppButtons();
 }
 
+// The button is hidden, not destroyed: it belongs to the application.
 void
-SoWxFullViewer::removeAppPushButton(wxWindow* /*oldButton*/) {
-    SOWX_STUB();
+SoWxFullViewer::removeAppPushButton(wxWindow* oldButton) {
+    const int index = PRIVATE(this)->appbuttonlist->find(oldButton);
+    if (index == -1) return;
+    PRIVATE(this)->appbuttonlist->remove(index);
+    oldButton->Hide();
+    PRIVATE(this)->layoutAppButtons();
 }
 
 int
-SoWxFullViewer::findAppPushButton(wxWindow* /*oldButton*/) const {
-    SOWX_STUB();
-    return (0);
+SoWxFullViewer::findAppPushButton(wxWindow* oldButton) const {
+    return (PRIVATE(this)->appbuttonlist->find(oldButton));
 }
 
 int
 SoWxFullViewer::lengthAppPushButton(void) const {
-    SOWX_STUB();
-    return (0);
+    return (PRIVATE(this)->appbuttonlist->getLength());
 }
 
 wxWindow*
 SoWxFullViewer::getRenderAreaWidget(void) const {
-    return (PRIVATE(this)->canvas);
+    return (this->getGLWidget());
 }
 
 void
@@ -263,6 +295,8 @@ SoWxFullViewer::buildLeftTrim(wxWindow* parent){
 
 
     wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
+    // the buttons of the application at the top
+    sizer->Add(this->buildAppButtons(p), 0, wxALL | wxALIGN_CENTER_HORIZONTAL, 0);
     SoWxThumbWheel * t = new SoWxThumbWheel(SoWxThumbWheel::Vertical, p);
     t->SetName("left thumb wheel");
     t->setRangeBoundaryHandling(SoWxThumbWheel::ACCUMULATE);
@@ -338,9 +372,14 @@ SoWxFullViewer::buildRightTrim(wxWindow* parent) {
 }
 
 wxWindow*
-SoWxFullViewer::buildAppButtons(wxWindow* /*parent*/) {
-    SOWX_STUB();
-    return (0);
+SoWxFullViewer::buildAppButtons(wxWindow* parent) {
+    wxPanel * form = new wxPanel(parent);
+    form->SetName("appButtons");
+    PRIVATE(this)->appbuttonform = form;
+    PRIVATE(this)->appbuttonlayout = new wxBoxSizer(wxVERTICAL);
+    form->SetSizer(PRIVATE(this)->appbuttonlayout);
+    PRIVATE(this)->layoutAppButtons();
+    return (form);
 }
 
 wxWindow*
@@ -365,8 +404,10 @@ SoWxFullViewer::createViewerButtons(wxWindow* parent,
                                     SbPList * button_list) {
     // The buttons get wxID_ANY: they are bound directly (see
     // SoWxFullViewerP::bindEvents()) and are identified by their index in
-    // button_list.
-    const long style = wxBU_EXACTFIT | wxBU_NOTEXT;
+    // button_list. No wxBU_NOTEXT (the label is empty anyway): on wxOSX
+    // wxButton and wxToggleButton created with it have no native control,
+    // it is left to wxBitmapButton, and SetBitmap() crashed.
+    const long style = wxBU_EXACTFIT;
     for (int i=0; i <= SEEK_BUTTON; i++) {
         wxAnyButton *p = NULL;
 
@@ -440,6 +481,7 @@ SoWxFullViewer::openPopupMenu(const SbVec2s position) {
     this->prefmenu->popUp(this->getGLWidget(), x, y);
 }
 
+#ifndef DOXYGEN_SKIP_THIS
 namespace {
 
 void
@@ -455,6 +497,7 @@ initString(char* &destination,
 }
 
 } // namespace
+#endif // DOXYGEN_SKIP_THIS
 
 void
 SoWxFullViewer::setLeftWheelString(const char * const name) {

@@ -34,10 +34,15 @@
 #ifndef SOWX_SOWXTHUMBWHEEL_H
 #define SOWX_SOWXTHUMBWHEEL_H
 
-#include "Inventor/Wx/SoWxBasic.h"
-#include "Inventor/Wx/widgets/SoAnyThumbWheel.h"
+#include <Inventor/Wx/SoWxBasic.h>
+// The events sent by the wheel (pressed, moved, released)
+#include <Inventor/Wx/widgets/WheelEvents.h>
 
 #include <wx/panel.h>
+
+#include <string>
+
+class SoAnyThumbWheel;
 
 class SOWX_DLL_API SoWxThumbWheel : public wxPanel
 {

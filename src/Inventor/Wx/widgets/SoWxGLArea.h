@@ -38,6 +38,7 @@
 #include <wx/glcanvas.h>
 #include <wx/timer.h>
 #include <vector>
+#include <utility>
 
 class SoWxGLWidgetP;
 
@@ -67,8 +68,24 @@ public:
     static bool isGLFeatureAvailable(const GLFormat& ,
                                      int feature);
 
+    // TRUE if both 0-terminated formats hold the same attributes with the
+    // same values, in any order.
     static bool areEqual(const GLFormat& format1,
                          const GLFormat& format2);
+
+    // Removes every occurrence of feature (with its value, if any) from
+    // format and, if enable is true, appends it (followed by value when
+    // the feature is not boolean). The format stays 0-terminated.
+    static void setGLFeature(GLFormat & format,
+                             int feature,
+                             bool enable,
+                             int value = 0);
+
+    // The value of feature in format: 1 for a boolean feature that is
+    // there, 0 if the feature is not there.
+    static int getGLFeatureValue(const GLFormat & format, int feature);
+
+    const GLFormat & format() const { return gl_format; }
 
 protected:
     void OnPaint(wxPaintEvent& event);

@@ -34,6 +34,7 @@
 #include <boost/test/unit_test.hpp>
 #include "Inventor/Wx/SoWx.h"
 #include "Inventor/Wx/SoWxComponent.h"
+#include "Inventor/Wx/SoWxCursor.h"
 
 #include "Inventor/Wx/SoWxColorEditor.h"
 #include "Inventor/Wx/SoWxMaterialEditor.h"
@@ -65,6 +66,7 @@ public:
     const char * getDefaultWidgetName() const override { return "MyComponent"; }
     const char * getDefaultTitle() const override { return "My Component"; }
 
+    using SoWxComponent::getDefaultIconTitle;
     using SoWxComponent::addVisibilityChangeCallback;
     using SoWxComponent::removeVisibilityChangeCallback;
 
@@ -225,6 +227,35 @@ BOOST_AUTO_TEST_CASE(shouldTitleTheOwnShell) {
     embedded->build();
     BOOST_CHECK_EQUAL(frame->GetTitle().ToStdString(), "application");
     delete embedded;
+    frame->Destroy();
+}
+
+BOOST_AUTO_TEST_CASE(shouldKeepTheIconTitle) {
+    MyComponent * component = new MyComponent;
+    component->build();
+    BOOST_CHECK_EQUAL(std::string(component->getIconTitle()),
+                      std::string(component->getDefaultIconTitle()));
+    component->setIconTitle("icon");
+    BOOST_CHECK_EQUAL(std::string(component->getIconTitle()), "icon");
+    // applied to the native window when it is shown
+    component->show();
+    BOOST_CHECK_EQUAL(std::string(component->getIconTitle()), "icon");
+    component->setIconTitle(NULL);
+    BOOST_CHECK_EQUAL(std::string(component->getIconTitle()), "");
+    delete component;
+}
+
+// The cursor of a window is the one asked, also when asked again.
+BOOST_AUTO_TEST_CASE(shouldSetTheWidgetCursor) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "cursor");
+    SoWxComponent::setWidgetCursor(frame, SoWxCursor(SoWxCursor::CROSSHAIR));
+    BOOST_CHECK(frame->GetCursor().IsSameAs(*wxCROSS_CURSOR));
+    SoWxComponent::setWidgetCursor(frame, SoWxCursor(SoWxCursor::CROSSHAIR));
+    BOOST_CHECK(frame->GetCursor().IsSameAs(*wxCROSS_CURSOR));
+    SoWxComponent::setWidgetCursor(frame, SoWxCursor(SoWxCursor::BUSY));
+    BOOST_CHECK(frame->GetCursor().IsSameAs(*wxHOURGLASS_CURSOR));
+    SoWxComponent::setWidgetCursor(frame, SoWxCursor(SoWxCursor::DEFAULT));
+    BOOST_CHECK(frame->GetCursor().IsSameAs(*wxSTANDARD_CURSOR));
     frame->Destroy();
 }
 

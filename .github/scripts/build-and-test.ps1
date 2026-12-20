@@ -83,6 +83,15 @@ if ($unitTests -eq "ON" -and $runTests -eq "ON") {
     # The test executables need the Coin and wxWidgets DLLs.
     $wxDllDir = Get-ChildItem -Path (Join-Path $wxRoot "lib") -Directory -Filter "*_dll" | Select-Object -First 1
     $env:PATH = "$(Join-Path $coinDir 'bin');$($wxDllDir.FullName);$env:PATH"
+    # A missing DLL or a crash opens a modal system dialog, and the test
+    # waits for it until its timeout: fail at once instead. The error mode
+    # is inherited by the test processes.
+    Add-Type -Namespace SoWxCI -Name Kernel32 -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll")]
+public static extern uint SetErrorMode(uint mode);
+'@
+    # SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX
+    [void][SoWxCI.Kernel32]::SetErrorMode(0x0001 -bor 0x0002 -bor 0x8000)
     # --no-tests=error: fail if no test was built instead of passing silently.
     # --timeout: a test waiting on a dialog must fail, not block the job.
     # BOOST_TEST_LOG_LEVEL: log each Boost.Test suite and case, to see where a test stopped.

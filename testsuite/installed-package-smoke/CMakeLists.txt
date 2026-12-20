@@ -20,5 +20,7 @@ if(NOT TARGET SoWx::SoWx)
 endif()
 message(STATUS "Found SoWx ${SoWx_VERSION}")
 
-add_executable(sowx-smoke main.cpp)
+add_executable(sowx-smoke main.cpp headers.cpp)
+# the thumbwheel events use a lambda
+set_target_properties(sowx-smoke PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON)
 target_link_libraries(sowx-smoke PRIVATE SoWx::SoWx)

@@ -33,6 +33,12 @@
 #define SOWX_SOWXDEVICEP_H
 
 #include "Inventor/Wx/devices/SoGuiDeviceP.h"
+#include <Inventor/Wx/devices/SoWxDevice.h>
+
+#include <wx/event.h>
+#include <wx/window.h>
+
+#include <vector>
 
 class SoWxDeviceP : public SoGuiDeviceP {
 public:
@@ -42,6 +48,49 @@ public:
 };
 
 class wxWindow;
+
+// The handlers registered with enable() by the devices of SoWx, by widget.
+// A device delivers to them the events it binds on the widget (bind()):
+// each event goes to the handlers of the widget that received it. The
+// 6DOF devices send their own events to all the handlers (invokeAll()).
+// The base class (SoGuiDeviceP) keeps one list without lookup by widget,
+// and cannot remove all the handlers of a widget, as
+// SoWxRenderArea::unregisterDevice() asks with a NULL handler.
+class SoWxDeviceHandlers : public wxEvtHandler {
+public:
+    void add(wxWindow * widget, SoWxEventHandler * handler, void * closure);
+    // A NULL handler removes all the handlers of widget. The events of a
+    // widget without handlers are unbound.
+    void remove(wxWindow * widget, SoWxEventHandler * handler, void * closure);
+    // Delivers the events of the given types received by widget to its
+    // handlers (bound once per widget).
+    void bind(wxWindow * widget, const std::vector<wxEventType> & types);
+    // Delivers event to every handler.
+    void invokeAll(wxEvent & event);
+
+    bool empty(void) const { return this->handlers.empty(); }
+    wxWindow * firstWidget(void) const {
+        return this->handlers.empty() ? NULL : this->handlers.front().widget;
+    }
+
+private:
+    struct Handler {
+        wxWindow * widget;
+        SoWxEventHandler * handler;
+        void * closure;
+    };
+    struct Binding {
+        wxWindow * widget;
+        std::vector<wxEventType> types;
+    };
+
+    void onEvent(wxEvent & event);
+    void onDestroy(wxWindowDestroyEvent & event);
+    static void call(const Handler & h, wxEvent & event);
+
+    std::vector<Handler> handlers;
+    std::vector<Binding> bindings;
+};
 
 // Position of the last mouse event received by a window, in window
 // coordinates (not scaled). The key events take their position from it:

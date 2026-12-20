@@ -44,6 +44,7 @@
 #include <wx/button.h>
 #include <wx/frame.h>
 #include <wx/panel.h>
+#include <wx/sizer.h>
 #include <wx/stattext.h>
 
 BOOST_AUTO_TEST_SUITE(TestSoWxFullViewer)
@@ -118,6 +119,75 @@ BOOST_AUTO_TEST_CASE(shouldReactOnlyToItsOwnButtons) {
     if (homebutton) {
         clickButton(homebutton);
     }
+    frame->Destroy();
+}
+
+// The viewer builds its widgets in a panel of its own (BUGS.txt): the
+// window of the application keeps its name and its sizer.
+BOOST_AUTO_TEST_CASE(shouldBuildInAPanelOfItsOwn) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "viewer");
+
+    // a parent without sizer: the viewer fills it
+    wxPanel * panel = new wxPanel(frame, wxID_ANY, wxDefaultPosition,
+                                  wxDefaultSize, wxTAB_TRAVERSAL, "app_panel");
+    TestViewer * viewer = new TestViewer(panel);
+    BOOST_REQUIRE(viewer->getWidget() != NULL);
+    BOOST_CHECK(viewer->getWidget() != panel);
+    BOOST_CHECK(viewer->getWidget()->GetParent() == panel);
+    BOOST_REQUIRE(panel->GetSizer() != NULL);
+    BOOST_CHECK(panel->GetSizer()->GetItem(viewer->getWidget()) != NULL);
+    BOOST_CHECK_EQUAL(panel->GetName(), "app_panel");
+
+    // deleting the viewer removes its widgets from the panel
+    delete viewer;
+    BOOST_CHECK(panel->GetChildren().empty());
+
+    // a parent with a sizer: the application adds the viewer itself
+    wxPanel * other = new wxPanel(frame);
+    wxBoxSizer * sizer = new wxBoxSizer(wxVERTICAL);
+    other->SetSizer(sizer);
+    viewer = new TestViewer(other);
+    BOOST_CHECK(other->GetSizer() == sizer);
+    BOOST_CHECK(sizer->GetItem(viewer->getWidget()) == NULL);
+    delete viewer;
+
+    frame->Destroy();
+}
+
+// The buttons of the application: a column in the left decoration.
+BOOST_AUTO_TEST_CASE(shouldManageTheAppPushButtons) {
+    wxFrame * frame = new wxFrame(NULL, wxID_ANY, "viewer");
+    wxPanel * panel = new wxPanel(frame);
+    TestViewer * viewer = new TestViewer(panel);
+
+    wxWindow * parent = viewer->getAppPushButtonParent();
+    BOOST_REQUIRE(parent != NULL);
+    BOOST_CHECK(wxWindow::FindWindowByName("leftTrim", panel)->IsDescendant(parent));
+    BOOST_CHECK_EQUAL(viewer->lengthAppPushButton(), 0);
+
+    wxButton * a = new wxButton(parent, wxID_ANY, "a");
+    wxButton * b = new wxButton(panel, wxID_ANY, "b");   // another parent
+    wxButton * c = new wxButton(parent, wxID_ANY, "c");
+    viewer->addAppPushButton(a);
+    viewer->addAppPushButton(b);
+    viewer->insertAppPushButton(c, 0);
+    BOOST_CHECK_EQUAL(viewer->lengthAppPushButton(), 3);
+    BOOST_CHECK_EQUAL(viewer->findAppPushButton(c), 0);
+    BOOST_CHECK_EQUAL(viewer->findAppPushButton(a), 1);
+    BOOST_CHECK_EQUAL(viewer->findAppPushButton(b), 2);
+    BOOST_CHECK(b->GetParent() == parent);
+    // in the order of the list, top to bottom
+    parent->Layout();
+    BOOST_CHECK(c->GetPosition().y < a->GetPosition().y);
+    BOOST_CHECK(a->GetPosition().y < b->GetPosition().y);
+
+    viewer->removeAppPushButton(a);
+    BOOST_CHECK_EQUAL(viewer->lengthAppPushButton(), 2);
+    BOOST_CHECK_EQUAL(viewer->findAppPushButton(a), -1);
+    BOOST_CHECK(!a->IsShown());
+    BOOST_CHECK_EQUAL(viewer->findAppPushButton(b), 1);
+
+    delete viewer;
     frame->Destroy();
 }
 

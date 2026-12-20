@@ -32,6 +32,7 @@
 
 // Smoke test for an installed SoWx package: the usage example from the
 // SoWx API documentation main page. It only needs to compile and link.
+// headers.cpp includes every installed header.
 
 #include <Inventor/Wx/SoWx.h>
 #include <Inventor/Wx/viewers/SoWxExaminerViewer.h>

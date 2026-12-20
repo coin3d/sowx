@@ -63,6 +63,9 @@ public:
 
     std::vector<int> gl_attributes;
     SoWxGLArea* buildGLWidget();
+    // Switches to a GL area with the given format: rebuilds (or reuses the
+    // previous area) only if the format changed and the display supports it.
+    void changeGLFormat(const SoWxGLArea::GLFormat & format);
 
     SbVec2s glSize;
     SbVec2s glSizeUnscaled;
@@ -81,6 +84,10 @@ public:
 
     const wxGLContext * oldcontext;
 
+    // TRUE while this component is registered in SoAny (registerGLContext):
+    // the GL areas can be destroyed by wxWidgets before the component.
+    bool glcontextregistered;
+
     void gl_init(wxCommandEvent&);
     void gl_reshape(wxSizeEvent&);
     void gl_exposed(wxCommandEvent&);
@@ -91,6 +98,14 @@ public:
 
     static bool isAPanel(wxWindow*);
     void addSizer();
+
+    // the border of setBorder(TRUE), in pixels
+    static const int BORDER_THICKNESS;
+    // Shows the border (borderthickness) around the current GL area.
+    void applyBorder();
+    // A sizer for area in glparent, if glparent is a top-level window
+    // without sizer (else NULL).
+    wxSizer * frameSizer(SoWxGLArea * area);
 
     bool hasZBuffer() const;
     bool hasOverlay() const;

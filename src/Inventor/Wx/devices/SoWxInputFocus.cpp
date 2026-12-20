@@ -30,9 +30,18 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
+// SoWxInputFocus: the pointer entering and leaving a window. Coin has no
+// event type for it: translateEvent() returns NULL, and the handlers of
+// enable() receive the native wxWidgets event (wxEVT_ENTER_WINDOW,
+// wxEVT_LEAVE_WINDOW). A render area passes it to the event callback of
+// the application (SoWxRenderArea::setEventCallback()).
+
 #include "Inventor/Wx/devices/SoWxInputFocus.h"
 #include "Inventor/Wx/devices/SoGuiInputFocusP.h"
+#include "SoWxDeviceP.h"
 #include "sowxdefs.h"
+
+#include <vector>
 
 #define PRIVATE(p) (p->pimpl)
 #define PUBLIC(p) (p->pub)
@@ -41,29 +50,44 @@
 
 class SoWxInputFocusP : public SoGuiInputFocusP {
 public:
-    SoWxInputFocusP(SoWxInputFocus * p) : SoGuiInputFocusP(p) { }
+    SoWxInputFocusP(SoWxInputFocus * p) : SoGuiInputFocusP(p), mask(0) { }
+
+    int mask;
+    // the handlers of enable(), by widget
+    SoWxDeviceHandlers handlers;
 };
 
-SoWxInputFocus::SoWxInputFocus(int /*mask*/) {
+SoWxInputFocus::SoWxInputFocus(int mask) {
     PRIVATE(this) = new SoWxInputFocusP(this);
+    PRIVATE(this)->mask = mask;
 }
 
 SoWxInputFocus::~SoWxInputFocus() {
     delete PRIVATE(this);
 }
 
-void 
-SoWxInputFocus::enable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/) {
-    SOWX_STUB();
+void
+SoWxInputFocus::enable(wxWindow* widget, SoWxEventHandler * handler, void * closure) {
+    if (!widget || !handler) return;
+    PRIVATE(this)->handlers.add(widget, handler, closure);
+    std::vector<wxEventType> types;
+    if (PRIVATE(this)->mask & ENTER_WINDOW) types.push_back(wxEVT_ENTER_WINDOW);
+    if (PRIVATE(this)->mask & LEAVE_WINDOW) types.push_back(wxEVT_LEAVE_WINDOW);
+    PRIVATE(this)->handlers.bind(widget, types);
 }
 
-void 
-SoWxInputFocus::disable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/){
-    SOWX_STUB();
+// A NULL handler (SoWxRenderArea::unregisterDevice()) removes all the
+// handlers of widget.
+void
+SoWxInputFocus::disable(wxWindow* widget, SoWxEventHandler * handler, void * closure) {
+    PRIVATE(this)->handlers.remove(widget, handler, closure);
 }
 
-const SoEvent * 
+// No Coin event corresponds to the input focus (as in SoQt and SoXt).
+const SoEvent *
 SoWxInputFocus::translateEvent(wxEvent& /*event*/) {
-    SOWX_STUB();
-    return (0);
+    return (NULL);
 }
+
+#undef PRIVATE
+#undef PUBLIC

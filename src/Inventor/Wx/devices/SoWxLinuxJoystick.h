@@ -33,10 +33,55 @@
 #ifndef SOWX_SOWXLINUXJOYSTICK_H
 #define SOWX_SOWXLINUXJOYSTICK_H
 
+#include <Inventor/Wx/devices/SoWxDevice.h>
 
-class SoWxLinuxJoystick {
+/*!
+  \class SoWxLinuxJoystick SoWxLinuxJoystick.h Inventor/Wx/devices/SoWxLinuxJoystick.h
+  \brief The SoWxLinuxJoystick class translates the events of a joystick of
+  the Linux joystick driver into 6DOF events.
 
+  The device file is the one in the environment variable
+  \c SOWX_LINUX_JOYSTICK_DEVICE, by default \c /dev/input/js0. The first
+  three axes move (SoMotion3Event translation), the next three rotate
+  around X, Y and Z; the buttons send SoSpaceballButtonEvent events.
+
+  SoWxRenderArea registers a joystick by itself when exists() is TRUE.
+*/
+class SOWX_DLL_API SoWxLinuxJoystick : public SoWxDevice {
+  SOWX_OBJECT_HEADER(SoWxLinuxJoystick, SoWxDevice);
+
+public:
+  enum Events {
+    ALL_EVENTS = 0
+  };
+
+  SoWxLinuxJoystick(int events = ALL_EVENTS);
+  virtual ~SoWxLinuxJoystick();
+
+  virtual void enable(wxWindow * widget, SoWxEventHandler * handler, void * closure);
+  virtual void disable(wxWindow * widget, SoWxEventHandler * handler, void * closure);
+
+  virtual const SoEvent * translateEvent(wxEvent & event);
+
+  void setRotationScaleFactor(const float factor);
+  float getRotationScaleFactor(void) const;
+  void setTranslationScaleFactor(const float factor);
+  float getTranslationScaleFactor(void) const;
+
+  static SbBool exists(void);
+
+  void setFocusToWindow(SbBool enable);
+  SbBool isFocusToWindow(void) const;
+
+  int getNumButtons(void) const;
+  SbBool getButtonValue(const int button) const;
+
+  int getNumAxes(void) const;
+  float getAxisValue(const int axis) const;
+
+private:
+  class SoWxLinuxJoystickP * pimpl;
+  friend class SoWxLinuxJoystickP;
 };
 
-
-#endif //SOWX_SOWXLINUXJOYSTICK_H
+#endif // SOWX_SOWXLINUXJOYSTICK_H

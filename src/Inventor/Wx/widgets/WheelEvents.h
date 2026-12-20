@@ -33,12 +33,16 @@
 #ifndef SOWX_WHEELEVENTS_H
 #define SOWX_WHEELEVENTS_H
 
-#ifndef SOWX_INTERNAL
-#error this is a private header file
-#endif
+// The events of SoWxThumbWheel, sent to the wheel and propagated to its
+// parents (wxCommandEvent): bind them on the wheel or on a parent.
+//   SO_WX_MOUSE_WHEEL_PRESSED   the user starts turning the wheel
+//   SO_WX_MOUSE_WHEEL_MOVED     the value changed while turning
+//   SO_WX_MOUSE_WHEEL_RELEASED  the user stops turning the wheel
+// GetEventObject() is the wheel; GetClientData() points to the current
+// value (a float, valid during the handler).
 
 #include <Inventor/Wx/SoWxBasic.h>
-#include "wx/event.h"
+#include <wx/event.h>
 
 wxDECLARE_EXPORTED_EVENT(SOWX_DLL_API, SO_WX_MOUSE_WHEEL_PRESSED, wxCommandEvent);
 wxDECLARE_EXPORTED_EVENT(SOWX_DLL_API, SO_WX_MOUSE_WHEEL_RELEASED, wxCommandEvent);

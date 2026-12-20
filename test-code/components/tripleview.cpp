@@ -64,6 +64,8 @@
 #include <Inventor/actions/SoGLRenderAction.h>
 #include <wx/gbsizer.h>
 
+#include <vector>
+
 #include "wx/wx.h"
 
 #include "Inventor/Wx/SoWxInternal.h"
@@ -87,7 +89,7 @@ timer_callback(void * data, SoSensor * )
 
 // Make a Wx renderarea as a child widget of viewparent, adding the
 // scene under common and a camera with the given orientation.
-void
+SoWxRenderArea *
 add_view(wxWindow * viewparent, SoGroup * common, SbRotation cameraorientation)
 {
     SoSeparator * root = new SoSeparator;
@@ -117,15 +119,32 @@ add_view(wxWindow * viewparent, SoGroup * common, SbRotation cameraorientation)
 #endif // !__COIN__
 
     camera->viewAll(root, area->getViewportRegion());
+    return area;
 }
 
 /***********************************************************************/
 
 // Define a new application type
+// The event loop is the one of wxApp (run after OnInit()): the render
+// areas and the timer are deleted in OnExit(), when the window is closed.
 class MyApp : public wxApp
 {
 public:
+    MyApp() : timer(NULL), commonroot(NULL) { }
 
+    virtual int OnExit() {
+        delete this->timer;
+        for (size_t i = 0; i < this->areas.size(); i++) delete this->areas[i];
+        if (this->commonroot) this->commonroot->unref();
+        return wxApp::OnExit();
+    }
+
+private:
+    SoTimerSensor * timer;
+    SoGroup * commonroot;
+    std::vector<SoWxRenderArea *> areas;
+
+public:
     virtual bool OnInit()  {
         if ( !wxApp::OnInit() )
             return false;
@@ -165,7 +184,8 @@ public:
 
         // Construct the common part of the scenegraph.
 
-        SoGroup * commonroot = new SoGroup;
+        commonroot = new SoGroup;
+        commonroot->ref();
         SoDirectionalLight * light = new SoDirectionalLight;
         light->direction.setValue(-0.5f, -0.5f, -0.8f);
         commonroot->addChild(light);
@@ -204,23 +224,21 @@ public:
         }
 
         // Add the 3 renderareas.
-        add_view(view0, commonroot, SbRotation(SbVec3f(0, 0, 1), 0));
-        add_view(view1, commonroot, SbRotation(SbVec3f(0, 1, 0), float(M_PI / 2.0)));
-        add_view(view2, commonroot, SbRotation(SbVec3f(1, 0, 0), float(-M_PI / 2.0)));
+        areas.push_back(add_view(view0, commonroot, SbRotation(SbVec3f(0, 0, 1), 0)));
+        areas.push_back(add_view(view1, commonroot, SbRotation(SbVec3f(0, 1, 0), float(M_PI / 2.0))));
+        areas.push_back(add_view(view2, commonroot, SbRotation(SbVec3f(1, 0, 0), float(-M_PI / 2.0))));
 
         // Set up a timer callback to do a simple animation.
 
-        SoTimerSensor ts(timer_callback, scenerotate);
-        ts.setInterval(0.02f); // max 50 fps
-        ts.schedule();
+        timer = new SoTimerSensor(timer_callback, scenerotate);
+        timer->setInterval(0.02f); // max 50 fps
+        timer->schedule();
 
-        // Map window and start event loop.
+        // Map the window: wxApp runs the event loop after OnInit().
         parent->SetSizer( gbSizer2 );
         parent->Layout();
 
         SoWx::show(parent);
-        SoWx::mainLoop();
-        exit(0);  // TODO: check error on exit!
         return true;
     }
 };

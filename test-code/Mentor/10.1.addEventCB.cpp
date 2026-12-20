@@ -160,7 +160,9 @@ main(int , char **argv)
     // Create a render area for viewing the scene
     SoWxRenderArea *myRenderArea = new SoWxRenderArea(myWindow);
     myRenderArea->setSceneGraph(selectionRoot);
-    myRenderArea->setGLRenderAction(new SoBoxHighlightRenderAction());
+    // the render area does not delete an action set by the application
+    SoBoxHighlightRenderAction * highlight = new SoBoxHighlightRenderAction();
+    myRenderArea->setGLRenderAction(highlight);
     myRenderArea->redrawOnSelectionChange(selectionRoot);
     myRenderArea->setTitle("Adding Event Callbacks");
 
@@ -173,8 +175,9 @@ main(int , char **argv)
     SoWx::show(myWindow);
     SoWx::mainLoop();
 
-    // FIXME: deallocate resources. 20000412 mortene.
-
+    delete myRenderArea;
+    delete highlight;
+    selectionRoot->unref();
     return 0;
 }
 

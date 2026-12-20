@@ -97,6 +97,18 @@ if [[ "${unit_tests}" == "ON" && "${run_tests}" == "ON" ]]; then
     LIBGL_ALWAYS_SOFTWARE=1 \
       xvfb-run -a --server-args="-screen 0 1280x1024x24 -nolisten tcp" \
         ctest "${ctest_args[@]}"
+  elif [[ "$(uname -s)" == "Darwin" ]]; then
+    # A crash only says "memory access violation": print the stack of the
+    # first crashing viewer test with lldb (Boost.Test must not catch the
+    # signal), then fail.
+    if ! ctest "${ctest_args[@]}"; then
+      echo "::group::Backtrace of test_sowx_viewers"
+      lldb --batch -o run -k "thread backtrace all" -k quit -- \
+        "${build_dir}/bin/test_sowx_viewers" --catch_system_errors=no \
+        --run_test=TestSoWxFullViewer/shouldSetTheRightWheelLabels || true
+      echo "::endgroup::"
+      exit 1
+    fi
   else
     ctest "${ctest_args[@]}"
   fi

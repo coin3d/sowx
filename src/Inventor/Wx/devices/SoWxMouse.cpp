@@ -41,6 +41,7 @@
 #include <Inventor/Wx/devices/SoWxMouse.h>
 #include "Inventor/Wx/devices/SoGuiMouseP.h"
 #include "SoWxDeviceP.h"
+#include "Inventor/Wx/widgets/SoWxGLArea.h"
 #include "sowxdefs.h"
 
 #include <wx/window.h>
@@ -54,6 +55,9 @@ public:
     : SoGuiMouseP(p) {
 
     }
+
+    // the handlers of enable(), by widget
+    SoWxDeviceHandlers handlers;
 };
 
 SoWxMouse::SoWxMouse(int mask ) {
@@ -65,12 +69,26 @@ SoWxMouse::~SoWxMouse(void) {
     delete PRIVATE(this);
 }
 
-void SoWxMouse::enable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/)    {
-    // Nothing to do, already managed by callback in GLArea
+// The mouse events of a GL area of SoWx already reach its component
+// (SoWxGLWidgetP binds them): only the other windows are bound here.
+void SoWxMouse::enable(wxWindow* widget, SoWxEventHandler * handler, void * closure) {
+    if (!widget || !handler) return;
+    PRIVATE(this)->handlers.add(widget, handler, closure);
+    if (dynamic_cast<SoWxGLArea *>(widget)) return;
+    const wxEventType types[] = {
+        wxEVT_LEFT_DOWN, wxEVT_LEFT_UP, wxEVT_LEFT_DCLICK,
+        wxEVT_MIDDLE_DOWN, wxEVT_MIDDLE_UP, wxEVT_MIDDLE_DCLICK,
+        wxEVT_RIGHT_DOWN, wxEVT_RIGHT_UP, wxEVT_RIGHT_DCLICK,
+        wxEVT_MOTION, wxEVT_MOUSEWHEEL
+    };
+    PRIVATE(this)->handlers.bind(widget,
+                                 std::vector<wxEventType>(types, types + sizeof(types) / sizeof(types[0])));
 }
 
-void SoWxMouse::disable(wxWindow* /*widget*/, SoWxEventHandler * /*handler*/, void * /*closure*/) {
-    // Nothing to do, already managed by callback in GLArea
+// A NULL handler (SoWxRenderArea::unregisterDevice()) removes all the
+// handlers of widget.
+void SoWxMouse::disable(wxWindow* widget, SoWxEventHandler * handler, void * closure) {
+    PRIVATE(this)->handlers.remove(widget, handler, closure);
 }
 
 const SoEvent * SoWxMouse::translateEvent(wxEvent& event) {

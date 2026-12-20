@@ -16,8 +16,9 @@ concurrency:
 
 env:
   COIN_RELEASE_URL: https://github.com/coin3d/coin/releases/download/CI-builds
-  # The unit tests are built (to catch compile errors) but not run, except
-  # on Linux (Xvfb): ubuntu-build overrides it.
+  # Default for a job that does not choose: the unit tests are built (to
+  # catch compile errors) but not run. Each job sets it: ON on Linux (Xvfb),
+  # macOS and the static Windows/MSYS2 builds.
   SOWX_CI_RUN_TESTS: 'OFF'
 
 jobs:
@@ -62,6 +63,31 @@ jobs:
           echo "SOWX_CI_PREFIX_PATH=${{ github.workspace }}/cmake_download_dir/Coin3D" >> "$GITHUB_ENV"
       - name: Build and test
         run: .github/scripts/build-and-test.sh "${{ matrix.backend }}" "${{ matrix.shared }}"
+      # The examples of the other Coin GUI bindings, built against the
+      # installed SoWx (Gui=Wx).
+      - name: Checkout soguiexamples
+        if: matrix.backend == 'coin' && matrix.shared == 'ON'
+        uses: actions/checkout@v7
+        with:
+          repository: coin3d/soguiexamples
+          path: soguiexamples
+          submodules: recursive
+      - name: Checkout ivexamples
+        if: matrix.backend == 'coin' && matrix.shared == 'ON'
+        uses: actions/checkout@v7
+        with:
+          repository: coin3d/ivexamples
+          path: ivexamples
+          submodules: recursive
+      - name: Build soguiexamples and ivexamples
+        if: matrix.backend == 'coin' && matrix.shared == 'ON'
+        run: |
+          cmake -S soguiexamples -B soguiexamples-build -G Ninja -DGui=Wx \
+            -DCMAKE_PREFIX_PATH="$PWD/cmake_install_dir;$SOWX_CI_PREFIX_PATH"
+          cmake --build soguiexamples-build
+          cmake -S ivexamples -B ivexamples-build -G Ninja -DGui=Wx \
+            -DCMAKE_PREFIX_PATH="$PWD/cmake_install_dir;$SOWX_CI_PREFIX_PATH"
+          cmake --build ivexamples-build
       - name: Create Artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -120,8 +146,10 @@ jobs:
         include:
           - label: shared
             shared: 'ON'
+            run_tests: 'OFF'  # the unit tests are not built in shared builds
           - label: static
             shared: 'OFF'
+            run_tests: 'ON'
     env:
       DOWNLOAD_FILE_COIN: coin-latest-msvc17-x64.zip
       WX_RELEASE_URL: https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.2.1
@@ -139,6 +167,11 @@ jobs:
           7z x "$DOWNLOAD_FILE_COIN" -o../cmake_download_dir
           curl -fsSL -o wxdev.7z "$WX_RELEASE_URL/wxMSW-3.2.2_vc14x_x64_Dev.7z"
           7z x wxdev.7z -o../cmake_download_dir
+          # The Dev package has the import libraries but, for the GUI
+          # libraries (core, gl), only the debug DLLs: the Release test
+          # executables need the release DLLs of this package.
+          curl -fsSL -o wxdll.7z "$WX_RELEASE_URL/wxMSW-3.2.2_vc14x_x64_ReleaseDLL.7z"
+          7z x -y wxdll.7z -o../cmake_download_dir
           curl -fsSL -o wxinclude.7z "$WX_RELEASE_URL/wxWidgets-3.2.2.1-headers.7z"
           7z x wxinclude.7z -o../cmake_download_dir
           # Header-only Boost (the unit tests use header-only Boost.Test).
@@ -155,6 +188,7 @@ jobs:
           SOWX_CI_COIN_DIR: ${{ github.workspace }}/../cmake_download_dir/Coin3D
           SOWX_CI_WX_ROOT: ${{ github.workspace }}/../cmake_download_dir
           SOWX_CI_BOOST_INCLUDE: ${{ github.workspace }}/../cmake_download_dir/boost/lib/native/include
+          SOWX_CI_RUN_TESTS: ${{ matrix.run_tests }}
         run: .github/scripts/build-and-test.ps1 -SharedLibs "${{ matrix.shared }}"
       - name: Create Artifacts
         uses: actions/upload-artifact@v7
@@ -219,6 +253,7 @@ jobs:
       - name: Build and test
         env:
           SOWX_CI_UNIT_TESTS: ${{ matrix.unit_tests }}
+          SOWX_CI_RUN_TESTS: ${{ matrix.unit_tests }}
         run: |
           # The native (MinGW) CMake needs Windows-style paths.
           export SOWX_CI_BUILD_DIR="$(cygpath -m "$(pwd)/cmake_build_dir")"
@@ -241,6 +276,7 @@ jobs:
     runs-on: macos-15-intel  # the Coin CI build for macOS is x86_64
     continue-on-error: true
     env:
+      SOWX_CI_RUN_TESTS: 'ON'
       DOWNLOAD_FILE_COIN: coin-latest-macos-sonoma-clang15-x64.tar.gz
       # Homebrew has no x86_64 macOS bottles any more: it would build
       # wxWidgets and Boost from source at every run. wxWidgets is built
@@ -306,6 +342,8 @@ jobs:
     name: macOS arm64 · Coin, shared (experimental)
     runs-on: macos-15  # Apple Silicon
     continue-on-error: true
+    env:
+      SOWX_CI_RUN_TESTS: 'ON'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

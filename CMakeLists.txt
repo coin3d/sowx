@@ -35,8 +35,8 @@ function(report_prepare)
   set(PACKAGE_OPTIONS "${PACKAGE_OPTIONS}" PARENT_SCOPE)
 endfunction(report_prepare)
 
-set(SO${GUI}_MAJOR_VERSION 0)
-set(SO${GUI}_MINOR_VERSION 7)
+set(SO${GUI}_MAJOR_VERSION 1)
+set(SO${GUI}_MINOR_VERSION 0)
 set(SO${GUI}_MICRO_VERSION 0)
 set(SO${GUI}_BETA_VERSION)
 set(SO${GUI}_VERSION ${SO${GUI}_MAJOR_VERSION}.${SO${GUI}_MINOR_VERSION}.${SO${GUI}_MICRO_VERSION}${SO${GUI}_BETA_VERSION})
@@ -647,8 +647,10 @@ if(HAVE_WINDOWS_H)
 endif()
 
 set(USE_EXCEPTIONS ON)
-# TODO: joystick support (SoWxLinuxJoystick): enable on Linux once ported.
-set(HAVE_JOYSTICK_LINUX OFF)
+# SoWxLinuxJoystick: the Linux joystick driver
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  check_include_files(linux/joystick.h HAVE_JOYSTICK_LINUX)
+endif()
 
 unset(CMAKE_REQUIRED_INCLUDES)
 

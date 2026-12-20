@@ -32,10 +32,8 @@
 
 /*
   This is just a simple test application to try out the functionality
-  of the SoWxThumbWheel widget.
-
-  FIXME: this doesn't work at the moment (the SoWxThumbWheel API is
-  not exported in the SoWx library). 20001125 mortene.
+  of the SoWxThumbWheel widget (exported and installed by SoWx:
+  Inventor/Wx/widgets/SoWxThumbWheel.h).
 */
 
 
