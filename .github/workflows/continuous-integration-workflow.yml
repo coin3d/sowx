@@ -269,13 +269,11 @@ jobs:
           path: cmake_install_dir/
         if: always()
 
-  # macOS: the latest macOS version only, Apple Silicon. The CI-builds
-  # release of Coin has no arm64 build, so Coin comes from Homebrew (formula
-  # coin3d). macOS support is still in progress: the job runs to show the
-  # current state, but its failure does not fail the workflow.
+  # macOS support is still in progress: the job runs to show the current
+  # state, but its failure does not fail the workflow.
   macos-build:
-    name: macOS 26 arm64 · Coin, shared (experimental)
-    runs-on: macos-26
+    name: macOS · Coin, shared (experimental)
+    runs-on: macos-latest  # Apple Silicon
     continue-on-error: true
     env:
       SOWX_CI_RUN_TESTS: 'ON'
@@ -284,6 +282,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      # No arm64 Coin in the CI-builds release: Coin of Homebrew (coin3d).
       - name: Install dependencies
         run: |
           brew install wxwidgets coin3d boost ninja

@@ -5,9 +5,9 @@ name: Release
 #   - sowx-<version>-src.tar.gz / .zip   full sources, submodules included
 #   - sowx-<version>-Ubuntu2404-gcc14-x64.tar.gz
 #   - sowx-<version>-msvc17-x64.zip
-#   - sowx-<version>-macOS26-arm64.tar.gz (Apple Silicon, Coin and
-#     wxWidgets of Homebrew; experimental: the release is made without it
-#     if it fails)
+#   - sowx-<version>-macOS<major>-arm64.tar.gz (latest macOS, Apple
+#     Silicon, Coin and wxWidgets of Homebrew; experimental: the release is
+#     made without it if it fails)
 #   - a .md5 and a .sha256 file for each of them
 # The release notes come from the section of NEWS for that version.
 # The release is left as a draft: check it and publish it from GitHub.
@@ -146,12 +146,10 @@ jobs:
           path: dist/
 
   macos-arm64:
-    name: macOS 26 · Apple Silicon (experimental)
+    name: macOS · Apple Silicon (experimental)
     needs: source
-    runs-on: macos-26
+    runs-on: macos-latest  # Apple Silicon
     continue-on-error: true
-    env:
-      PACKAGE: sowx-${{ needs.source.outputs.version }}-macOS26-arm64
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -163,6 +161,10 @@ jobs:
         run: |
           brew install wxwidgets coin3d boost ninja
           echo "SOWX_CI_PREFIX_PATH=$(brew --prefix)" >> "$GITHUB_ENV"
+      # macos-latest follows the new macOS versions: the archive is named
+      # after the major version of the runner.
+      - name: Set the package name
+        run: echo "PACKAGE=sowx-${{ needs.source.outputs.version }}-macOS$(sw_vers -productVersion | cut -d. -f1)-arm64" >> "$GITHUB_ENV"
       - name: Build
         env:
           SOWX_CI_INSTALL_DIR: ${{ github.workspace }}/package/SoWx
