@@ -95,6 +95,73 @@ jobs:
           path: cmake_install_dir/
         if: always()
 
+  # Experimental: the latest Ubuntu with the development (main) branches of
+  # Coin and wxWidgets, to see early what their next versions break. Its
+  # failure does not fail the workflow. Coin and wxWidgets are built from
+  # source and kept in the Actions cache until their branches move.
+  ubuntu-main-build:
+    name: Ubuntu latest · Coin main, wxWidgets main (experimental)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      SOWX_CI_RUN_TESTS: 'ON'
+      DEPS_DIR: ${{ github.workspace }}/../deps
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install dependencies
+        run: |
+          sudo apt-get -y update
+          sudo apt-get -y install ninja-build libboost-dev libgtk-3-dev \
+            libgl-dev libglu1-mesa-dev libegl-dev libwayland-dev \
+            xvfb xauth libgl1-mesa-dri
+      - name: Resolve the main branches of Coin and wxWidgets
+        id: heads
+        run: |
+          echo "coin=$(git ls-remote https://github.com/coin3d/coin.git HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
+          echo "wx=$(git ls-remote https://github.com/wxWidgets/wxWidgets.git HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
+      - name: Restore Coin and wxWidgets
+        id: deps-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.DEPS_DIR }}
+          key: deps-main-${{ runner.os }}-coin-${{ steps.heads.outputs.coin }}-wx-${{ steps.heads.outputs.wx }}
+      - name: Build Coin main (not cached yet)
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/coin3d/coin.git "${RUNNER_TEMP}/coin"
+          cmake -S "${RUNNER_TEMP}/coin" -B "${RUNNER_TEMP}/coin/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="${DEPS_DIR}/coin" \
+            -DCOIN_BUILD_TESTS=OFF -DCOIN_BUILD_DOCUMENTATION=OFF
+          cmake --build "${RUNNER_TEMP}/coin/build" --target install
+      - name: Build wxWidgets main (not cached yet)
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/wxWidgets/wxWidgets.git "${RUNNER_TEMP}/wx"
+          cmake -S "${RUNNER_TEMP}/wx" -B "${RUNNER_TEMP}/wx/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="${DEPS_DIR}/wx" \
+            -DwxUSE_OPENGL=ON -DwxUSE_WEBVIEW=OFF -DwxUSE_MEDIACTRL=OFF \
+            -DwxBUILD_SAMPLES=OFF -DwxBUILD_TESTS=OFF -DwxBUILD_DEMOS=OFF
+          cmake --build "${RUNNER_TEMP}/wx/build" --target install
+      - name: Set the paths
+        run: |
+          echo "SOWX_CI_PREFIX_PATH=${DEPS_DIR}/coin;${DEPS_DIR}/wx" >> "$GITHUB_ENV"
+          # CMake finds wxWidgets through wx-config
+          echo "${DEPS_DIR}/wx/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=${DEPS_DIR}/coin/lib:${DEPS_DIR}/wx/lib" >> "$GITHUB_ENV"
+      - name: Build and test
+        run: .github/scripts/build-and-test.sh coin ON
+      - name: Create Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Ubuntu-Artifacts-coin-main-wx-main
+          path: cmake_install_dir/
+        if: always()
+
   # pivy.gui.sowx: the system Coin, pivy and wxPython (one Coin and one
   # wxWidgets runtime in the process), the python_* tests under Xvfb, then
   # the wheel installed in a clean virtual environment (milestone M3).
