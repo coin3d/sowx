@@ -404,8 +404,10 @@ SoWxFullViewer::createViewerButtons(wxWindow* parent,
                                     SbPList * button_list) {
     // The buttons get wxID_ANY: they are bound directly (see
     // SoWxFullViewerP::bindEvents()) and are identified by their index in
-    // button_list.
-    const long style = wxBU_EXACTFIT | wxBU_NOTEXT;
+    // button_list. No wxBU_NOTEXT (the label is empty anyway): on wxOSX
+    // wxButton and wxToggleButton created with it have no native control,
+    // it is left to wxBitmapButton, and SetBitmap() crashed.
+    const long style = wxBU_EXACTFIT;
     for (int i=0; i <= SEEK_BUTTON; i++) {
         wxAnyButton *p = NULL;
 

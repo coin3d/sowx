@@ -167,6 +167,11 @@ jobs:
           7z x "$DOWNLOAD_FILE_COIN" -o../cmake_download_dir
           curl -fsSL -o wxdev.7z "$WX_RELEASE_URL/wxMSW-3.2.2_vc14x_x64_Dev.7z"
           7z x wxdev.7z -o../cmake_download_dir
+          # The Dev package has the import libraries but, for the GUI
+          # libraries (core, gl), only the debug DLLs: the Release test
+          # executables need the release DLLs of this package.
+          curl -fsSL -o wxdll.7z "$WX_RELEASE_URL/wxMSW-3.2.2_vc14x_x64_ReleaseDLL.7z"
+          7z x -y wxdll.7z -o../cmake_download_dir
           curl -fsSL -o wxinclude.7z "$WX_RELEASE_URL/wxWidgets-3.2.2.1-headers.7z"
           7z x wxinclude.7z -o../cmake_download_dir
           # Header-only Boost (the unit tests use header-only Boost.Test).
