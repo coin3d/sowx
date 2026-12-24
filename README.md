@@ -43,6 +43,11 @@ Thanks to wxWidgets' portability, SoWx compiles and runs on:
 
 On Linux, CMake locates wxWidgets through `wx-config`, so make sure `wx-config` is on your `PATH`.
 
+If you build Coin from source on Linux, configure it with `-DUSE_EXTERNAL_EXPAT=ON` (it needs the expat
+development files: `libexpat1-dev` or `expat-devel`). By default Coin builds its own copy of expat and exports
+its `XML_*` symbols, which can get mixed with those of the system `libexpat` used by Mesa: programs may then
+crash when the first OpenGL canvas is created.
+
 On Ubuntu (24.04 or later; `libwxgtk3.2-dev` is not available on 22.04) all the dependencies,
 Coin included, can be installed with:
 
